@@ -24,11 +24,10 @@ run-loop harness's virtual clock, with and without reduced motion.
 - **Animate presentation, not data.** Motion may move, reveal, scale or recolour
   supplied content. It must never state or plot a value that was never observed.
   Indicator travel, below, is the one deliberate exception:
-  - **Data traces never interpolate.** A plotted sample, series or frame
-    (`Waveform`, `HistoryChart`, `Sparkline`, `DotMatrix`) never morphs between
-    supplied values. Applications may animate the *viewport* instead: the time
-    window, scale bounds or reveal clip. Then every drawn point is still a
-    supplied sample.
+  - **Data traces never interpolate.** A plotted sample or series (`Waveform`,
+    `HistoryChart`, `Sparkline`) never morphs between supplied values.
+    Applications may animate the *viewport* instead: the time window, scale bounds
+    or reveal clip. Then every drawn point is still a supplied sample.
   - **Indicators may travel; numbers may not.** A single indicator that shows one
     current reading (a `MeasurementGauge` needle or bar, a determinate progress
     fill) may travel from the previous reading to the new one. Any number, label
@@ -36,7 +35,9 @@ run-loop harness's virtual clock, with and without reduced motion.
     value, never through the intermediate ones.
   - **DotMatrix behaves like a display.** It shows exactly the frame it is
     given and never blends between frames. Animation on a matrix is driven by the
-    application supplying each frame at its own cadence.
+    application supplying each frame at its own cadence. That includes scrolling:
+    a matrix moves within a clipped viewport only by positions the application
+    supplies, a whole LED at a time, never by an interpolated offset.
   - Passive views stay passive. Their motion comes from application composition,
     such as an `Animatable` wrapper, never from timers inside the view.
 - **Fade in; never fade out.** In a terminal, neighbouring content closes up on
