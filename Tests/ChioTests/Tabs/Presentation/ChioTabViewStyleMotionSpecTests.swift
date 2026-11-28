@@ -2,7 +2,7 @@ import Chio
 import SwiftTUIRuntime
 import Testing
 
-/// Spec: STYLE-MOTION-SPEC.md, row `ChioTabViewStyle` (strip `selectedIndex` and focus/cursor state).
+/// Spec: Docs/Decisions/Motion.md#delivered-style-motion, row `ChioTabViewStyle` (strip `selectedIndex` and focus/cursor state).
 @MainActor
 @Suite(.serialized)
 struct ChioTabViewStyleMotionSpecTests {

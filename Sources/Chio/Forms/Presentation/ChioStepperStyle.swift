@@ -41,8 +41,8 @@ extension StepperBody: View {
         }
         .background(isActive ? theme.colors.selectedSurface : theme.colors.surface)
         .opacity(configuration.isEnabled ? 1 : 0.6)
-        .animation(ChioMotion.standard, value: ChioMotion.Focus(
-            isActive: configuration.focusActive, isEnabled: configuration.isEnabled
+        .animation(ChioMotion.standard, value: ChioMotion.ControlState(
+            focusActive: configuration.focusActive, isEnabled: configuration.isEnabled
         ))
     }
 }

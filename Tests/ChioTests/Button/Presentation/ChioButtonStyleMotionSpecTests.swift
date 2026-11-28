@@ -2,7 +2,7 @@ import Chio
 import SwiftTUIRuntime
 import Testing
 
-/// Spec: STYLE-MOTION-SPEC.md, row `ChioButtonStyle` (`focusActive`, `isEnabled`).
+/// Spec: Docs/Decisions/Motion.md#delivered-style-motion, row `ChioButtonStyle` (`focusActive`, `isEnabled`).
 @MainActor
 @Suite(.serialized)
 struct ChioButtonStyleMotionSpecTests {

@@ -2,7 +2,7 @@ import Chio
 import SwiftTUIRuntime
 import Testing
 
-/// Spec: STYLE-MOTION-SPEC.md, row `ChioTextEditorStyle` (`focusActive`).
+/// Spec: Docs/Decisions/Motion.md#delivered-style-motion, row `ChioTextEditorStyle` (`focusActive`).
 @MainActor
 @Suite(.serialized)
 struct ChioTextEditorStyleMotionSpecTests {

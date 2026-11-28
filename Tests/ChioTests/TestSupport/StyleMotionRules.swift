@@ -4,7 +4,7 @@ import SwiftTUIRuntime
 @_spi(Testing) import SwiftTUITestSupport
 import Testing
 
-// Shared support for the style-motion spec tests (STYLE-MOTION-SPEC.md).
+// Shared support for the style-motion spec tests (Docs/Decisions/Motion.md#delivered-style-motion).
 // Everything here uses public SwiftTUI and Chio API only: real key input on the
 // run-loop harness's virtual clock, and colours read back from presented cells.
 
@@ -178,6 +178,8 @@ struct MotionFrame {
 struct MotionRecording {
     /// The resolved frame just before the key.
     let before: [[ResolvedCell]]
+    /// The text of the frame just before the key.
+    let beforeLines: [String]
     /// The key frame first, then every further frame the harness scheduled.
     let frames: [MotionFrame]
     /// Whether the scene had no wake armed after the setup came to rest.
@@ -209,6 +211,7 @@ enum StyleMotionDriver {
         }
         let restedBeforeKey = harness.nextWake == nil
         let before = TerminalBlend.resolve(harness.frame)
+        let beforeLines = harness.lines
         try harness.press(scenario.key)
         let start = harness.now
         var frames = [MotionFrame(offset: .zero, cells: TerminalBlend.resolve(harness.frame), lines: harness.lines)]
@@ -223,7 +226,7 @@ enum StyleMotionDriver {
         }
         let nextWake = harness.nextWake
         let idleFrames = cameToRest ? try harness.advance(by: .seconds(2)) : -1
-        return MotionRecording(before: before, frames: frames, restedBeforeKey: restedBeforeKey,
+        return MotionRecording(before: before, beforeLines: beforeLines, frames: frames, restedBeforeKey: restedBeforeKey,
                                cameToRest: cameToRest, nextWakeAfterRest: nextWake, idleFrames: idleFrames)
     }
 

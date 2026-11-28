@@ -28,8 +28,8 @@ extension ChioDisclosureGroupStyle: DisclosureGroupStyle {
                 // Keep the hue while animating alpha over the inherited surface.
                 .background(theme.colors.selectedSurface.opacity(isActive ? 1 : 0))
                 .opacity(configuration.isEnabled ? 1 : 0.6)
-                .animation(ChioMotion.standard, value: ChioMotion.Focus(
-                    isActive: configuration.focusActive, isEnabled: configuration.isEnabled
+                .animation(ChioMotion.standard, value: ChioMotion.ControlState(
+                    focusActive: configuration.focusActive, isEnabled: configuration.isEnabled
                 ))
             }
             // Align content with the label after the rail, glyph and two spaces.

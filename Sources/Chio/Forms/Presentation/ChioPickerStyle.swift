@@ -24,7 +24,7 @@ extension ChioPickerStyle: PickerStyle {
     @MainActor
     public func makeBody(configuration: PickerStyleConfiguration) -> some View {
         let motionValue = PickerMotionValue(
-            focus: ChioMotion.Focus(isActive: configuration.focusActive, isEnabled: configuration.isEnabled),
+            controlState: ChioMotion.ControlState(focusActive: configuration.focusActive, isEnabled: configuration.isEnabled),
             selectedIndex: configuration.selectedIndex
         )
         let isActive = configuration.focusActive && configuration.isEnabled
@@ -53,7 +53,7 @@ extension ChioPickerStyle: PickerStyle {
 extension ChioPickerStyle: Equatable {}
 
 private struct PickerMotionValue {
-    let focus: ChioMotion.Focus
+    let controlState: ChioMotion.ControlState
     let selectedIndex: Int?
 }
 

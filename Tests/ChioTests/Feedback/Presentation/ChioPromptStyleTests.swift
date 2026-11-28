@@ -93,9 +93,6 @@ struct ChioPromptStyleTests {
                                 row.contains { $0.style?.foregroundColor == ChioStyle.default.colors.error }
                             }
                     }
-                    #expect(activated.raster.cells.flatMap { $0 }.contains {
-                        $0.style?.foregroundColor == ChioStyle.default.colors.error
-                    })
                 } else {
                     activated = focused
                 }

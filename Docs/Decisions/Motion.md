@@ -71,24 +71,20 @@ configurable.
 
 | Style | Value animated | What eases | What switches at once |
 |---|---|---|---|
-| `ChioButtonStyle` | `focusActive`, `isEnabled` | focus surface and foreground colours; disabled dimming | the focus rail glyph, which fades with `.contentTransition(.opacity)` |
-| `ChioTextFieldStyle` | `focusActive`, `isEnabled` | focus ring/surface colours; disabled dimming | rail glyph (opacity content transition) |
-| `ChioTextEditorStyle` | `focusActive` | focus ring/surface colours | rail glyph (opacity content transition) |
-| `ChioToggleStyle` | `focusActive`, `isEnabled`, `isOn` | focus colours; the on/off indicator colour, muted to success | the `[ ]`/`[✓]` glyph, with **no** content transition |
-| `ChioPickerStyle` | `focusActive`, `isEnabled`, `selectedIndex` | focus colours; the selected label fades in with `.contentTransition(.opacity)` | the `▸` marker position |
-| `ChioSliderStyle` | `focusActive`, `isEnabled` | focus colours | thumb position (value is not animated) |
-| `ChioStepperStyle` | `focusActive`, `isEnabled` | focus colours | the value (application-owned; not animated) |
-| `ChioDisclosureGroupStyle` | header `focusActive`, `isEnabled` | header focus surface and rail colours | expansion: content height and children appear at once |
+| `ChioButtonStyle` | `focusActive`, `isEnabled` | border colour on focus; label colour and dimming on enablement | label glyphs |
+| `ChioTextFieldStyle` | `focusActive`, `isEnabled` | border colour on focus; label and field dimming on enablement | label and field glyphs |
+| `ChioTextEditorStyle` | `focusActive` | border colour on focus | editor text |
+| `ChioToggleStyle` | `focusActive`, `isEnabled`, `isOn` | focus colours, on/off indicator colour and focus rail glyph (`.contentTransition(.opacity)`) | the on/off indicator and status glyphs |
+| `ChioPickerStyle` | `focusActive`, `isEnabled`, `selectedIndex` | focus colours, including the colour of the fixed `◂` and `▸` glyphs; focus rail glyph and selected label with `.contentTransition(.opacity)` | marker glyphs stay fixed |
+| `ChioSliderStyle` | `focusActive`, `isEnabled` | focus colours and focus rail glyph (`.contentTransition(.opacity)`) | thumb position and displayed value |
+| `ChioStepperStyle` | `focusActive`, `isEnabled` | focus colours and focus rail glyph (`.contentTransition(.opacity)`) | displayed value |
+| `ChioDisclosureGroupStyle` | header `focusActive`, `isEnabled` | header focus surface and focus rail glyph (`.contentTransition(.opacity)`) | expansion glyph, content height and children |
 | `ChioTabViewStyle` | strip `selectedIndex` and focus/cursor state | selected and focused tab colours | bold weight and the `─`/`━` rule glyph |
-| `ChioPaletteStyle` | the selected row ID | row highlight surface | palette presentation and dismissal (upstream-owned) |
+| `ChioPaletteStyle` | each row's selection state | highlight paint only | row glyphs, row entry and exit, and empty-state text |
 
 These are **not** animated: `isPressed` (a keyboard press lasts one frame),
 disclosure expansion, presented surfaces, theme changes, slider and stepper
 values, and any data-bearing text.
-
-The button, text field and text editor express focus through their existing
-border paint. Their styles have no separate focus-rail glyph or focus-dependent
-fill. The button changes label paint when enabled state changes.
 
 ## Evidence and limits
 

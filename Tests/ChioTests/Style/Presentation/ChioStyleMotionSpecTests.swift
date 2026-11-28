@@ -2,7 +2,7 @@ import Chio
 import SwiftTUIRuntime
 import Testing
 
-/// Spec: STYLE-MOTION-SPEC.md, rule 5 and the "not animated" list. Theme changes,
+/// Spec: Docs/Decisions/Motion.md#delivered-style-motion, rule 5 and the "not animated" list. Theme changes,
 /// `isPressed` activation, disclosure expansion and slider and stepper values
 /// apply on their key frame, under normal motion, and schedule no further frame.
 @MainActor

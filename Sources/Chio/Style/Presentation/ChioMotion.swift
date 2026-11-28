@@ -3,10 +3,10 @@ import SwiftTUIViews
 enum ChioMotion {
     static let standard = Animation.easeOut(duration: .milliseconds(165))
 
-    struct Focus {
-        let isActive: Bool
+    struct ControlState {
+        let focusActive: Bool
         let isEnabled: Bool
     }
 }
 
-extension ChioMotion.Focus: Equatable {}
+extension ChioMotion.ControlState: Equatable {}

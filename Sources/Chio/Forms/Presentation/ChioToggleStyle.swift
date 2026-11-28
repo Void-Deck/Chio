@@ -15,7 +15,7 @@ extension ChioToggleStyle: ToggleStyle {
     @MainActor
     public func makeBody(configuration: ToggleStyleConfiguration) -> some View {
         let motionValue = ToggleMotionValue(
-            focus: ChioMotion.Focus(isActive: configuration.focusActive, isEnabled: configuration.isEnabled),
+            controlState: ChioMotion.ControlState(focusActive: configuration.focusActive, isEnabled: configuration.isEnabled),
             isOn: configuration.isOn
         )
         let isActive = configuration.isEnabled && (configuration.focusActive || configuration.isPressed)
@@ -53,7 +53,7 @@ extension ChioToggleStyle: ToggleStyle {
 extension ChioToggleStyle: Equatable {}
 
 private struct ToggleMotionValue {
-    let focus: ChioMotion.Focus
+    let controlState: ChioMotion.ControlState
     let isOn: Bool
 }
 

@@ -2,7 +2,7 @@ import Chio
 import SwiftTUIRuntime
 import Testing
 
-/// Spec: STYLE-MOTION-SPEC.md, row `ChioPickerStyle` (`focusActive`, `isEnabled`, `selectedIndex`).
+/// Spec: Docs/Decisions/Motion.md#delivered-style-motion, row `ChioPickerStyle` (`focusActive`, `isEnabled`, `selectedIndex`).
 @MainActor
 @Suite(.serialized)
 struct ChioPickerStyleMotionSpecTests {

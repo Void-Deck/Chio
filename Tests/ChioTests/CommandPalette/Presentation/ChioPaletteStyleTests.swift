@@ -4,6 +4,38 @@ import Testing
 
 @MainActor
 struct ChioPaletteStyleTests {
+    // Supplementary coverage for the review probe's fading command rows.
+    @Test("Filtering and scrolling replace palette rows on the key frame at full text opacity",
+          arguments: [false, true])
+    func rowReplacement(scrolls: Bool) throws {
+        let scene: @MainActor @Sendable (Bool) -> AnyView = { reduced in
+            PaletteStyleTestView(theme: .default).motionSpecRoot(reduceMotion: reduced)
+        }
+        let scenario = StyleMotionScenario(
+            scrolls ? "Down past the command window" : "Filter to Zeta",
+            size: CellSize(width: 36, height: 14),
+            setupKeys: scrolls ? [KeyPress(.arrowDown), KeyPress(.arrowDown)] : [],
+            key: scrolls ? KeyPress(.arrowDown) : KeyPress(.character("z")),
+            scene: scene, endScene: scene
+        )
+        let animated = try StyleMotionDriver.record(scenario, reduceMotion: false)
+        let reference = try StyleMotionDriver.record(scenario, reduceMotion: true).keyFrame
+        let expectedRows = scrolls ? ["Beta", "Gamma", "› Delta"] : ["› Zeta"]
+        let visibleRows = reference.lines.map { $0.trimmingCharacters(in: .whitespaces) }
+        let rowIndices = visibleRows.indices.filter { expectedRows.contains(visibleRows[$0]) }
+        #expect(rowIndices.map { visibleRows[$0] } == expectedRows)
+        #expect(!visibleRows.contains(scrolls ? "Alpha" : "Beta"))
+        #expect(animated.cameToRest)
+        for frame in animated.frames {
+            #expect(frame.lines == reference.lines, "Command glyphs at \(frame.offset)")
+            for row in rowIndices {
+                let textCells = frame.cells[row].filter { $0.character != " " }
+                let referenceText = reference.cells[row].filter { $0.character != " " }
+                #expect(textCells.map(\.foreground) == referenceText.map(\.foreground), "Command ink at \(frame.offset)")
+            }
+        }
+    }
+
     @Test("Long command lists keep keyboard selection visible and activate from a batch")
     func selectionWindow() async throws {
         let recorder = HostedFrameRecorder()

@@ -2,7 +2,7 @@ import Chio
 import SwiftTUIRuntime
 import Testing
 
-/// Spec: STYLE-MOTION-SPEC.md, row `ChioDisclosureGroupStyle` (header `focusActive`, `isEnabled`).
+/// Spec: Docs/Decisions/Motion.md#delivered-style-motion, row `ChioDisclosureGroupStyle` (header `focusActive`, `isEnabled`).
 @MainActor
 @Suite(.serialized)
 struct ChioDisclosureGroupStyleMotionSpecTests {

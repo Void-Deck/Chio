@@ -2,7 +2,7 @@ import Chio
 import SwiftTUIRuntime
 import Testing
 
-/// Spec: STYLE-MOTION-SPEC.md, row `ChioToggleStyle` (`focusActive`, `isEnabled`, `isOn`).
+/// Spec: Docs/Decisions/Motion.md#delivered-style-motion, row `ChioToggleStyle` (`focusActive`, `isEnabled`, `isOn`).
 @MainActor
 @Suite(.serialized)
 struct ChioToggleStyleMotionSpecTests {
