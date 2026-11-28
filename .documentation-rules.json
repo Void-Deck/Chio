@@ -93,7 +93,8 @@
     "Examples/Maps/Fixtures/Provenance.md",
     "Examples/Maps/Fixtures/OnlineTiles/Provenance.md",
     "Docs/Decisions/DotMatrix.md",
-    "Docs/Decisions/Waveform.md"
+    "Docs/Decisions/Waveform.md",
+    "Docs/Decisions/Motion.md"
   ],
   "deliverables": [
     {
