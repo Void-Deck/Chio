@@ -26,6 +26,10 @@ paint, overflow and neighbouring-cell assertion is retained.
 `MapViewInteractionTests.markerSelectionAndFocus` now expects focus to stay on the
 adjacent Button after an unclaimed Right, and still expects no map camera write.
 Shift-Tab then returns to the same map focus stop and Tab reaches the Button again.
+`ChioDisclosureGroupStyleTests.arrowsRetainHeaderFocus` pins the same rule for
+disclosure headers: arrows keep focus on the header, and Tab/Shift-Tab move
+between headers. `selectionAndFocus` also asserts that Return, Home and End leave
+the committed tab and highlighted strip cell unchanged.
 
 Required evidence includes the fresh compiler-backed rules/documentation gate,
 the complete release gate on macOS and Linux, and independent engineering review.

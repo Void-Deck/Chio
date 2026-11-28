@@ -24,6 +24,8 @@ GitHub release notes.
 The other direct revision requirements remain unchanged. Consumers with their own
 SwiftTUI requirement must align it with the chosen Chio revision, then resolve
 their lockfile and verify their workflows. This candidate uses `exact: "0.25.2"`.
+Consumers must now resolve swift-collections within `1.7.5..<1.7.6`, which upstream
+0.25.2 requires and which is effectively exact, and swift-async-algorithms from 1.1.7.
 [Chio 0.2.2](../Releases/0.2.2.md) retains its recorded SwiftTUI revision requirement;
 this change does not alter that published release.
 The [0.2.0 release record](../Releases/0.2.0.md) preserves the earlier feature scope;
@@ -56,7 +58,10 @@ It adds no replacement key handling.
 
 The same change (`STUI-1523`/`STUI-1524`) keeps focus on an activation-only control,
 such as a Button, when it declines an arrow key. An unclaimed arrow no longer moves
-focus directionally away from a button. Map interaction tests now return to the map
+focus directionally away from a button. The rule applies to every activation-only
+control (`focusInteractions: .activate`): Button, Toggle, Link, Menu, DisclosureGroup
+and the TabView strip. A focused DisclosureGroup header therefore keeps focus on an
+unclaimed arrow; Tab and Shift-Tab move between headers. Map interaction tests now return to the map
 with Shift-Tab. Authored focus sections are now visited descendant by descendant.
 
 Upstream 0.23–0.25 add transitions, animatable views and cell effects. Chio uses none

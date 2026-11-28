@@ -13,8 +13,9 @@ disabled headers retain native dimming. Content is placed once, indented four
 cells. Direct children form a column; authored stacks keep their layout.
 
 The native trigger wraps only the header. SwiftTUI owns expansion bindings,
-activation, accessibility and focus: Return/Space toggles; Tab and arrows retain
-native navigation. Values surviving collapse belong outside omitted child content.
+activation, accessibility and focus: Return/Space toggles; arrow keys leave focus on
+a focused header, and Tab/Shift-Tab move between headers
+([activation-only focus rule](Dependencies.md#swifttui-0252-adoption)). Values surviving collapse belong outside omitted child content.
 Native focus reveal can consider the whole expanded branch. `OutlineGroup` remains
 a separate always-expanded native outline, not a replacement tree model.
 

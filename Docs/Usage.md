@@ -826,8 +826,9 @@ and a nearer `.disclosureGroupStyle(...)` can override it.
 
 Keep bindings for values that must survive collapse in an owner outside the
 group. SwiftTUI removes collapsed content; it does not archive arbitrary child
-state. Native arrows move focus geometrically, without tree-specific expand/
-collapse commands. See the [project-tree example](Examples.md#expandable-tree)
+state. Arrow keys leave focus on a focused disclosure header, and Tab/Shift-Tab
+move between headers; there are no tree-specific expand/collapse commands. See the
+[activation-only focus rule](Decisions/Dependencies.md#swifttui-0252-adoption) and the [project-tree example](Examples.md#expandable-tree)
 for parent-owned expansion choices and native scrolling.
 
 ## Command palettes

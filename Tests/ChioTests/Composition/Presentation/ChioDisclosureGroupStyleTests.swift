@@ -125,6 +125,38 @@ struct ChioDisclosureGroupStyleTests {
         }
     }
 
+    @Test("Arrow keys leave focus on a disclosure header and Tab moves to the next header")
+    func arrowsRetainHeaderFocus() async throws {
+        try await withDisclosureScene { session, _, recorder in
+            let initial = try await recorder.wait(description: "Parent acquires native disclosure focus") {
+                $0.disclosureFocused("Parent") && $0.disclosureStatus("O=0 I=0 W=0 N=0 M=0")
+            }
+            session.send(.key(.return))
+            let open = try await recorder.wait(after: initial.sequence, description: "Return reveals the child header") {
+                $0.disclosureFocused("Parent") && $0.disclosureStatus("O=1 I=0 W=1 N=0 M=0")
+                    && $0.semantics.accessibilityNodes.contains { $0.label == "Child" && $0.isDisclosureTrigger }
+            }
+            // SwiftTUI 0.22 keeps focus on activation-only controls when an arrow goes unclaimed.
+            // A queued app-owned marker gives an observable barrier after keys that change nothing.
+            session.send([.key(.arrowDown), .key(.arrowRight), .key(.arrowUp), .key(.arrowLeft),
+                          .key(.character("m"), modifiers: .ctrl)])
+            let arrows = try await recorder.wait(after: open.sequence, description: "arrows leave focus on the Parent header") {
+                $0.disclosureStatus("O=1 I=0 W=1 N=0 M=1")
+            }
+            #expect(arrows.disclosureFocused("Parent"))
+            #expect(arrows.focusedIdentity == initial.focusedIdentity)
+            session.send(.key(.tab))
+            let next = try await recorder.wait(after: arrows.sequence, description: "Tab moves to the Child header") {
+                $0.disclosureFocused("Child")
+            }
+            #expect(next.focusedIdentity != initial.focusedIdentity)
+            session.send(.key(.tab, modifiers: .shift))
+            _ = try await recorder.wait(after: next.sequence, description: "Shift-Tab returns to the Parent header") {
+                $0.disclosureFocused("Parent")
+            }
+        }
+    }
+
     @Test("Rejected expansion writes use the retained binding and preserve native focus through theme and resize",
           arguments: [false, true])
     func rejectedBinding(suppressed: Bool) async throws {

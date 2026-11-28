@@ -563,9 +563,10 @@ branch. File names are passive labels in a local example; no filesystem is read.
 
 Ctrl-T changes theme and Ctrl-Q quits. Resize to 36 × 18 to try the compact
 layout. The native viewport scrolls when needed; focused expanded groups have
-native focus bounds that include their contents, not just the header. Arrows
-retain geometric focus navigation rather than conventional tree expand/collapse
-commands. Use `--tree --snapshot` to capture the initial hierarchy.
+native focus bounds that include their contents, not just the header. Arrow
+keys leave focus on a focused disclosure header, and Tab/Shift-Tab move between
+headers; there are no conventional tree expand/collapse commands. See the
+[activation-only focus rule](Decisions/Dependencies.md#swifttui-0252-adoption). Use `--tree --snapshot` to capture the initial hierarchy.
 
 ## Grouped forms
 
