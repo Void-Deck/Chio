@@ -31,6 +31,30 @@ struct MapRedrawTests {
         }
     }
 
+    @Test("A different dataset shows the placeholder until its first drawing completes")
+    func datasetReplacement() async throws {
+        try await withScene { session, frames, preparation in
+            preparation.release(0)
+            let ready = try await frames.wait { !$0.roadCells.isEmpty && $0.focusedIdentity != nil }
+            #expect(ready.mapText.contains("Fixture credit"))
+
+            session.send(.key(.character("s")))
+            try await preparation.waitForCalls(2)
+            session.send(.key(.character("b")))
+            let pending = try await frames.wait { $0.mapText.contains("barrier 1") }
+            #expect(pending.mapText.contains("Preparing map…"))
+            #expect(pending.mapText.contains("Replacement credit"))
+            #expect(pending.roadCells.isEmpty)
+            #expect(pending.mapSummary == nil)
+
+            preparation.release(1)
+            let replaced = try await frames.wait { $0.sequence > pending.sequence && !$0.roadCells.isEmpty }
+            #expect(replaced.roadCells != ready.roadCells)
+            #expect(replaced.mapText.contains("Replacement credit"))
+            #expect(!replaced.mapText.contains("Preparing map"))
+        }
+    }
+
     @Test("An in-flight completion is discarded when newer detail is requested for the same camera")
     func staleCompletion() async throws {
         try await withScene { session, frames, preparation in
@@ -187,17 +211,21 @@ struct MapRedrawTests {
 
         init(preparation: Preparation) throws {
             let url = try #require(URL(string: "https://example.test"))
-            let road = try MapPolyline(coordinates: [
-                MapCoordinate(latitude: 0, longitude: -5),
-                MapCoordinate(latitude: 0, longitude: 5),
-            ])
-            let dataset = try MapDataset(features: [MapFeature(id: "road", kind: .primaryRoad, geometry: .polyline(road))])
-            let source = try MapSource(dataset: dataset,
-                metadata: MapSourceMetadata(attribution: "Fixture credit", license: "Fixture license",
-                                            licenseURL: url, sourceURL: url, sourceRevision: "1"),
-                coverage: .worldwide)
+            func source(latitude: Double, credit: String) throws -> MapSource {
+                let road = try MapPolyline(coordinates: [
+                    MapCoordinate(latitude: latitude, longitude: -5),
+                    MapCoordinate(latitude: latitude, longitude: 5),
+                ])
+                let dataset = try MapDataset(features: [MapFeature(id: "road", kind: .primaryRoad, geometry: .polyline(road))])
+                return try MapSource(dataset: dataset,
+                    metadata: MapSourceMetadata(attribution: credit, license: "Fixture license",
+                                                licenseURL: url, sourceURL: url, sourceRevision: "1"),
+                    coverage: .worldwide)
+            }
             let camera = try MapCamera(center: MapCoordinate(latitude: 0, longitude: 0), longitudeSpan: 20)
-            map = SceneView(source: source, camera: camera, preparation: preparation)
+            map = try SceneView(source: source(latitude: 0, credit: "Fixture credit"),
+                                replacement: source(latitude: 2, credit: "Replacement credit"),
+                                camera: camera, preparation: preparation)
         }
 
         var body: some Scene {
@@ -209,27 +237,31 @@ struct MapRedrawTests {
 
     private struct SceneView: View {
         let source: MapSource
+        let replacement: MapSource
         let preparation: Preparation
         @State private var camera: MapCamera
+        @State private var showsReplacement = false
         @State private var detail = MapDetail.minimal
         @State private var theme = ChioStyle.default
         @State private var barrier = 0
 
-        init(source: MapSource, camera: MapCamera, preparation: Preparation) {
+        init(source: MapSource, replacement: MapSource, camera: MapCamera, preparation: Preparation) {
             self.source = source
+            self.replacement = replacement
             self.preparation = preparation
             _camera = State(wrappedValue: camera)
         }
 
         var body: some View {
             VStack(spacing: 0) {
-                MapView(source: source, camera: $camera, detail: detail,
+                MapView(source: showsReplacement ? replacement : source, camera: $camera, detail: detail,
                         prepare: { _, request in try await preparation.prepare(request) })
                 Text(String(format: "Camera %.1f · %@ · barrier %d", camera.center.longitude, detail.rawValue, barrier))
             }
             .style(theme)
             .onKeyPress { press in
                 switch press.key {
+                case .character("s"): showsReplacement = true
                 case .character("d"): detail = .silhouette
                 case .character("t"): theme = .light
                 case .character("b"): barrier += 1

@@ -111,7 +111,6 @@ public struct MapView {
     }
 
     private struct Completion {
-        let source: MapSource
         let request: MapPreparationRequest
         let result: Result<PreparedMapDrawing, MapValidationError>
 
@@ -263,30 +262,34 @@ extension MapView: View {
                 viewport.map { MapPreparationRequest(dataset: source.dataset, camera: current,
                     viewport: $0, detail: detail, routes: overlays.routes, fills: showsFills) }
             }
-            let displayed = request == nil ? nil : completion
-            let drawnRequest = displayed?.drawnRequest
-            let creditedSource = if let drawnRequest, drawnRequest.dataset != source?.dataset {
-                displayed?.source
+            let displayed: Completion? = if let request, let completion, completion.request.dataset == request.dataset {
+                completion
             } else {
-                source
+                nil
             }
+            let drawnRequest = displayed?.drawnRequest
             VStack(alignment: .leading, spacing: 0) {
                 content(displayed, isCompact: viewport == nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                     .clipped()
                 HStack(spacing: 1) {
                     Text(isFocused ? "›" : " ").foregroundStyle(theme.colors.accent)
-                    Text(creditedSource?.metadata.attribution ?? "").foregroundStyle(theme.colors.mutedText)
+                    Text(source?.metadata.attribution ?? "").foregroundStyle(theme.colors.mutedText)
                 }.frame(height: 1, alignment: .leading).clipped()
-                Text(coverageNotice(source: creditedSource, camera: drawnRequest?.camera ?? current,
+                Text(coverageNotice(source: source, camera: drawnRequest?.camera ?? current,
                                     viewport: drawnRequest?.viewport ?? viewport))
                     .foregroundStyle(theme.colors.mutedText).frame(height: 1, alignment: .leading).clipped()
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
             .clipped()
             .onChange(of: viewport, initial: true) { _, value in viewportChange(value) }
+            .onChange(of: source?.dataset) { _, dataset in
+                if let dataset, let completion, completion.request.dataset != dataset {
+                    self.completion = nil
+                }
+            }
             .task(id: request) {
-                guard let source, let request else { return }
+                guard let request else { return }
                 // Construct resources after mounting, so separate mounts own separate workers.
                 let owner: MapPreparationWorker
                 if let worker { owner = worker } else {
@@ -296,12 +299,12 @@ extension MapView: View {
                 do {
                     let prepared = try await prepare(owner, request)
                     guard !Task.isCancelled, camera.wrappedValue == request.camera else { return }
-                    completion = Completion(source: source, request: request, result: .success(prepared))
+                    completion = Completion(request: request, result: .success(prepared))
                 } catch is CancellationError {
                     // Cancelled requests never replace a newer completion.
                 } catch {
                     guard !Task.isCancelled, camera.wrappedValue == request.camera else { return }
-                    completion = Completion(source: source, request: request,
+                    completion = Completion(request: request,
                                             result: .failure(error as? MapValidationError ?? .budgetExceeded))
                 }
             }

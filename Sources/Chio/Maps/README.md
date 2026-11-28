@@ -33,7 +33,8 @@ External selection changes do not implicitly move the camera.
 
 The view owns a serial geometry preparation worker and native task cancellation.
 With a source and enough room, “Preparing map…” appears before the first
-completion. Later requests keep the last accepted drawing and its accessible
+completion, and again after the source changes to a different dataset. Later
+requests for the same dataset keep the last accepted drawing and its accessible
 camera summary visible while preparation runs. Superseded results are discarded.
 A preparation failure replaces the drawing with recovery guidance until
 preparation succeeds. Theme changes repaint the visible drawing.

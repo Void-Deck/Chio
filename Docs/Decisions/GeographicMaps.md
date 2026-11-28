@@ -113,7 +113,10 @@ and 58×16 otherwise, plus two source-credit rows. Below it, a selected-place
 summary and resize hint replace geometry while preserving camera, selection and
 the native focus target. Pan/zoom/selection remain available. Camera, detail,
 allocation and aspect changes create a new preparation request. The last drawing
-remains visible while work is pending whenever there is room to draw.
+remains visible while work is pending whenever there is room to draw. Replacing the
+source with a different dataset is different: the old drawing would sit beside the
+new source's attribution and coverage, so the view drops it and shows "Preparing
+map…" until the new source's first drawing completes.
 Over-budget drawings similarly show recovery guidance without disabling controls.
 
 `ChioStyle.map.water` and `.park` are semantic area-fill colors, independent of
