@@ -1,7 +1,8 @@
 # Motion
 
-**Status:** Accepted by the user on 2026-11-28 for SwiftTUI 0.25.2. No component
-carries motion yet; [Plan](../Plan.md) records delivery.
+**Status:** Accepted by the user on 2026-11-28 for SwiftTUI 0.25.2, including the
+indicator-travel and DotMatrix rules below. No component carries motion yet;
+[Plan](../Plan.md) records delivery.
 
 ## Decision
 
@@ -21,7 +22,8 @@ run-loop harness's virtual clock, with and without reduced motion.
   `.repeatForever`, completion callbacks, tasks, clocks or timers. SwiftTUI
   schedules every frame.
 - **Animate presentation, not data.** Motion may move, reveal, scale or recolour
-  supplied content. It must never show a reading that was never observed:
+  supplied content. It must never state or plot a value that was never observed.
+  Indicator travel, below, is the one deliberate exception:
   - **Data traces never interpolate.** A plotted sample, series or frame
     (`Waveform`, `HistoryChart`, `Sparkline`, `DotMatrix`) never morphs between
     supplied values. Applications may animate the *viewport* instead: the time
@@ -32,11 +34,16 @@ run-loop harness's virtual clock, with and without reduced motion.
     fill) may travel from the previous reading to the new one. Any number, label
     or accessibility value that states the reading changes at once to the new
     value, never through the intermediate ones.
+  - **DotMatrix behaves like a display.** It shows exactly the frame it is
+    given and never blends between frames. Animation on a matrix is driven by the
+    application supplying each frame at its own cadence.
   - Passive views stay passive. Their motion comes from application composition,
     such as an `Animatable` wrapper, never from timers inside the view.
 - **Fade in; never fade out.** In a terminal, neighbouring content closes up on
   the first frame of a removal, so a fading removal draws over it. Use
-  `.asymmetric(insertion: .opacity, removal: .identity)` or no transition.
+  `.asymmetric(insertion: .opacity, removal: .identity)` or no transition. An
+  `.opacity` content transition is different: it cross-fades old and new text in
+  the same cells, so nothing closes up underneath it, and it is allowed.
 - **Use `.opacity` content transitions, not `.numericText`, for numbers.**
   Rolling digits pass through values that never existed: 9 to 10 shows "19", and
   1:00 to 0:59 shows "1:90".
