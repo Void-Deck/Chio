@@ -92,6 +92,13 @@ in the returned presentation. Keep effect and resource ownership in explicit
 application or component boundaries. Rendering and native interaction remain
 SwiftTUI's responsibility.
 
+A style may describe motion for a change in a supplied value, within the
+[motion contract](Decisions/Motion.md): an `.animation(_:value:)` keyed on that
+value, an insertion-only `.transition`, or an `.opacity` content transition.
+SwiftTUI schedules such motion, and it honors reduced motion. A style passes one
+fixed curve and duration. Delays, speed changes, repeats, completion callbacks,
+phase or keyframe animators and `TimelineView` remain excluded.
+
 Preserve authored slots and native interaction routes. Passing through content
 or wiring a supplied action preserves its existing owner; invoking that action
 during style evaluation is a side effect. Authored content may have its own state
@@ -239,6 +246,7 @@ in Releases; avoid duplicating full contracts across documents.
 | --- | --- |
 | [Dot matrix display](Decisions/DotMatrix.md) | Accepted public RGB/intensity frames, inherited dot style and passive presentation |
 | [Waveform](Decisions/Waveform.md) | Accepted: dense fixed-rate signals with a min/max envelope, gaps and event bands; delivered with a standalone example and showcase entry |
+| [Motion](Decisions/Motion.md) | Accepted: styles may carry scheduled, reduced-motion-aware value animation; presentation not data; insertion-only |
 | <a id="theme"></a>[Styles and native control styling](Decisions/Themes.md) | Accepted |
 | <a id="compact-instrumentation"></a><a id="duration-presentation-and-example-owned-timekeeping"></a>[Compact instrumentation and duration display](Decisions/Instrumentation.md) | Accepted instrumentation and high-contrast target dials; tile deferred |
 | <a id="searchable-selection"></a><a id="searchable-multiple-choice"></a>[Searchable selection and membership](Decisions/SearchableSelection.md) | Accepted |

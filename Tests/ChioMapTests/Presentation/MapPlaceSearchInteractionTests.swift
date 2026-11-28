@@ -2,6 +2,7 @@
 @testable import Chio
 import Foundation
 import SwiftTUIRuntime
+import Synchronization
 import Testing
 
 @MainActor
@@ -424,6 +425,8 @@ struct MapPlaceSearchInteractionTests {
             session.stop()
             #expect(try await run.value == .inputEnded)
             let stoppedSequence = frames.latest?.sequence
+            // Session exit can precede the observer cancelling the held search.
+            try await provider.waitForCancellation()
             await provider.release()
             try await provider.waitForTermination()
             #expect(await provider.wasCancelled)
@@ -691,6 +694,7 @@ extension CompactCreditGeocoder: MapGeocodingProvider {
 }
 
 private actor TeardownPlaceGeocoder {
+    private let cancellationReceived = Mutex(false)
     private var held: CheckedContinuation<Void, Never>?
     private var hasStarted = false
     private var hasTerminated = false
@@ -699,24 +703,34 @@ private actor TeardownPlaceGeocoder {
     func release() { held?.resume(); held = nil }
 
     func waitForStart() async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while !hasStarted, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
-        guard hasStarted else { throw WaitTimeout() }
+        try await wait(until: { hasStarted }, timeout: .start)
+    }
+
+    func waitForCancellation() async throws {
+        try await wait(until: { cancellationReceived.withLock { $0 } }, timeout: .cancellation)
     }
 
     func waitForTermination() async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while !hasTerminated, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
-        guard hasTerminated else { throw WaitTimeout() }
+        try await wait(until: { hasTerminated }, timeout: .termination)
     }
 
-    private struct WaitTimeout: Error {}
+    private func wait(until condition: () -> Bool, timeout: WaitTimeout) async throws {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while !condition(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        guard condition() else { throw timeout }
+    }
+
+    private enum WaitTimeout: Error { case start, cancellation, termination }
 }
 
 extension TeardownPlaceGeocoder: MapGeocodingProvider {
     func search(_ query: MapPlaceQuery) async throws -> MapPlaceMatches {
         hasStarted = true
-        await withCheckedContinuation { held = $0 }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { held = $0 }
+        } onCancel: {
+            self.cancellationReceived.withLock { $0 = true }
+        }
         wasCancelled = Task.isCancelled
         hasTerminated = true
         try Task.checkCancellation()
