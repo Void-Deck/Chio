@@ -14,6 +14,10 @@ public struct ChioToggleStyle {
 extension ChioToggleStyle: ToggleStyle {
     @MainActor
     public func makeBody(configuration: ToggleStyleConfiguration) -> some View {
+        let motionValue = ToggleMotionValue(
+            focus: ChioMotion.Focus(isActive: configuration.focusActive, isEnabled: configuration.isEnabled),
+            isOn: configuration.isOn
+        )
         let isActive = configuration.isEnabled && (configuration.focusActive || configuration.isPressed)
         let indicator: String
         let status: String
@@ -30,6 +34,7 @@ extension ChioToggleStyle: ToggleStyle {
         return HStack(spacing: 1) {
             Text(configuration.focusActive && configuration.isEnabled ? "▌" : " ")
                 .foregroundStyle(theme.colors.accent)
+                .contentTransition(.opacity)
             Text(indicator)
                 .foregroundStyle(configuration.isOn ? theme.colors.success : theme.colors.mutedText)
             Text(status)
@@ -41,7 +46,15 @@ extension ChioToggleStyle: ToggleStyle {
         }
         .background(isActive ? theme.colors.selectedSurface : theme.colors.surface)
         .opacity(configuration.isEnabled ? 1 : 0.6)
+        .animation(ChioMotion.standard, value: motionValue)
     }
 }
 
 extension ChioToggleStyle: Equatable {}
+
+private struct ToggleMotionValue {
+    let focus: ChioMotion.Focus
+    let isOn: Bool
+}
+
+extension ToggleMotionValue: Equatable {}

@@ -170,6 +170,7 @@ extension ChioPaletteBody: View {
                     }
                 }
             }
+            .animation(ChioMotion.standard, value: selectedID)
             Text("↑↓ select · ↵ run · esc close")
                 .foregroundStyle(theme.colors.mutedText)
                 .lineLimit(1)

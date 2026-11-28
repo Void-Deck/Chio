@@ -29,6 +29,9 @@ extension ChioTextFieldStyle: TextFieldStyle {
                     sides: theme.treatments.textFieldBorder)
         }
         .opacity(configuration.isEnabled ? 1 : 0.6)
+        .animation(ChioMotion.standard, value: ChioMotion.Focus(
+            isActive: configuration.focusActive, isEnabled: configuration.isEnabled
+        ))
     }
 }
 

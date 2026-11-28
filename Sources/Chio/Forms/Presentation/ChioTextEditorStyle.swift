@@ -21,6 +21,7 @@ extension ChioTextEditorStyle: TextEditorStyle {
             .border(configuration.focusActive && configuration.isEnabled ? theme.colors.accent : theme.colors.border,
                     style: theme.treatments.borderStyle, placement: .outset)
             .minimumIntrinsicSize(height: 3)
+            .animation(ChioMotion.standard, value: configuration.focusActive)
     }
 }
 

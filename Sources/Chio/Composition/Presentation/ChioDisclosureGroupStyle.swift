@@ -19,13 +19,18 @@ extension ChioDisclosureGroupStyle: DisclosureGroupStyle {
             configuration.trigger {
                 HStack(spacing: 1) {
                     Text(isFocused ? "▌" : " ").foregroundStyle(theme.colors.accent)
+                        .contentTransition(.opacity)
                     Text(configuration.isExpanded ? "▾" : "▸")
                         .foregroundStyle(configuration.isExpanded ? theme.colors.accent : theme.colors.mutedText)
                     configuration.label.foregroundStyle(theme.colors.foreground).lineLimit(1)
                     Spacer(minLength: 0)
                 }
-                .background(isActive ? theme.colors.selectedSurface : Color.clear)
+                // Keep the hue while animating alpha over the inherited surface.
+                .background(theme.colors.selectedSurface.opacity(isActive ? 1 : 0))
                 .opacity(configuration.isEnabled ? 1 : 0.6)
+                .animation(ChioMotion.standard, value: ChioMotion.Focus(
+                    isActive: configuration.focusActive, isEnabled: configuration.isEnabled
+                ))
             }
             // Align content with the label after the rail, glyph and two spaces.
             VStack(alignment: .leading, spacing: 0) {

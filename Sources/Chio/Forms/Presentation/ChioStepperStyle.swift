@@ -26,6 +26,7 @@ extension StepperBody: View {
         return HStack(spacing: theme.spacing.horizontalInset) {
             Text(configuration.focusActive && configuration.isEnabled ? "▌" : " ")
                 .foregroundStyle(theme.colors.accent)
+                .contentTransition(.opacity)
             configuration.label.foregroundStyle(theme.colors.secondaryText)
             configuration.decrement {
                 Text(configuration.canDecrement ? "◀" : "◁")
@@ -40,5 +41,8 @@ extension StepperBody: View {
         }
         .background(isActive ? theme.colors.selectedSurface : theme.colors.surface)
         .opacity(configuration.isEnabled ? 1 : 0.6)
+        .animation(ChioMotion.standard, value: ChioMotion.Focus(
+            isActive: configuration.focusActive, isEnabled: configuration.isEnabled
+        ))
     }
 }

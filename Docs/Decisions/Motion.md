@@ -1,8 +1,8 @@
 # Motion
 
 **Status:** Accepted by the user on 2026-11-28 for SwiftTUI 0.25.2, including the
-indicator-travel and DotMatrix rules below. No component carries motion yet;
-[Plan](../Plan.md) records delivery.
+indicator-travel and DotMatrix rules below. Style motion is delivered as described
+under "Delivered style motion"; [Plan](../Plan.md) tracks adoption.
 
 ## Decision
 
@@ -56,6 +56,39 @@ run-loop harness's virtual clock, with and without reduced motion.
   once. Chio adds no motion that bypasses them.
 - **Don't animate theme changes.** Parts of the tree interpolate and others snap,
   and dark-to-light passes through low-contrast mid-grey.
+
+## Delivered style motion
+
+### Motion constant
+
+Every style animation uses one internal constant, `ChioMotion.standard`:
+`Animation.easeOut(duration: .milliseconds(165))`, which is five frames at
+SwiftTUI's 33 ms animation cadence. It lives in
+`Sources/Chio/Style/Presentation/ChioMotion.swift`, is internal, and is not
+configurable.
+
+### Animated values per style
+
+| Style | Value animated | What eases | What switches at once |
+|---|---|---|---|
+| `ChioButtonStyle` | `focusActive`, `isEnabled` | focus surface and foreground colours; disabled dimming | the focus rail glyph, which fades with `.contentTransition(.opacity)` |
+| `ChioTextFieldStyle` | `focusActive`, `isEnabled` | focus ring/surface colours; disabled dimming | rail glyph (opacity content transition) |
+| `ChioTextEditorStyle` | `focusActive` | focus ring/surface colours | rail glyph (opacity content transition) |
+| `ChioToggleStyle` | `focusActive`, `isEnabled`, `isOn` | focus colours; the on/off indicator colour, muted to success | the `[ ]`/`[✓]` glyph, with **no** content transition |
+| `ChioPickerStyle` | `focusActive`, `isEnabled`, `selectedIndex` | focus colours; the selected label fades in with `.contentTransition(.opacity)` | the `▸` marker position |
+| `ChioSliderStyle` | `focusActive`, `isEnabled` | focus colours | thumb position (value is not animated) |
+| `ChioStepperStyle` | `focusActive`, `isEnabled` | focus colours | the value (application-owned; not animated) |
+| `ChioDisclosureGroupStyle` | header `focusActive`, `isEnabled` | header focus surface and rail colours | expansion: content height and children appear at once |
+| `ChioTabViewStyle` | strip `selectedIndex` and focus/cursor state | selected and focused tab colours | bold weight and the `─`/`━` rule glyph |
+| `ChioPaletteStyle` | the selected row ID | row highlight surface | palette presentation and dismissal (upstream-owned) |
+
+These are **not** animated: `isPressed` (a keyboard press lasts one frame),
+disclosure expansion, presented surfaces, theme changes, slider and stepper
+values, and any data-bearing text.
+
+The button, text field and text editor express focus through their existing
+border paint. Their styles have no separate focus-rail glyph or focus-dependent
+fill. The button changes label paint when enabled state changes.
 
 ## Evidence and limits
 

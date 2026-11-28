@@ -85,11 +85,19 @@ struct ChioPromptStyleTests {
                 activated = opened
                 session.send(.key(.escape))
             } else {
-                activated = try await focusPromptAction(action, from: opened, session: session, recorder: recorder)
+                let focused = try await focusPromptAction(action, from: opened, session: session, recorder: recorder)
                 if action == "Remove" {
+                    activated = try await recorder.wait(description: "focused Remove action settles to its error paint") {
+                        $0.sequence >= focused.sequence && $0.promptFocus(action)
+                            && $0.raster.cells.contains { row in
+                                row.contains { $0.style?.foregroundColor == ChioStyle.default.colors.error }
+                            }
+                    }
                     #expect(activated.raster.cells.flatMap { $0 }.contains {
                         $0.style?.foregroundColor == ChioStyle.default.colors.error
                     })
+                } else {
+                    activated = focused
                 }
                 session.send(.key(.return))
             }

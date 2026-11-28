@@ -72,8 +72,9 @@ struct ChioDisclosureGroupStyleTests {
     @Test("Native activation and pointer routing keep nested application-owned values distinct")
     func nestedInteraction() async throws {
         try await withDisclosureScene { session, _, recorder in
-            let initial = try await recorder.wait(description: "Parent acquires native disclosure focus") {
+            let initial = try await recorder.wait(description: "Parent acquires native disclosure focus and settled paint") {
                 $0.disclosureFocused("Parent") && $0.disclosureStatus("O=0 I=0 W=0 N=0 M=0")
+                    && $0.hasDisclosureHeaderPaint("Parent", theme: disclosureTestTheme, active: true)
             }
             self.expectHeaderPaint(initial, label: "Parent", theme: disclosureTestTheme, active: true)
             session.send(.key(.return))
@@ -170,8 +171,9 @@ struct ChioDisclosureGroupStyleTests {
           arguments: [false, true])
     func rejectedBinding(suppressed: Bool) async throws {
         try await withDisclosureScene(rejectsExpansion: true, suppressed: suppressed) { session, surface, recorder in
-            let initial = try await recorder.wait(description: "rejected-binding Parent focus") {
+            let initial = try await recorder.wait(description: "rejected-binding Parent focus and settled paint") {
                 $0.disclosureFocused("Parent") && $0.disclosureStatus("O=0 I=0 W=0 N=0 M=0")
+                    && $0.hasDisclosureHeaderPaint("Parent", theme: disclosureTestTheme, active: !suppressed)
             }
             self.expectHeaderPaint(initial, label: "Parent", theme: disclosureTestTheme, active: !suppressed)
             session.send([.key(.space), .key(.space), .key(.return)])
@@ -183,6 +185,7 @@ struct ChioDisclosureGroupStyleTests {
             let themed = try await recorder.wait(after: rejected.sequence, description: "theme keeps rejected expansion and the native identity") {
                 $0.disclosureFocused("Parent") && $0.raster.lines[1].contains("light")
                     && $0.disclosureStatus("O=0 I=0 W=3 N=0 M=0")
+                    && $0.hasDisclosureHeaderPaint("Parent", theme: .light, active: !suppressed)
             }
             #expect(themed.focusedIdentity == initial.focusedIdentity)
             self.expectHeaderPaint(themed, label: "Parent", theme: .light, active: !suppressed)
@@ -320,6 +323,16 @@ private extension SemanticHostFrame {
 
     func disclosureControlFocused(_ label: String) -> Bool {
         semantics.accessibilityNodes.contains { $0.identity == focusedIdentity && $0.label == label }
+    }
+
+    func hasDisclosureHeaderPaint(_ label: String, theme: ChioStyle, active: Bool) -> Bool {
+        guard let node = semantics.accessibilityNodes.first(where: { $0.isDisclosureTrigger && $0.label == label }) else {
+            return false
+        }
+        let rail = raster.cells[node.rect.origin.y][node.rect.origin.x]
+        return rail.character == (active ? "▌" : " ")
+            && (!active || rail.style?.foregroundColor == theme.colors.accent)
+            && rail.style?.backgroundColor == (active ? theme.colors.selectedSurface : theme.colors.surface)
     }
 
     func disclosureStatus(_ status: String) -> Bool { raster.lines[0].contains(status) }
