@@ -53,7 +53,16 @@ rows occupies `c + (c - 1) * horizontalGap` terminal columns and
 affect the apparent shape; Chio provides no font or font-file API.
 
 Native `ViewThatFits` selects the complete fixed-pitch image or the authored
-`Text` label when either dimension cannot fit. A drawing above 262,144 terminal
+`Text` label when either dimension cannot fit. The decision follows the size
+proposed to the matrix itself, not the visible area around it:
+- A clipped frame smaller than the drawing proposes that smaller size, so the
+  label appears. To crop instead, give the matrix `.fixedSize()` inside the
+  clipped frame.
+- A single-axis `ScrollView` leaves its scrolling axis open but constrains the
+  cross axis. The drawing appears only when its cross-axis extent fits.
+- A two-axis `ScrollView` leaves both axes open, so the complete drawing appears
+  without an explicit frame. An undersized frame on a descendant brings the
+  label back. A drawing above 262,144 terminal
 cells, including gaps, uses the same text fallback before constructing a Canvas.
 Admission checks logical dimensions before calculating spaced extents and
 performs no image-sized intermediate allocation. The label is required and also
