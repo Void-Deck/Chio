@@ -132,8 +132,9 @@ struct ChioTabViewStyleTests {
             if suppressed {
                 #expect(!moved.raster.cells[0].contains { $0.style?.backgroundColor == theme.colors.selectedSurface })
             }
-            session.send(.key(.return))
-            _ = try await recorder.wait(after: moved.sequence, description: "native Return activates cursor tab") {
+            // SwiftTUI 0.22 reserves Return for the overflow trigger; Space commits a visible tab.
+            session.send(.key(.space))
+            _ = try await recorder.wait(after: moved.sequence, description: "native Space activates cursor tab") {
                 $0.raster.lines.contains { $0.contains("Body 1") }
             }
             session.stop()
@@ -156,17 +157,18 @@ struct ChioTabViewStyleTests {
             let initial = try await recorder.wait(description: "tiny strip starts focused") {
                 $0.focusedIdentity != nil && $0.raster.lines[0].contains("Selected: 0")
             }
-            session.send(.key(.end))
-            let moved = try await recorder.wait(after: initial.sequence, description: "native cursor reaches last tiny tab") { _ in true }
             session.send(.key(.arrowDown))
-            let expanded = try await recorder.wait(after: moved.sequence, description: "native tiny overflow opens") { _ in true }
-            for row in expanded.raster.cells {
+            let expanded = try await recorder.wait(after: initial.sequence, description: "native tiny overflow opens") { _ in true }
+            // The expanded menu needs its own frame before navigation; Down clamps at the last option.
+            session.send([.key(.arrowDown), .key(.arrowDown)])
+            let moved = try await recorder.wait(after: expanded.sequence, description: "native cursor reaches last tiny tab") { _ in true }
+            for row in expanded.raster.cells + moved.raster.cells {
                 #expect(row[width..<(width + 8)].allSatisfy { $0.character == " " },
                         "Neighboring cells in: \(String(row.map(\.character)))")
             }
-            #expect(expanded.raster.lines[0].contains("Selected: 0"))
+            #expect(moved.raster.lines[0].contains("Selected: 0"))
             session.send(.key(.return))
-            _ = try await recorder.wait(after: expanded.sequence, description: "native overflow selection still commits") {
+            _ = try await recorder.wait(after: moved.sequence, description: "native overflow selection still commits") {
                 $0.raster.lines[0].contains("Selected: 2")
             }
             session.stop()
@@ -191,9 +193,13 @@ struct ChioTabViewStyleTests {
             let initial = try await recorder.wait(description: "overflow strip") {
                 $0.raster.lines[0].contains("More") && $0.focusedIdentity != nil
             }
-            session.send(.key(.end))
             session.send(.key(.arrowDown))
-            let expanded = try await recorder.wait(after: initial.sequence, description: "last native overflow cursor is visible") {
+            let opened = try await recorder.wait(after: initial.sequence, description: "native overflow opens at the first cursor") {
+                $0.raster.lines.contains { $0.contains("Tab 0") } && $0.raster.lines[0].contains("More ▴")
+            }
+            // SwiftTUI 0.22 removed strip End; the expanded menu moves one option per Down.
+            session.send(Array(repeating: .key(.arrowDown), count: 19))
+            let expanded = try await recorder.wait(after: opened.sequence, description: "last native overflow cursor is visible") {
                 $0.raster.lines.contains { $0.contains("Tab 19") }
                     && $0.raster.lines[0].contains("More ▴")
             }

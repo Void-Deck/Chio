@@ -43,15 +43,15 @@ struct TabsExampleTests {
             }
             #expect(highlighted.workspaceContains("Workspace overview"))
             #expect(!highlighted.workspaceContains("Agent directory"))
-            session.send(.key(.return))
-            _ = try await recorder.wait(after: highlighted.sequence, description: "Return commits the highlighted Agents tab") {
+            session.send(.key(.space))
+            _ = try await recorder.wait(after: highlighted.sequence, description: "Space commits the highlighted Agents tab") {
                 $0.workspaceContains("Agent directory") && $0.workspaceContains("Build Agent")
                     && $0.workspaceAgentResultsReady
             }
-            try await selectWorkspaceTab(0, heading: "Workspace overview", session: session, recorder: recorder)
-            session.send(.key(.end))
-            let last = try await recorder.wait(description: "End highlights Settings with Overview still active") {
-                $0.workspaceStripFocused && $0.workspaceContains("Demo runs: 0")
+            let overview = try await selectWorkspaceTab(0, from: 1, heading: "Workspace overview", session: session, recorder: recorder)
+            session.send(.key(.arrowLeft))
+            let last = try await recorder.wait(after: overview.sequence, description: "Left wraps to highlight Settings with Overview still active") {
+                $0.workspaceStripFocused && $0.workspaceContains("Demo runs: 0") && $0.raster.cells != overview.raster.cells
             }
             session.send(.key(.space))
             _ = try await recorder.wait(after: last.sequence, description: "Space commits the final Settings tab") {
@@ -77,8 +77,8 @@ struct TabsExampleTests {
             _ = try await recorder.wait(description: "Shift-Tab returns from Run demo to the strip") { $0.workspaceStripFocused }
             session.send(.key(.tab))
             _ = try await recorder.wait(description: "Tab can revisit the page button") { $0.workspaceFocused(.button, label: "Run demo") }
-            try await selectWorkspaceTab(2, heading: "Scratch notes", session: session, recorder: recorder)
-            try await selectWorkspaceTab(0, heading: "Workspace overview", session: session, recorder: recorder)
+            try await selectWorkspaceTab(2, from: 0, heading: "Scratch notes", session: session, recorder: recorder)
+            try await selectWorkspaceTab(0, from: 2, heading: "Workspace overview", session: session, recorder: recorder)
             _ = try await recorder.wait(description: "Overview counter restored from dormant content") {
                 $0.workspaceContains("Demo runs: 1")
             }
@@ -93,7 +93,7 @@ struct TabsExampleTests {
     func notesDraftAndGeometry() async throws {
         try await withTabsExample { session, surface, recorder in
             _ = try await recorder.wait(description: "initial workspace strip ready") { $0.workspaceStripFocused }
-            try await selectWorkspaceTab(2, heading: "Scratch notes", session: session, recorder: recorder)
+            try await selectWorkspaceTab(2, from: 0, heading: "Scratch notes", session: session, recorder: recorder)
             session.send(.key(.tab))
             _ = try await recorder.wait(description: "Tab reaches the native notes editor") { $0.workspaceFocused(.textEditor) }
             session.sendInput(Array("abc".utf8))
@@ -132,8 +132,8 @@ struct TabsExampleTests {
             _ = try await recorder.wait(description: "wide Notes returns without losing the draft") {
                 $0.raster.size == CellSize(width: 100, height: 30) && $0.workspaceNotes("aXc")
             }
-            try await selectWorkspaceTab(0, heading: "Workspace overview", session: session, recorder: recorder)
-            try await selectWorkspaceTab(2, heading: "Scratch notes", session: session, recorder: recorder)
+            try await selectWorkspaceTab(0, from: 2, heading: "Workspace overview", session: session, recorder: recorder)
+            try await selectWorkspaceTab(2, from: 0, heading: "Scratch notes", session: session, recorder: recorder)
             _ = try await recorder.wait(description: "Notes draft survives an Overview round trip") { $0.workspaceNotes("aXc") }
             session.send(.key(.tab))
             _ = try await recorder.wait(description: "restored Notes is editable") { $0.workspaceFocused(.textEditor) }
@@ -147,7 +147,7 @@ struct TabsExampleTests {
     func agentsNativeSearch() async throws {
         try await withTabsExample { session, _, recorder in
             _ = try await recorder.wait(description: "workspace strip ready") { $0.workspaceStripFocused }
-            try await selectWorkspaceTab(1, heading: "Agent directory", session: session, recorder: recorder)
+            try await selectWorkspaceTab(1, from: 0, heading: "Agent directory", session: session, recorder: recorder)
             _ = try await focusWorkspaceStrip(session: session, recorder: recorder)
             session.send(.key(.tab))
             _ = try await recorder.wait(description: "native Tab enters agent search") { $0.workspaceFocused(.textField) }
@@ -160,8 +160,8 @@ struct TabsExampleTests {
             _ = try await recorder.wait(after: editing.sequence, description: "F6 leaves the agent editor without changing its query") {
                 $0.workspaceStripFocused && $0.workspaceQuery("/?")
             }
-            try await selectWorkspaceTab(0, heading: "Workspace overview", session: session, recorder: recorder)
-            try await selectWorkspaceTab(1, heading: "Agent directory", session: session, recorder: recorder)
+            try await selectWorkspaceTab(0, from: 1, heading: "Workspace overview", session: session, recorder: recorder)
+            try await selectWorkspaceTab(1, from: 0, heading: "Agent directory", session: session, recorder: recorder)
             _ = try await recorder.wait(description: "native dormant agent search retains its query") { $0.workspaceQuery("/?") }
         }
     }
@@ -170,12 +170,12 @@ struct TabsExampleTests {
     func settingsAndActivity() async throws {
         try await withTabsExample { session, _, recorder in
             _ = try await recorder.wait(description: "workspace strip ready") { $0.workspaceStripFocused }
-            try await selectWorkspaceTab(4, heading: "Workspace settings", session: session, recorder: recorder)
+            try await selectWorkspaceTab(4, from: 0, heading: "Workspace settings", session: session, recorder: recorder)
             session.send(.key(.tab))
             _ = try await recorder.wait(description: "Tab reaches the native Quiet mode toggle") { $0.workspaceFocused(.toggle) }
             session.send(.key(.space))
             _ = try await recorder.wait(description: "native toggle updates local setting") { $0.workspaceContains("Quiet mode: on") }
-            try await selectWorkspaceTab(3, heading: "Activity log", session: session, recorder: recorder)
+            try await selectWorkspaceTab(3, from: 4, heading: "Activity log", session: session, recorder: recorder)
             session.send(.key(.tab))
             _ = try await recorder.wait(description: "Tab reaches the native Activity viewport") {
                 $0.workspaceFocused(.scrollView) || $0.workspaceFocused(.scrollViewWithIndicators)
@@ -184,7 +184,7 @@ struct TabsExampleTests {
             _ = try await recorder.wait(description: "native End reveals the final Activity event") { $0.workspaceContains("Event 40 · Workspace activity") }
             session.send(.key(.home))
             _ = try await recorder.wait(description: "native Home returns to the first Activity event") { $0.workspaceContains("Event 01 · Workspace activity") }
-            try await selectWorkspaceTab(4, heading: "Workspace settings", session: session, recorder: recorder)
+            try await selectWorkspaceTab(4, from: 3, heading: "Workspace settings", session: session, recorder: recorder)
             _ = try await recorder.wait(description: "Quiet mode survives dormant Settings content") { $0.workspaceContains("Quiet mode: on") }
         }
     }
@@ -197,15 +197,21 @@ struct TabsExampleTests {
                     && $0.workspaceContains("↓ more")
             }
             #expect(initial.workspaceContains("↓ more"))
-            session.send(.key(.end))
+            // Left wraps from Overview onto the More trigger at its first hidden tab.
+            session.send(.key(.arrowLeft))
             session.send(.key(.arrowDown))
             let opened = try await recorder.wait(after: initial.sequence, description: "native Down opens More with all overflow options visible") {
                 $0.workspaceContains("More ▴") && $0.workspaceContains("Notes")
                     && $0.workspaceContains("Activity") && $0.workspaceContains("Settings")
             }
             #expect(opened.workspaceContains("Demo runs: 0"))
+            session.send([.key(.arrowDown), .key(.arrowDown)])
+            let lastHighlighted = try await recorder.wait(after: opened.sequence, description: "Down highlights the last overflow option without committing") {
+                $0.workspaceContains("More ▴") && $0.raster.cells != opened.raster.cells
+            }
+            #expect(lastHighlighted.workspaceContains("Demo runs: 0"))
             session.send(.key(.escape))
-            let cancelled = try await recorder.wait(after: opened.sequence, description: "Escape collapses More and retains Overview") {
+            let cancelled = try await recorder.wait(after: lastHighlighted.sequence, description: "Escape collapses More and retains Overview") {
                 $0.workspaceStripFocused && $0.workspaceContains("More ▾") && $0.workspaceContains("Demo runs: 0")
             }
             session.send(.key(.arrowDown))
@@ -280,13 +286,16 @@ private func clickWorkspacePoint(_ point: Point, session: HostedSceneSession) {
 }
 
 @MainActor
+@discardableResult
 private func selectWorkspaceTab(
-    _ index: Int, heading: String, session: HostedSceneSession, recorder: HostedFrameRecorder
-) async throws {
+    _ index: Int, from cursor: Int, heading: String, session: HostedSceneSession, recorder: HostedFrameRecorder
+) async throws -> SemanticHostFrame {
     let focused = try await focusWorkspaceStrip(session: session, recorder: recorder)
-    let navigation = [InputEvent.key(.home)] + Array(repeating: InputEvent.key(.arrowRight), count: index)
-    session.send(navigation + [.key(.return)])
-    _ = try await recorder.wait(after: focused.sequence, description: "native strip commits \(heading) and its initial focus settles") {
+    // SwiftTUI 0.22 keeps the strip cursor across focus changes, removes strip
+    // Home/End and reserves Return for More; Space commits the highlighted tab.
+    let key = InputEvent.key(index < cursor ? .arrowLeft : .arrowRight)
+    session.send(Array(repeating: key, count: abs(index - cursor)) + [.key(.space)])
+    return try await recorder.wait(after: focused.sequence, description: "native strip commits \(heading) and its initial focus settles") {
         guard $0.workspaceContains(heading) else { return false }
         // SearchableList requests results focus on appearance. Its first
         // committed content frame can still carry the departing strip focus.
@@ -304,7 +313,7 @@ private func focusWorkspaceStrip(
     session.requestSurfaceRefresh()
     return try await recorder.wait(after: before.sequence, description: "F6 focuses the native strip and synchronizes its navigation hints") {
         $0.workspaceStripFocused && $0.workspaceContains("←→ choose")
-            && $0.workspaceContains("↵ open") && $0.workspaceContains("↓ more")
+            && $0.workspaceContains("space open") && $0.workspaceContains("↓ more")
     }
 }
 

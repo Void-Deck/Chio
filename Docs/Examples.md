@@ -501,7 +501,7 @@ descriptions and native presentation.
 COLORTERM=truecolor swift run -c release chio-dashboard --tabs
 ```
 
-Left/Right chooses a tab; Return or Space opens it. Tab moves into its controls,
+Left/Right chooses a tab and wraps at the ends; Space opens it. Tab moves into its controls,
 and F6 returns to the tab strip. Run the Overview counter, type in Notes, switch
 away and back: both retain their values. Agents offers filtering, Activity is a
 native scroll view, and Settings contains a local toggle.

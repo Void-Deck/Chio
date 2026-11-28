@@ -141,18 +141,18 @@ struct MapViewInteractionTests {
                 $0.mapContains("Clicks=1") && $0.mapContains("B=3")
             }
             #expect(clicked.mapContains("Selection=near CW=2 SW=2"))
-            // Unclaimed Right is native directional focus navigation: it moves
-            // from the narrow button back to the map, without panning it.
-            #expect(clicked.focusedIdentity == initial.focusedIdentity)
-            session.send(.key(.tab))
-            let adjacentAgain = try await recorder.wait(after: clicked.sequence, description: "Tab returns to the adjacent control") {
-                $0.mapButtonFocused("Adjacent")
-            }
+            // SwiftTUI 0.22 keeps focus on an activation-only button that declines
+            // an arrow, so Right neither pans the map nor moves focus to it.
+            #expect(clicked.focusedIdentity == adjacent.focusedIdentity)
             session.send(.key(.tab, modifiers: .shift))
-            let returned = try await recorder.wait(after: adjacentAgain.sequence, description: "Shift-Tab returns to the same native map focus stop") {
+            let returned = try await recorder.wait(after: clicked.sequence, description: "Shift-Tab returns to the same native map focus stop") {
                 $0.focusedIdentity == initial.focusedIdentity
             }
             #expect(returned.mapContains("Selection=near"))
+            session.send(.key(.tab))
+            _ = try await recorder.wait(after: returned.sequence, description: "Tab returns to the adjacent control") {
+                $0.mapButtonFocused("Adjacent")
+            }
         }
     }
 

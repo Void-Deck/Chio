@@ -27,7 +27,7 @@ struct TabsExampleView {
     private var theme: ChioStyle { themeChoice.theme }
     private var hints: [ShortcutHint] {
         let navigation = isStripFocused
-            ? [ShortcutHint("←→", "choose"), ShortcutHint("↵", "open"), ShortcutHint("↓", "more")]
+            ? [ShortcutHint("←→", "choose"), ShortcutHint("space", "open"), ShortcutHint("↓", "more")]
             : [ShortcutHint("F6", "tabs")]
         return navigation + [ShortcutHint("tab", "focus"), ShortcutHint("^T", "theme"), ShortcutHint("^Q", "quit")]
     }
