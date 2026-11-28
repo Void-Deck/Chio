@@ -137,14 +137,23 @@ struct ChioDisclosureGroupStyleTests {
                     && $0.semantics.accessibilityNodes.contains { $0.label == "Child" && $0.isDisclosureTrigger }
             }
             // SwiftTUI 0.22 keeps focus on activation-only controls when an arrow goes unclaimed.
-            // A queued app-owned marker gives an observable barrier after keys that change nothing.
-            session.send([.key(.arrowDown), .key(.arrowRight), .key(.arrowUp), .key(.arrowLeft),
-                          .key(.character("m"), modifiers: .ctrl)])
-            let arrows = try await recorder.wait(after: open.sequence, description: "arrows leave focus on the Parent header") {
-                $0.disclosureStatus("O=1 I=0 W=1 N=0 M=1")
+            // A queued app-owned marker gives an observable barrier after each key, so arrows that
+            // would cancel out under geometric navigation (Down then Up) are each checked alone.
+            let presses: [(String, () -> Void)] = [
+                ("Down", { session.send([.key(.arrowDown), .key(.character("m"), modifiers: .ctrl)]) }),
+                ("Right", { session.send([.key(.arrowRight), .key(.character("m"), modifiers: .ctrl)]) }),
+                ("Up", { session.send([.key(.arrowUp), .key(.character("m"), modifiers: .ctrl)]) }),
+                ("Left", { session.send([.key(.arrowLeft), .key(.character("m"), modifiers: .ctrl)]) }),
+            ]
+            var arrows = open
+            for (index, (name, press)) in presses.enumerated() {
+                press()
+                arrows = try await recorder.wait(after: arrows.sequence, description: "\(name) leaves focus on the Parent header") {
+                    $0.disclosureStatus("O=1 I=0 W=1 N=0 M=\(index + 1)")
+                }
+                #expect(arrows.disclosureFocused("Parent"))
+                #expect(arrows.focusedIdentity == initial.focusedIdentity)
             }
-            #expect(arrows.disclosureFocused("Parent"))
-            #expect(arrows.focusedIdentity == initial.focusedIdentity)
             session.send(.key(.tab))
             let next = try await recorder.wait(after: arrows.sequence, description: "Tab moves to the Child header") {
                 $0.disclosureFocused("Child")
