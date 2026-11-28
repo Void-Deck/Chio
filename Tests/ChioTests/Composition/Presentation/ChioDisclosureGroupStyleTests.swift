@@ -81,6 +81,7 @@ struct ChioDisclosureGroupStyleTests {
             let parentOpen = try await recorder.wait(after: initial.sequence, description: "Return reveals the child disclosure") {
                 $0.disclosureFocused("Parent") && $0.disclosureStatus("O=1 I=0 W=1 N=0 M=0")
                     && $0.semantics.accessibilityNodes.contains { $0.label == "Child" && $0.isDisclosureTrigger }
+                    && $0.hasDisclosureHeaderPaint("Child", theme: disclosureTestTheme, active: false)
             }
             self.expectHeaderPaint(parentOpen, label: "Child", theme: disclosureTestTheme, active: false)
             session.send(.key(.tab))

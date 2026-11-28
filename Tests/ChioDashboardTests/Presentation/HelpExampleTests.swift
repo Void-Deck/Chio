@@ -227,6 +227,7 @@ struct HelpExampleTests {
             session.send(.key(.character("t"), modifiers: .ctrl))
             let themed = try await recorder.wait(after: restored.sequence, description: "unavailable Run stays inert through a theme refresh") {
                 !$0.helpIsPresented && $0.helpQuery("zzzzzz") && $0.raster.cells != restored.raster.cells
+                    && $0.hasThemeCanvas(.light)
             }
             #expect(themed.helpContains("Runs: 0"))
         }

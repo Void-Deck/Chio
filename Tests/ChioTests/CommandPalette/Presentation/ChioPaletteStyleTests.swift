@@ -107,6 +107,9 @@ struct ChioPaletteStyleTests {
         do {
             let frame = try await recorder.wait(description: "custom palette and native filter focus") { frame in
                 frame.raster.lines.contains { $0.contains("› Alpha") }
+                    && frame.raster.cells.contains { row in
+                        row.contains { $0.character == "›" && $0.style?.backgroundColor == theme.colors.selectedSurface }
+                    }
                     && frame.semantics.accessibilityNodes.contains {
                         $0.identity == frame.focusedIdentity && $0.role == .textField
                             && $0.label == "Filter commands…"
