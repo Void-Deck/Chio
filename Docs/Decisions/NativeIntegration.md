@@ -1,10 +1,13 @@
 # Native integration boundaries
 
-**Status:** The current candidate adopts exact SwiftTUI 0.20.1 at
-`482e6b42f5ff381a89d2df237077d0d6fb3f75bf`. It retains the native corrections
-below and adopts native two-axis End and selected-row List focus behavior. The
-[adoption decision](Dependencies.md#swifttui-0201-adoption) and
-[qualification](../Verification.md#swifttui-0201-qualification) own this change.
+**Status:** The current candidate adopts exact SwiftTUI 0.25.2 at
+`121495e02234fb47bd35f101bfd27f0a01f2b686`. It retains the native corrections
+below and the earlier 0.20.1 two-axis End and selected-row List focus behavior.
+It adopts native 0.22.0 tab-strip keys and activation-only arrow focus (STUI-1524):
+Space commits a strip tab, Return opens or commits More, Home/End leave the strip
+cursor unchanged, and a Button keeps focus on a declined arrow. Chio adds no
+handlers for either. The [adoption decision](Dependencies.md#swifttui-0252-adoption) and
+[qualification](../Verification.md#swifttui-0252-qualification) own this change.
 
 Published Chio 0.2.2 uses SwiftTUI
 `3999a9a57dde52fb00aa98952460b0819a0641bf`, containing merged #58/#59/#60/#62/#63.

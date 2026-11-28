@@ -5,11 +5,44 @@ Current requirements for implementation, dependency and visible example changes.
 revision-specific results. For documentation-only changes, check links, anchors
 and preservation of current contracts.
 
-## SwiftTUI 0.20.1 qualification
+## SwiftTUI 0.25.2 qualification
 
-The candidate advances exact SwiftTUI release `0.19.1` to `0.20.1`
-at `482e6b42f5ff381a89d2df237077d0d6fb3f75bf`. All seven other lockfile entries
-must remain unchanged. Earlier release and CI results do not qualify this input.
+The candidate advances exact SwiftTUI release `0.20.1` to `0.25.2`
+at `121495e02234fb47bd35f101bfd27f0a01f2b686`. Swift Collections moves to 1.7.5
+and Swift Async Algorithms to 1.1.7, as upstream 0.25.1 requires. The other five
+lockfile entries must remain unchanged. Earlier release and CI results do not
+qualify this input.
+
+Required interaction coverage migrates to the native 0.22.0 tab-strip keys
+(STUI-1524). `ChioTabViewStyleTests.selectionAndFocus` commits the cursor tab with
+Space. `tinyOverflow` and `longOverflow` open More at the first hidden tab and
+reach the last option with Down, because strip End no longer moves the cursor.
+`TabsExampleTests` navigates from the known persisted cursor with Left/Right and
+commits with Space. `compactOverflow` wraps onto More with Left and highlights the
+last option with Down before cancelling. The tabs terminal workflow in
+`Scripts/ci/terminal-smoke.py` uses the same keys. Every existing content, focus,
+paint, overflow and neighbouring-cell assertion is retained.
+
+`MapViewInteractionTests.markerSelectionAndFocus` now expects focus to stay on the
+adjacent Button after an unclaimed Right, and still expects no map camera write.
+Shift-Tab then returns to the same map focus stop and Tab reaches the Button again.
+`ChioDisclosureGroupStyleTests.arrowsRetainHeaderFocus` pins the same rule for
+disclosure headers: arrows keep focus on the header, and Tab/Shift-Tab move
+between headers. `selectionAndFocus` also asserts that Return, Home and End leave
+the committed tab and highlighted strip cell unchanged.
+
+Required evidence includes the fresh compiler-backed rules/documentation gate,
+the complete release gate on macOS and Linux, and independent engineering review.
+An external canonical consumer must resolve, build and exercise public API/raster
+checks with the matching SwiftTUI version. The adoption PR records exact revisions,
+commands, results and remaining limits before readiness. No new Chio release,
+downstream adoption or static Linux qualification is implied.
+
+## Earlier SwiftTUI 0.20.1 qualification
+
+The candidate advanced exact SwiftTUI release `0.19.1` to `0.20.1`
+at `482e6b42f5ff381a89d2df237077d0d6fb3f75bf`, with all seven other lockfile entries
+unchanged. It is historical evidence and does not qualify the 0.25.2 input.
 
 Required interaction coverage includes `ChioScrollViewStyleTests.nativeInteraction`,
 `ViewportExampleTests.viewportWorkflow` and `DiffExampleTests.longSourceAndFiles`

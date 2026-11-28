@@ -8,13 +8,14 @@ checks live in [Verification](Verification.md). Completed release scope and resu
 live in [0.2.2](Releases/0.2.2.md) and [0.2.0](Releases/0.2.0.md), with
 [0.1.0](Releases/0.1.0.md) retained as history.
 
-## Current maintenance: SwiftTUI 0.20.1
+## Current maintenance: SwiftTUI 0.25.2
 
-The approved adoption advances exact SwiftTUI release `0.19.1` to `0.20.1`.
-It follows native two-axis End behavior and selected-row List focus.
-Other dependencies stay fixed.
-[Dependencies](Decisions/Dependencies.md#swifttui-0201-adoption) owns the contract;
-[Verification](Verification.md#swifttui-0201-qualification) owns the checks.
+The adoption advances exact SwiftTUI release `0.20.1` to `0.25.2`.
+It follows native 0.22.0 tab-strip keys and activation-only arrow focus.
+Swift Collections and Swift Async Algorithms move to the versions upstream
+requires; other dependencies stay fixed.
+[Dependencies](Decisions/Dependencies.md#swifttui-0252-adoption) owns the contract;
+[Verification](Verification.md#swifttui-0252-qualification) owns the checks.
 Required gates and independent review precede PR readiness. Merge, a new Chio
 release and downstream application adoption remain separate steps.
 

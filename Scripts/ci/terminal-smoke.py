@@ -364,24 +364,26 @@ def run(binary, choices=False, text_entry=False, feedback=False, files=False, ke
         elif tabs:
             send(b"\x1b[C", "Workspace overview")  # Right changes focus, not selection.
             assert "Agent directory" not in screen(output), "Tab focus activated a page"
-            send(b"\x1b[H\r", "Workspace overview")
+            # The native strip cursor persists and wraps; Space commits it and
+            # Return only opens More (SwiftTUI 0.22, STUI-1524).
+            send(b"\x1b[D ", "Workspace overview")
             send(b"\t\r", "Demo runs: 1")
             send(b"\x1b[17~", "←→ choose")  # F6 returns to the native tab strip.
-            send(b"\x1b[H\x1b[C\x1b[C\r", "Scratch notes")
+            send(b"\x1b[C\x1b[C ", "Scratch notes")
             send(b"\tDraft", "Characters: 5")
             send(b"\x1b[D!", "Characters: 6")
             send(b"\x1b[17~", "←→ choose")
-            send(b"\x1b[H\r", "Demo runs: 1")
-            send(b"\x1b[C\x1b[C\r", "Characters: 6")
+            send(b"\x1b[D\x1b[D ", "Demo runs: 1")
+            send(b"\x1b[C\x1b[C ", "Characters: 6")
             send(b"\x14", "Characters: 6")
             WIDTH, HEIGHT = 36, 18
             fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", HEIGHT, WIDTH, 0, 0))
             process.send_signal(signal.SIGWINCH)
             until("More")
-            send(b"\x1b[F", "Characters: 6")
-            send(b"\r", "More ▴")
+            send(b"\r", "More ▴")  # Return opens More at the selected Notes tab.
+            send(b"\x1b[B\x1b[B", "More ▴")
             send(b"\r", "Quiet mode: off")
-            send(b"\x1b[H\r", "Demo runs: 1")
+            send(b"\x1b[C ", "Demo runs: 1")  # Right leaves More for the first visible tab.
         elif keyboard_help:
             send(b"/?", "No matches.")
             assert "Keyboard shortcuts" not in screen(output), "Question mark escaped the search editor"

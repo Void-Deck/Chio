@@ -731,7 +731,8 @@ TabView(selection: $selection) {
 ```
 
 Accent text and the rule show selection; a filled label shows keyboard focus.
-Arrows choose a tab, Return or Space opens it, and Tab enters its controls.
+Left/Right choose a tab and wrap at the ends, Space opens it, and Tab enters its
+controls. Return or Down opens More when the cursor is on it.
 Narrow layouts expose trailing tabs through More. Give the tab view a bounded
 height with room for its content; the overflow menu needs at least three columns
 and five rows including the strip and border. Stable native tab values retain
@@ -825,8 +826,9 @@ and a nearer `.disclosureGroupStyle(...)` can override it.
 
 Keep bindings for values that must survive collapse in an owner outside the
 group. SwiftTUI removes collapsed content; it does not archive arbitrary child
-state. Native arrows move focus geometrically, without tree-specific expand/
-collapse commands. See the [project-tree example](Examples.md#expandable-tree)
+state. Arrow keys leave focus on a focused disclosure header, and Tab/Shift-Tab
+move between headers; there are no tree-specific expand/collapse commands. See the
+[activation-only focus rule](Decisions/Dependencies.md#swifttui-0252-adoption) and the [project-tree example](Examples.md#expandable-tree)
 for parent-owned expansion choices and native scrolling.
 
 ## Command palettes

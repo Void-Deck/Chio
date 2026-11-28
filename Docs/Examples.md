@@ -501,7 +501,7 @@ descriptions and native presentation.
 COLORTERM=truecolor swift run -c release chio-dashboard --tabs
 ```
 
-Left/Right chooses a tab; Return or Space opens it. Tab moves into its controls,
+Left/Right chooses a tab and wraps at the ends; Space opens it. Tab moves into its controls,
 and F6 returns to the tab strip. Run the Overview counter, type in Notes, switch
 away and back: both retain their values. Agents offers filtering, Activity is a
 native scroll view, and Settings contains a local toggle.
@@ -563,9 +563,10 @@ branch. File names are passive labels in a local example; no filesystem is read.
 
 Ctrl-T changes theme and Ctrl-Q quits. Resize to 36 × 18 to try the compact
 layout. The native viewport scrolls when needed; focused expanded groups have
-native focus bounds that include their contents, not just the header. Arrows
-retain geometric focus navigation rather than conventional tree expand/collapse
-commands. Use `--tree --snapshot` to capture the initial hierarchy.
+native focus bounds that include their contents, not just the header. Arrow
+keys leave focus on a focused disclosure header, and Tab/Shift-Tab move between
+headers; there are no conventional tree expand/collapse commands. See the
+[activation-only focus rule](Decisions/Dependencies.md#swifttui-0252-adoption). Use `--tree --snapshot` to capture the initial hierarchy.
 
 ## Grouped forms
 
