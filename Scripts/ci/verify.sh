@@ -4,6 +4,7 @@ cd "$(dirname "$0")/../.."
 
 bash Scripts/check-swift-version.sh
 python3 Scripts/test-swift-version.py
+python3 -B Scripts/docs/test-render-raster.py
 testing_flags=()
 if [[ "$(uname -s)" == Darwin ]]; then
   # Some Apple 6.4 toolchains do not discover their installed Testing macros.

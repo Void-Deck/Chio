@@ -16,11 +16,24 @@ run-loop harness's virtual clock, with and without reduced motion.
   or an `.opacity` content transition. The style adds no state, task, timer, clock
   read or lifecycle effect. Repeating animations, `PhaseAnimator`, keyframe
   animators and `TimelineView` stay excluded from styles.
+- **What "style-owned timing" means.** A style may hand SwiftTUI one fixed curve
+  and duration. It must not add `.delay`, `.speed`, `.repeatCount` or
+  `.repeatForever`, completion callbacks, tasks, clocks or timers. SwiftTUI
+  schedules every frame.
 - **Animate presentation, not data.** Motion may move, reveal, scale or recolour
-  supplied content. It must never interpolate between measured values in a way
-  that shows a reading that was never observed. Passive views (`Waveform`,
-  `HistoryChart`, `Sparkline`, `MeasurementGauge`, `DotMatrix`) stay passive;
-  applications animate their window, scale or position by composition.
+  supplied content. It must never show a reading that was never observed:
+  - **Data traces never interpolate.** A plotted sample, series or frame
+    (`Waveform`, `HistoryChart`, `Sparkline`, `DotMatrix`) never morphs between
+    supplied values. Applications may animate the *viewport* instead: the time
+    window, scale bounds or reveal clip. Then every drawn point is still a
+    supplied sample.
+  - **Indicators may travel; numbers may not.** A single indicator that shows one
+    current reading (a `MeasurementGauge` needle or bar, a determinate progress
+    fill) may travel from the previous reading to the new one. Any number, label
+    or accessibility value that states the reading changes at once to the new
+    value, never through the intermediate ones.
+  - Passive views stay passive. Their motion comes from application composition,
+    such as an `Animatable` wrapper, never from timers inside the view.
 - **Fade in; never fade out.** In a terminal, neighbouring content closes up on
   the first frame of a removal, so a fading removal draws over it. Use
   `.asymmetric(insertion: .opacity, removal: .identity)` or no transition.
@@ -38,18 +51,33 @@ run-loop harness's virtual clock, with and without reduced motion.
 
 ## Evidence and limits
 
-The audit captures, matrix and per-candidate verdicts are research artifacts
-outside this repository. Focus animation is reliable only inside the style: an
+The audit captures and its full matrix are research artifacts outside this
+repository. It found 141 motion opportunities:
+- 30 a style could carry;
+- 45 that applications could compose;
+- 32 not recommended, mostly misleading data motion, fading removals and rolling
+  digits;
+- 33 blocked upstream;
+- 1 with no motion opportunity.
+
+Focus animation is reliable only inside the style: an
 application-side `.animation(_:value:)` keyed on focus state misses Tab traversal
 when a layout modifier follows `.focused`.
 
-SwiftTUI 0.25.2 cannot animate the following, so Chio does not attempt them:
+SwiftTUI 0.25.2 cannot animate the following, so Chio does not attempt them.
+The list is not exhaustive; it records what the audit found blocked:
 - presented surfaces (palette sheet, prompts, alerts, toasts);
 - data-backed `List` and `Table` rows (STUI-1376);
 - `ScrollView` position;
 - value-returning styles (links, spinners, scroll indicators, table headers);
 - rich `Text` runs;
-- colours baked into `Canvas` drawings.
+- colours baked into `Canvas` drawings;
+- disclosure content height growing and shrinking;
+- paint drawn inside a `GeometryReader`, such as GroupBox border titles and the
+  StatusBar separator;
+- native `List` row focus chrome;
+- an `Animatable` view inside a `SliderStyle` body, which draws one value behind.
+  The root cause is unknown, and it needs an upstream reproduction.
 
 Captures use hosted cell rasters, not a terminal emulator. 256- and 16-colour
 terminals and SSH are not covered.

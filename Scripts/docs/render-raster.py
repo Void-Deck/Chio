@@ -28,10 +28,14 @@ def validate_cells(rows, label):
                 color = cell.get(role)
                 if not isinstance(color, dict):
                     raise ValueError(f'{label}: {role} must be an RGB object')
-                for channel in ('red', 'green', 'blue'):
+                for channel in ('red', 'green', 'blue', 'alpha'):
+                    if channel == 'alpha' and channel not in color:
+                        continue
                     value = color.get(channel)
                     if type(value) not in (int, float) or not 0 <= value <= 1 or not math.isfinite(value):
                         raise ValueError(f'{label}: {role}.{channel} must be finite and in 0…1')
+                if color.get('profile', 'sRGB') != 'sRGB':
+                    raise ValueError(f'{label}: {role} must use the sRGB profile')
     return width, len(rows)
 
 
@@ -59,17 +63,29 @@ def frames_from(document):
     return frames, size
 
 
-def _lin(c):
-    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+# SwiftTUI's default theme background (Theme.swift). The terminal writer mixes a
+# translucent background over the detected terminal background, or this colour
+# when none is known. A hosted capture records no terminal background, so this
+# stands in for it.
+TERMINAL_BACKGROUND = (0x1E / 255, 0x22 / 255, 0x2A / 255)
 
 
-def _gam(c):
-    c = max(0.0, min(1.0, c))
-    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+def _srgb_to_linear(component):
+    if component <= 0.04045:
+        return component / 12.92
+    return ((component + 0.055) / 1.055) ** 2.4
 
 
-def _oklab(rgb3):
-    r, g, b = (_lin(v) for v in rgb3)
+def _linear_to_srgb(component):
+    component = max(0.0, min(1.0, component))
+    if component <= 0.0031308:
+        return 12.92 * component
+    return 1.055 * component ** (1 / 2.4) - 0.055
+
+
+def _oklab(channels):
+    # Standard OKLab notation: l/m/s cone responses, then L/a/b.
+    r, g, b = (_srgb_to_linear(value) for value in channels)
     l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
     m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
     s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
@@ -83,9 +99,9 @@ def _from_oklab(lab):
     l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
     m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
     s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
-    return (_gam(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-            _gam(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-            _gam(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s))
+    return (_linear_to_srgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+            _linear_to_srgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+            _linear_to_srgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s))
 
 
 def _channels(color):
@@ -93,13 +109,17 @@ def _channels(color):
 
 
 def blended(color, backdrop):
-    """Resolve a translucent colour the way SwiftTUI's terminal writer does: a perceptual mix over its backdrop."""
+    """Resolve a translucent colour as SwiftTUI's terminal writer does: an OKLab mix of
+    the colour over its backdrop, weighted by its alpha. Opaque colours pass through."""
     alpha = float(color.get('alpha', 1))
     source = _channels(color)
     if alpha >= 1:
         return source
-    lab_back, lab_src = _oklab(backdrop), _oklab(source)
-    return _from_oklab(tuple(bk + (sv - bk) * alpha for bk, sv in zip(lab_back, lab_src)))
+    if alpha <= 0:
+        return tuple(backdrop)
+    backdrop_lab, source_lab = _oklab(backdrop), _oklab(source)
+    return _from_oklab(tuple(under + (over - under) * alpha
+                             for under, over in zip(backdrop_lab, source_lab)))
 
 
 def rgb(channels):
@@ -114,7 +134,7 @@ def render(rows, size, font, symbols, cell_width, cell_height):
         for x, cell in enumerate(row):
             draw.rectangle((x * cell_width, y * cell_height,
                             (x + 1) * cell_width - 1, (y + 1) * cell_height - 1),
-                           fill=rgb(blended(cell['background'], (0.0, 0.0, 0.0))))
+                           fill=rgb(blended(cell['background'], TERMINAL_BACKGROUND)))
     # Paint glyphs after backgrounds so a native wide character can cover its continuation cell.
     for y, row in enumerate(rows):
         for x, cell in enumerate(row):
@@ -125,10 +145,10 @@ def render(rows, size, font, symbols, cell_width, cell_height):
                     left, top, right, bottom = symbols.getbbox('\u28ff')
                     origin = (x * cell_width + (cell_width - right + left) / 2 - left,
                               y * cell_height + (cell_height - bottom + top) / 2 - top)
-                    draw.text(origin, glyph, font=symbols, fill=rgb(blended(cell['foreground'], blended(cell['background'], (0.0, 0.0, 0.0)))))
+                    draw.text(origin, glyph, font=symbols, fill=rgb(blended(cell['foreground'], blended(cell['background'], TERMINAL_BACKGROUND))))
                 else:
                     draw.text((x * cell_width, y * cell_height + 1), glyph,
-                              font=font, fill=rgb(blended(cell['foreground'], blended(cell['background'], (0.0, 0.0, 0.0)))))
+                              font=font, fill=rgb(blended(cell['foreground'], blended(cell['background'], TERMINAL_BACKGROUND))))
     return image
 
 

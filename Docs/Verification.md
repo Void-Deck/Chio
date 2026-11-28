@@ -1730,7 +1730,10 @@ accepts frame documents with positive `delayMS` values and equally sized `cells`
 rasters. Multiple frames produce APNG with a `.png` suffix or animated GIF with
 `.gif`; GIF quantizes colors. Translucent cells are resolved as SwiftTUI's
 terminal writer does: a perceptual (OKLab) mix of the foreground over the cell
-background, and of the background over black. Opaque rasters render unchanged.
+background. A translucent background mixes over SwiftTUI's default theme
+background, `#1E222A`, standing in for the terminal background that a hosted
+capture does not record. Opaque rasters render unchanged. Alpha must be in 0…1,
+and colours must use the sRGB profile.
 These animations retain hosted raster evidence, not emulator appearance or
 terminal timing evidence.
 

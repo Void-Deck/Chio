@@ -95,9 +95,9 @@ SwiftTUI's responsibility.
 A style may describe motion for a change in a supplied value, within the
 [motion contract](Decisions/Motion.md): an `.animation(_:value:)` keyed on that
 value, an insertion-only `.transition`, or an `.opacity` content transition.
-SwiftTUI schedules such motion, and it honors reduced motion. Repeating
-animations, phase or keyframe animators, `TimelineView` and any style-owned
-timing remain excluded.
+SwiftTUI schedules such motion, and it honors reduced motion. A style passes one
+fixed curve and duration. Delays, speed changes, repeats, completion callbacks,
+phase or keyframe animators and `TimelineView` remain excluded.
 
 Preserve authored slots and native interaction routes. Passing through content
 or wiring a supplied action preserves its existing owner; invoking that action
