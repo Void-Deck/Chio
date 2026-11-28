@@ -19,6 +19,7 @@ public struct MapView {
     private let showsLabels: Bool
     private let activation: @MainActor (MapMarker) -> Void
     private let viewportChange: @MainActor (MapViewport?) -> Void
+    private let prepare: @MainActor (MapPreparationWorker, MapPreparationRequest) async throws -> PreparedMapDrawing
     @Environment(\.chioStyle) private var theme
     @Environment(\.isEnabled) private var isEnabled
     @FocusState private var isFocused: Bool
@@ -35,6 +36,13 @@ public struct MapView {
     /// application acquires a source or presents its own loading/error status.
     public init(source: MapSource?, camera: Binding<MapCamera>, selection: Binding<String?> = .constant(nil),
                 overlays: MapOverlays = .empty, detail: MapDetail = .minimal) {
+        self.init(source: source, camera: camera, selection: selection, overlays: overlays,
+                  detail: detail, prepare: { try await $0.prepare($1) })
+    }
+
+    init(source: MapSource?, camera: Binding<MapCamera>, selection: Binding<String?> = .constant(nil),
+         overlays: MapOverlays = .empty, detail: MapDetail,
+         prepare: @escaping @MainActor (MapPreparationWorker, MapPreparationRequest) async throws -> PreparedMapDrawing) {
         self.source = source
         self.camera = camera
         self.selection = selection
@@ -44,6 +52,7 @@ public struct MapView {
         showsLabels = true
         activation = { _ in }
         viewportChange = { _ in }
+        self.prepare = prepare
     }
 
     private init(copying value: Self, showsFills: Bool? = nil, showsLabels: Bool? = nil,
@@ -58,6 +67,7 @@ public struct MapView {
         self.showsLabels = showsLabels ?? value.showsLabels
         self.activation = activation ?? value.activation
         self.viewportChange = viewportChange ?? value.viewportChange
+        prepare = value.prepare
         _theme = value._theme
         _isEnabled = value._isEnabled
         _isFocused = value._isFocused
@@ -83,7 +93,7 @@ public struct MapView {
         MapView(copying: self, viewportChange: action)
     }
 
-    private func coverageNotice(camera: MapCamera, viewport: MapViewport?) -> String {
+    private func coverageNotice(source: MapSource?, camera: MapCamera, viewport: MapViewport?) -> String {
         guard let source else { return "" }
         let isCovered: Bool
         let unavailable: String
@@ -101,8 +111,21 @@ public struct MapView {
     }
 
     private struct Completion {
+        let source: MapSource
         let request: MapPreparationRequest
         let result: Result<PreparedMapDrawing, MapValidationError>
+
+        var drawnRequest: MapPreparationRequest? {
+            switch result {
+            case .success: request
+            case .failure: nil
+            }
+        }
+    }
+
+    private func cameraSummary(_ camera: MapCamera) -> String {
+        String(format: "Center latitude %.4f, longitude %.4f, span %.4f degrees",
+               camera.center.latitude, camera.center.longitude, camera.longitudeSpan)
     }
 
     private func select(_ marker: MapMarker) {
@@ -161,9 +184,9 @@ public struct MapView {
         let markers = MapMarkerPlacement(markers: overlays.markers, selection: selection.wrappedValue,
                                          camera: request.camera, viewport: viewport, showsLabels: showsLabels)
         let routeNames = MapLabels(candidates: prepared.routeLabels, columns: viewport.columns, rows: viewport.rows,
-                                   enabled: showsLabels, detail: detail, reserved: markers.reservations)
+                                   enabled: showsLabels, detail: request.detail, reserved: markers.reservations)
         let names = MapLabels(candidates: prepared.map.labels, columns: viewport.columns, rows: viewport.rows,
-                              enabled: showsLabels, detail: detail, reserved: markers.reservations + routeNames.labels)
+                              enabled: showsLabels, detail: request.detail, reserved: markers.reservations + routeNames.labels)
         ZStack(alignment: .topLeading) {
             Canvas(MapDrawing(prepared: prepared, colors: theme.colors,
                               waterColor: theme.map.water,
@@ -213,14 +236,14 @@ public struct MapView {
     }
 
     @ViewBuilder
-    private func content(_ request: MapPreparationRequest?, isCompact: Bool) -> some View {
+    private func content(_ displayed: Completion?, isCompact: Bool) -> some View {
         if isCompact {
             message("More room for the map", detail: "Camera and selection retained · Resize to continue")
         } else if source == nil {
             message("No map source loaded", detail: "Pan and zoom remain available")
-        } else if let request, let completion, completion.request == request {
-            switch completion.result {
-            case .success(let prepared): drawing(prepared, request: request)
+        } else if let displayed {
+            switch displayed.result {
+            case .success(let prepared): drawing(prepared, request: displayed.request)
             case .failure:
                 message("Too much map detail", detail: "Try another scale, lower detail, or turn off fills.")
             }
@@ -240,21 +263,30 @@ extension MapView: View {
                 viewport.map { MapPreparationRequest(dataset: source.dataset, camera: current,
                     viewport: $0, detail: detail, routes: overlays.routes, fills: showsFills) }
             }
+            let displayed = request == nil ? nil : completion
+            let drawnRequest = displayed?.drawnRequest
+            let creditedSource = if let drawnRequest, drawnRequest.dataset != source?.dataset {
+                displayed?.source
+            } else {
+                source
+            }
             VStack(alignment: .leading, spacing: 0) {
-                content(request, isCompact: viewport == nil)
+                content(displayed, isCompact: viewport == nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .clipped()
                 HStack(spacing: 1) {
                     Text(isFocused ? "›" : " ").foregroundStyle(theme.colors.accent)
-                    Text(source?.metadata.attribution ?? "").foregroundStyle(theme.colors.mutedText)
+                    Text(creditedSource?.metadata.attribution ?? "").foregroundStyle(theme.colors.mutedText)
                 }.frame(height: 1, alignment: .leading).clipped()
-                Text(coverageNotice(camera: current, viewport: viewport))
+                Text(coverageNotice(source: creditedSource, camera: drawnRequest?.camera ?? current,
+                                    viewport: drawnRequest?.viewport ?? viewport))
                     .foregroundStyle(theme.colors.mutedText).frame(height: 1, alignment: .leading).clipped()
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
             .clipped()
             .onChange(of: viewport, initial: true) { _, value in viewportChange(value) }
             .task(id: request) {
-                guard let request else { completion = nil; return }
+                guard let source, let request else { return }
                 // Construct resources after mounting, so separate mounts own separate workers.
                 let owner: MapPreparationWorker
                 if let worker { owner = worker } else {
@@ -262,24 +294,26 @@ extension MapView: View {
                     worker = owner
                 }
                 do {
-                    let prepared = try await owner.prepare(request)
+                    let prepared = try await prepare(owner, request)
                     guard !Task.isCancelled, camera.wrappedValue == request.camera else { return }
-                    completion = Completion(request: request, result: .success(prepared))
+                    completion = Completion(source: source, request: request, result: .success(prepared))
                 } catch is CancellationError {
                     // Cancelled requests never replace a newer completion.
                 } catch {
                     guard !Task.isCancelled, camera.wrappedValue == request.camera else { return }
-                    completion = Completion(request: request, result: .failure(error as? MapValidationError ?? .budgetExceeded))
+                    completion = Completion(source: source, request: request,
+                                            result: .failure(error as? MapValidationError ?? .budgetExceeded))
                 }
             }
+            .focusable()
+            .focusEffectDisabled()
+            .focused($isFocused)
+            .onKeyPress(perform: handle)
+            .accessibilityLabel("Map\(overlays.markers.first(where: { $0.id == selection.wrappedValue }).map { ", selected \($0.title.isEmpty ? $0.id : $0.title)" } ?? "")")
+            .accessibilityProperties(AccessibilityProperties(valueDescription: drawnRequest.map { cameraSummary($0.camera) }))
+            .accessibilityHint("Arrows pan, plus and minus zoom, n and p select places, Return opens, Tab leaves the map")
         }
         .background(theme.colors.surface)
         .foregroundStyle(theme.colors.foreground)
-        .focusable()
-        .focusEffectDisabled()
-        .focused($isFocused)
-        .onKeyPress(perform: handle)
-        .accessibilityLabel("Map\(overlays.markers.first(where: { $0.id == selection.wrappedValue }).map { ", selected \($0.title.isEmpty ? $0.id : $0.title)" } ?? "")")
-        .accessibilityHint("Arrows pan, plus and minus zoom, n and p select places, Return opens, Tab leaves the map")
     }
 }

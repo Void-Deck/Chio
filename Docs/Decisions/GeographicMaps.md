@@ -111,8 +111,9 @@ very wide cameras (span ≥180°) letterbox to a square physical world area.
 The current minimum drawing allocation is 32×16 cells for camera spans ≥60°,
 and 58×16 otherwise, plus two source-credit rows. Below it, a selected-place
 summary and resize hint replace geometry while preserving camera, selection and
-the native focus target. Pan/zoom/selection remain available. Allocation and aspect
-changes create a new preparation request. Expansion restores the current bindings.
+the native focus target. Pan/zoom/selection remain available. Camera, detail,
+allocation and aspect changes create a new preparation request. The last drawing
+remains visible while work is pending whenever there is room to draw.
 Over-budget drawings similarly show recovery guidance without disabling controls.
 
 `ChioStyle.map.water` and `.park` are semantic area-fill colors, independent of
@@ -133,12 +134,16 @@ between features and within long geometry/generalization loops. Bounds remain
 in force independently of cancellation. Native task queuing is not a claimed
 constant-memory scheduler under arbitrary unbounded input streams.
 
-Completions retain their full request. The view paints only a completion matching
-its current request, and publication checks cancellation and the current camera
-binding. Old source, scale, allocation or detail results cannot be painted as the
-new request. While preparing, the same focus target and controls remain mounted.
-Source/route preparation failures reject the entire drawing; no partial dataset is
-silently displayed to stay inside limits.
+Completions retain their full request. Publication discards superseded results
+through native task cancellation and checks the current camera binding. While
+the newest request is pending, the view keeps its last accepted drawing and
+describes that drawing's camera in its accessibility summary. The same focus
+target and controls remain mounted.
+
+With a source and enough room, “Preparing map…” appears before the first
+completion. A preparation failure replaces the drawing with the existing
+recovery message. That message persists until another preparation succeeds.
+Source and route failures reject the entire drawing.
 
 ## Detail and geographic limits
 
