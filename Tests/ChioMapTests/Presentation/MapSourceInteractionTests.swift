@@ -79,7 +79,7 @@ struct MapSourceInteractionTests {
             }
             session.send(.key(.space))
             let world = try await frames.wait(after: expanded.sequence) {
-                $0.text.contains("/ maps · World") && $0.text.contains("Natural Earth") && $0.hasGeography
+                $0.text.contains("/ maps · World") && $0.hasGeography
                     && !$0.text.contains("Preparing map")
             }
             #expect(world.text.contains("Natural Earth"))

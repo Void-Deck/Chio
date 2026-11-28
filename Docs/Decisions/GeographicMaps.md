@@ -113,10 +113,12 @@ and 58×16 otherwise, plus two source-credit rows. Below it, a selected-place
 summary and resize hint replace geometry while preserving camera, selection and
 the native focus target. Pan/zoom/selection remain available. Camera, detail,
 allocation and aspect changes create a new preparation request. The last drawing
-remains visible while work is pending whenever there is room to draw. Replacing the
-source with a different dataset is different: the old drawing would sit beside the
-new source's attribution and coverage, so the view drops it and shows "Preparing
-map…" until the new source's first drawing completes.
+remains visible while work is pending whenever there is room to draw. A new
+source with the same `MapSourceMetadata` is a new snapshot from the same provider,
+such as a tile load after a pan, and keeps the drawing. A source whose metadata
+differs comes from a different provider or revision. The old drawing would then
+sit beside the new attribution, so the view drops it and shows "Preparing map…"
+until the new source's first drawing completes.
 Over-budget drawings similarly show recovery guidance without disabling controls.
 
 `ChioStyle.map.water` and `.park` are semantic area-fill colors, independent of
@@ -139,13 +141,18 @@ constant-memory scheduler under arbitrary unbounded input streams.
 
 Completions retain their full request. Publication discards superseded results
 through native task cancellation and checks the current camera binding. While
-the newest request is pending, the view keeps its last accepted drawing and
-describes that drawing's camera in its accessibility summary. The same focus
-target and controls remain mounted.
+the newest request is pending, the view keeps its last accepted drawing. Its
+accessibility value, added with this behaviour, describes that drawing's camera.
+The coverage notice also follows the drawn camera, so it can lag a pan until the
+new drawing completes. There is no camera value while the placeholder, failure,
+compact or no-source message shows. The same focus target and controls remain
+mounted.
 
 With a source and enough room, “Preparing map…” appears before the first
 completion. A preparation failure replaces the drawing with the existing
-recovery message. That message persists until another preparation succeeds.
+recovery message. That message persists across requests from the same source
+until a preparation succeeds. A source with different metadata, or the compact or
+no-source state, replaces it with its own message.
 Source and route failures reject the entire drawing.
 
 ## Detail and geographic limits

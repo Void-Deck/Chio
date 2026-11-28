@@ -93,7 +93,7 @@ public struct MapView {
         MapView(copying: self, viewportChange: action)
     }
 
-    private func coverageNotice(source: MapSource?, camera: MapCamera, viewport: MapViewport?) -> String {
+    private func coverageNotice(camera: MapCamera, viewport: MapViewport?) -> String {
         guard let source else { return "" }
         let isCovered: Bool
         let unavailable: String
@@ -110,13 +110,18 @@ public struct MapView {
             : "\(unavailable) · \(source.metadata.license)"
     }
 
-    private struct Completion {
+    private struct Preparation: Equatable {
+        let metadata: MapSourceMetadata
         let request: MapPreparationRequest
+    }
+
+    private struct Completion {
+        let preparation: Preparation
         let result: Result<PreparedMapDrawing, MapValidationError>
 
         var drawnRequest: MapPreparationRequest? {
             switch result {
-            case .success: request
+            case .success: preparation.request
             case .failure: nil
             }
         }
@@ -242,7 +247,7 @@ public struct MapView {
             message("No map source loaded", detail: "Pan and zoom remain available")
         } else if let displayed {
             switch displayed.result {
-            case .success(let prepared): drawing(prepared, request: displayed.request)
+            case .success(let prepared): drawing(prepared, request: displayed.preparation.request)
             case .failure:
                 message("Too much map detail", detail: "Try another scale, lower detail, or turn off fills.")
             }
@@ -258,11 +263,14 @@ extension MapView: View {
             let current = camera.wrappedValue
             let viewport = MapViewport.fitting(width: geometry.size.width, height: geometry.size.height,
                 cellAspectRatio: geometry.cellPixelMetrics.aspectRatio, camera: current)
-            let request = source.flatMap { source in
-                viewport.map { MapPreparationRequest(dataset: source.dataset, camera: current,
-                    viewport: $0, detail: detail, routes: overlays.routes, fills: showsFills) }
+            let preparation = source.flatMap { source in
+                viewport.map { viewport in
+                    Preparation(metadata: source.metadata, request: MapPreparationRequest(dataset: source.dataset,
+                        camera: current, viewport: viewport, detail: detail, routes: overlays.routes, fills: showsFills))
+                }
             }
-            let displayed: Completion? = if let request, let completion, completion.request.dataset == request.dataset {
+            let displayed: Completion? = if let preparation, let completion,
+                                             completion.preparation.metadata == preparation.metadata {
                 completion
             } else {
                 nil
@@ -276,20 +284,21 @@ extension MapView: View {
                     Text(isFocused ? "›" : " ").foregroundStyle(theme.colors.accent)
                     Text(source?.metadata.attribution ?? "").foregroundStyle(theme.colors.mutedText)
                 }.frame(height: 1, alignment: .leading).clipped()
-                Text(coverageNotice(source: source, camera: drawnRequest?.camera ?? current,
+                Text(coverageNotice(camera: drawnRequest?.camera ?? current,
                                     viewport: drawnRequest?.viewport ?? viewport))
                     .foregroundStyle(theme.colors.mutedText).frame(height: 1, alignment: .leading).clipped()
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
             .clipped()
             .onChange(of: viewport, initial: true) { _, value in viewportChange(value) }
-            .onChange(of: source?.dataset) { _, dataset in
-                if let dataset, let completion, completion.request.dataset != dataset {
+            .onChange(of: source?.metadata) { _, metadata in
+                if let metadata, let completion, completion.preparation.metadata != metadata {
                     self.completion = nil
                 }
             }
-            .task(id: request) {
-                guard let request else { return }
+            .task(id: preparation) {
+                guard let preparation else { return }
+                let request = preparation.request
                 // Construct resources after mounting, so separate mounts own separate workers.
                 let owner: MapPreparationWorker
                 if let worker { owner = worker } else {
@@ -299,12 +308,12 @@ extension MapView: View {
                 do {
                     let prepared = try await prepare(owner, request)
                     guard !Task.isCancelled, camera.wrappedValue == request.camera else { return }
-                    completion = Completion(request: request, result: .success(prepared))
+                    completion = Completion(preparation: preparation, result: .success(prepared))
                 } catch is CancellationError {
                     // Cancelled requests never replace a newer completion.
                 } catch {
                     guard !Task.isCancelled, camera.wrappedValue == request.camera else { return }
-                    completion = Completion(request: request,
+                    completion = Completion(preparation: preparation,
                                             result: .failure(error as? MapValidationError ?? .budgetExceeded))
                 }
             }

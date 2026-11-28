@@ -31,9 +31,10 @@ struct MapRedrawTests {
         }
     }
 
-    @Test("A different dataset shows the placeholder until its first drawing completes")
-    func datasetReplacement() async throws {
-        try await withScene { session, frames, preparation in
+    @Test("Different source metadata shows the placeholder even when the dataset is unchanged",
+          arguments: [0.0, 2.0])
+    func sourceReplacement(latitude: Double) async throws {
+        try await withScene(replacementLatitude: latitude) { session, frames, preparation in
             preparation.release(0)
             let ready = try await frames.wait { !$0.roadCells.isEmpty && $0.focusedIdentity != nil }
             #expect(ready.mapText.contains("Fixture credit"))
@@ -49,9 +50,54 @@ struct MapRedrawTests {
 
             preparation.release(1)
             let replaced = try await frames.wait { $0.sequence > pending.sequence && !$0.roadCells.isEmpty }
-            #expect(replaced.roadCells != ready.roadCells)
+            #expect((replaced.roadCells == ready.roadCells) == (latitude == 0))
             #expect(replaced.mapText.contains("Replacement credit"))
             #expect(!replaced.mapText.contains("Preparing map"))
+        }
+    }
+
+    @Test("A tile reload with matching metadata keeps the drawing through preparation")
+    func snapshotReplacement() async throws {
+        try await withScene(replacementCredit: "Fixture credit") { session, frames, preparation in
+            preparation.release(0)
+            let ready = try await frames.wait { !$0.roadCells.isEmpty && $0.focusedIdentity != nil }
+            let summary = try #require(ready.mapSummary)
+
+            session.send(.key(.character("s")))
+            try await preparation.waitForCalls(2)
+            session.send(.key(.character("b")))
+            let pending = try await frames.wait { $0.mapText.contains("barrier 1") }
+            #expect(pending.roadCells == ready.roadCells)
+            #expect(pending.mapSummary == summary)
+
+            preparation.release(1)
+            let replaced = try await frames.wait {
+                $0.sequence > pending.sequence && !$0.roadCells.isEmpty && $0.roadCells != ready.roadCells
+            }
+            #expect(replaced.mapSummary == summary)
+            #expect(frames.history.filter { $0.sequence > ready.sequence && $0.sequence <= replaced.sequence }
+                .allSatisfy { !$0.mapText.contains("Preparing map…") })
+        }
+    }
+
+    @Test("A tile reload with matching metadata keeps the recovery message until a drawing succeeds")
+    func snapshotRecovery() async throws {
+        try await withScene(failingCall: 0, replacementCredit: "Fixture credit") { session, frames, preparation in
+            preparation.release(0)
+            let failed = try await frames.wait { $0.mapText.contains("Too much map detail") && $0.focusedIdentity != nil }
+
+            session.send(.key(.character("s")))
+            try await preparation.waitForCalls(2)
+            session.send(.key(.character("b")))
+            let pending = try await frames.wait { $0.mapText.contains("barrier 1") }
+            #expect(pending.roadCells.isEmpty)
+            #expect(pending.mapSummary == nil)
+
+            preparation.release(1)
+            let recovered = try await frames.wait { $0.sequence > pending.sequence && !$0.roadCells.isEmpty }
+            #expect(!recovered.mapText.contains("Too much map detail"))
+            #expect(frames.history.filter { $0.sequence > failed.sequence && $0.sequence < recovered.sequence }
+                .allSatisfy { $0.mapText.contains("Too much map detail") && !$0.mapText.contains("Preparing map…") })
         }
     }
 
@@ -118,14 +164,16 @@ struct MapRedrawTests {
     }
 
     private func withScene(
-        failingCall: Int? = nil,
+        failingCall: Int? = nil, replacementLatitude: Double = 2, replacementCredit: String = "Replacement credit",
         perform: @MainActor (HostedSceneSession, Frames, Preparation) async throws -> Void
     ) async throws {
         let preparation = Preparation(failingCall: failingCall)
         let frames = Frames()
         let surface = HostedRasterSurface(surfaceSize: CellSize(width: 80, height: 24), appearance: .fallback,
                                           onFrame: { frames.history.append($0) })
-        let session = try HostedSceneSession(for: SceneApp(preparation: preparation), sceneID: "map-redraw", surface: surface)
+        let app = try SceneApp(preparation: preparation, replacementLatitude: replacementLatitude,
+                               replacementCredit: replacementCredit)
+        let session = try HostedSceneSession(for: app, sceneID: "map-redraw", surface: surface)
         let run = Task { try await session.start() }
         do {
             try await perform(session, frames, preparation)
@@ -209,7 +257,7 @@ struct MapRedrawTests {
 
         nonisolated init() { map = nil }
 
-        init(preparation: Preparation) throws {
+        init(preparation: Preparation, replacementLatitude: Double, replacementCredit: String) throws {
             let url = try #require(URL(string: "https://example.test"))
             func source(latitude: Double, credit: String) throws -> MapSource {
                 let road = try MapPolyline(coordinates: [
@@ -224,7 +272,7 @@ struct MapRedrawTests {
             }
             let camera = try MapCamera(center: MapCoordinate(latitude: 0, longitude: 0), longitudeSpan: 20)
             map = try SceneView(source: source(latitude: 0, credit: "Fixture credit"),
-                                replacement: source(latitude: 2, credit: "Replacement credit"),
+                                replacement: source(latitude: replacementLatitude, credit: replacementCredit),
                                 camera: camera, preparation: preparation)
         }
 
