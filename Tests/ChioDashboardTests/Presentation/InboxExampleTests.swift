@@ -1,5 +1,6 @@
 @testable import ChioDashboard
 import Chio
+import Foundation
 import SwiftTUIRuntime
 import Testing
 
@@ -238,21 +239,126 @@ struct InboxExampleTests {
         }
     }
 
-    @Test("Escape in the opening input batch cancels presentation without reopening the reader")
-    func pendingReaderCancellation() async throws {
-        try await withInboxExample { session, _, recorder in
+    @Test("A pending reader opens unless Escape reaches it before the next frame", arguments: [true, false])
+    func pendingReaderCancellation(includesEscape: Bool) async throws {
+        let recorder = HostedFrameRecorder()
+        let surface = HostedRasterSurface(surfaceSize: CellSize(width: 100, height: 30), appearance: .fallback,
+                                          onFrame: { recorder.receive($0) })
+        let input = InboxTestInput()
+        let scheduler = InboxTestFrameScheduler()
+        let identity = Identity(components: ["pending-reader-test"])
+        let runLoop = SwiftTUIRuntime.RunLoop(
+            rootIdentity: identity, presentationSurface: surface, terminalInputReader: input, scheduler: scheduler,
+            stateContainer: StateContainer(initialState: 0), focusTracker: FocusTracker(), exitKeyBindings: .none
+        ) { _, _ in InboxExampleView() }
+        let run = Task { try await runLoop.run() }
+        do {
             let ready = try await inboxReady(recorder)
-            session.sendInput(Array("/214\r\r\u{1b}".utf8))
-            let cancelled = try await recorder.wait(after: ready.sequence, description: "Escape cancels the pending reader and leaves results focused") {
-                !$0.inboxReader && $0.inboxResultsFocused && $0.inboxQuery("214") && $0.inboxSelected(214)
+            let searchKeys = "/214".map { InputEvent.key(.character($0)) }
+            input.send(searchKeys + [.key(.return)])
+            let filtered = try await recorder.wait(after: ready.sequence, description: "search commits review 214") {
+                $0.inboxResultsFocused && $0.inboxQuery("214") && $0.inboxSelected(214)
             }
-            session.send(.key(.character("g"), modifiers: .ctrl))
-            _ = try await recorder.wait(after: cancelled.sequence, description: "a subsequent queue change proves cancellation remains committed") {
-                !$0.inboxReader && $0.inboxContains("Drafts (4)") && $0.inboxQuery("214")
-                    && $0.inboxContains("No review selected.")
+
+            let acknowledgementID: UInt64 = 1
+            let acknowledgementRequest = AccessibilityActionRequest(
+                target: "inbox-opening-batch", action: .focus, requestID: acknowledgementID
+            )
+            var batch: [InputEvent] = [.key(.return)]
+            if includesEscape { batch.append(.key(.escape)) }
+            batch.append(.accessibility(acknowledgementRequest))
+            scheduler.holdFrames(untilInputCount: batch.count)
+            input.send(batch)
+
+            if includesEscape {
+                let cancelled = try await recorder.wait(after: filtered.sequence, description: "the frame acknowledging the opening batch") {
+                    let acknowledgement = $0.semantics.accessibilityActionResponse
+                    return acknowledgement?.requestID == acknowledgementID && acknowledgement?.result == .staleTarget
+                }
+                let cancelledBeforePresentation = !cancelled.inboxReader
+                try #require(cancelledBeforePresentation, "Escape must cancel the pending handoff")
+                #expect(cancelled.inboxResultsFocused)
+                #expect(cancelled.inboxQuery("214"))
+                #expect(cancelled.inboxSelected(214))
+                input.send([.key(.character("g"), modifiers: .ctrl)])
+                let next = try await recorder.wait(after: cancelled.sequence, description: "the inbox changes queue or the reader appears") {
+                    $0.inboxContains("Drafts (4)") || $0.inboxReader
+                }
+                let readerStayedClosed = !next.inboxReader
+                try #require(readerStayedClosed, "The reader must stay closed through the next queue change")
+                #expect(next.inboxQuery("214"))
+                #expect(next.inboxContains("No review selected."))
+            } else {
+                _ = try await recorder.wait(after: filtered.sequence, description: "activation without Escape opens review 214") {
+                    $0.inboxContains("chio / review #214") && $0.inboxViewportFocused
+                }
             }
+            input.finish()
+            #expect(try await run.value.exitReason == .inputEnded)
+        } catch {
+            input.finish()
+            _ = await run.result
+            throw error
         }
     }
+}
+
+private final class InboxTestInput: TerminalInputReading {
+    private let channel = AsyncStream<InputEvent>.makeStream()
+
+    func inputEvents() -> AsyncStream<InputEvent> { channel.stream }
+
+    func send(_ events: [InputEvent]) {
+        for event in events { channel.continuation.yield(event) }
+    }
+
+    func finish() { channel.continuation.finish() }
+}
+
+/// Keeps invalidations queued even if the input pump delivers the batch across turns.
+private final class InboxTestFrameScheduler: FrameScheduling {
+    private let scheduler = FrameScheduler()
+    private let lock = NSLock()
+    private var remainingInputs = 0
+
+    private var canRender: Bool { lock.withLock { remainingInputs == 0 } }
+
+    func holdFrames(untilInputCount count: Int) {
+        lock.withLock { remainingInputs = count }
+    }
+
+    func requestInput() {
+        scheduler.requestInput()
+        // The final accessibility acknowledgement requests input during dispatch.
+        // The run loop can acquire a frame only after that dispatch returns.
+        lock.withLock {
+            if remainingInputs > 0 { remainingInputs -= 1 }
+        }
+    }
+
+    func hasPendingFrame(at now: MonotonicInstant) -> Bool {
+        canRender && scheduler.hasPendingFrame(at: now)
+    }
+
+    func nextWakeInstant(after now: MonotonicInstant) -> MonotonicInstant? {
+        canRender ? scheduler.nextWakeInstant(after: now) : nil
+    }
+
+    func consumeReadyFrame(at now: MonotonicInstant) -> ScheduledFrame? {
+        canRender ? scheduler.consumeReadyFrame(at: now) : nil
+    }
+
+    func consumeReadyFrame(at now: MonotonicInstant, armedBefore cut: DeadlineArmCut) -> ScheduledFrame? {
+        canRender ? scheduler.consumeReadyFrame(at: now, armedBefore: cut) : nil
+    }
+
+    var deadlineArmCut: DeadlineArmCut { scheduler.deadlineArmCut }
+    func requestInvalidation(of identities: Set<Identity>) { scheduler.requestInvalidation(of: identities) }
+    func requestSignal(named name: String) { scheduler.requestSignal(named: name) }
+    func requestSignal(_ signal: RuntimeSignal) { scheduler.requestSignal(signal) }
+    func requestExternalWake(reason: String) { scheduler.requestExternalWake(reason: reason) }
+    func requestDeadline(_ deadline: MonotonicInstant) { scheduler.requestDeadline(deadline) }
+    func reset() { scheduler.reset() }
 }
 
 private struct InboxExampleTestApp {
