@@ -50,27 +50,30 @@ def terminal_events(captured):
     raise AssertionError("Terminal capture has no ANSI setup controls")
 
 
-def capture(binary, output, recipe, width, height, label, verify_only):
+def capture_environment():
+    # PTY recordings use interactive motion even when launched by CI.
+    environment = dict(os.environ, TERM="xterm-256color", TERM_PROGRAM="ghostty", COLORTERM="truecolor",
+                       SWIFTTUI_COMPANION="off")
+    for key in ("NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "FORCE_COLOR", "CI",
+                "SWIFTTUI_REDUCE_MOTION", "SWIFTTUI_STABLE_OUTPUT", "SWIFTTUI_ACCESSIBLE"):
+        environment.pop(key, None)
+    return environment
+
+
+def record_session(command, output, name, width, height, expected, steps, verify_only=False):
     screen_reader.WIDTH, screen_reader.HEIGHT = width, height
     master, slave = pty.openpty()
     original = termios.tcgetattr(slave)
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", height, width, 0, 0))
-    # Record only the terminal UI; the native browser companion has its own UI
-    # and announces an ephemeral local URL before the terminal starts.
-    environment = dict(os.environ, TERM="xterm-256color", COLORTERM="truecolor", SWIFTTUI_COMPANION="off")
-    for key in ("NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "FORCE_COLOR"):
-        environment.pop(key, None)
-    command = [str(binary), "--appearance", "--treatment", recipe]
     began = time.monotonic()
     try:
-        process = subprocess.Popen(command, cwd=ROOT, stdin=slave, stdout=slave, stderr=slave, env=environment)
+        process = subprocess.Popen(command, cwd=ROOT, stdin=slave, stdout=slave, stderr=slave, env=capture_environment())
     except BaseException:
         os.close(master)
         os.close(slave)
         raise
     decoder = codecs.getincrementaldecoder("utf-8")()
     raw, events, phases = bytearray(), [], []
-    name = f"{recipe}-{label}"
 
     def receive(timeout=0.05):
         if not select.select([master], [], [], timeout)[0]:
@@ -109,23 +112,15 @@ def capture(binary, output, recipe, width, height, label, verify_only):
     def write_cast(path, captured):
         header = dict(version=2, width=width, height=height,
                       env=dict(TERM="xterm-256color", COLORTERM="truecolor", SWIFTTUI_COMPANION="off"),
-                      title=f"Chio appearance · {recipe} · synthetic content")
+                      title=f"Chio · {name} · synthetic content")
         path.write_text("\n".join(json.dumps(item, ensure_ascii=False) for item in [header] + captured) + "\n")
 
     try:
-        phase("initial", ["appearance", "Build Agent", "^Q quit"], hold=1)
+        phase("initial", expected, hold=1)
         initial_events = terminal_events(list(events)) + [[round(time.monotonic() - began, 4), "o", ""]]
         (output / f"{name}-initial.txt").write_text(screen_reader.screen(raw))
-        phase("edit", ["Field notes", "^Q quit"], b"\x05")
-        # Move left first: native no-op End currently bubbles to ScrollView.
-        # Exercise an actual End movement while keeping editing visible.
-        phase("type", ["Field notes!"], b"\x1b[D\x1b[F!")
-        phase("restore text", ["Field notes"], b"\x7f", absent=["Field notes!"])
-        phase("compact spacing", ["spacing: compact"], b"\x04")
-        phase("roomy spacing", ["spacing: roomy"], b"\x04")
-        phase("recipe spacing", ["spacing: recipe"], b"\x04")
-        phase("graphs", ["Instruments", "21.4 °C"], b"\x07")
-        phase("agents", ["Agents", "Build Agent"], b"\x0c", hold=1)
+        for step in steps:
+            phase(*step)
         published = terminal_events(list(events)) + [[round(time.monotonic() - began, 4), "o", ""]]
         assert not termios.tcgetattr(slave)[3] & (termios.ECHO | termios.ICANON)
         os.write(master, b"\x11")
@@ -161,6 +156,24 @@ def capture(binary, output, recipe, width, height, label, verify_only):
             finally:
                 os.close(master)
                 os.close(slave)
+
+
+def capture(binary, output, recipe, width, height, label, verify_only):
+    # Move left first: native no-op End currently bubbles to ScrollView.
+    # Exercise an actual End movement while keeping editing visible.
+    steps = [
+        ("edit", ["Field notes", "^Q quit"], b"\x05"),
+        ("type", ["Field notes!"], b"\x1b[D\x1b[F!"),
+        ("restore text", ["Field notes"], b"\x7f", 0.5, ["Field notes!"]),
+        ("compact spacing", ["spacing: compact"], b"\x04"),
+        ("roomy spacing", ["spacing: roomy"], b"\x04"),
+        ("recipe spacing", ["spacing: recipe"], b"\x04"),
+        ("graphs", ["Instruments", "21.4 °C"], b"\x07"),
+        ("agents", ["Agents", "Build Agent"], b"\x0c", 1),
+    ]
+    return record_session([str(binary), "--appearance", "--treatment", recipe],
+                          output, f"{recipe}-{label}", width, height,
+                          ["appearance", "Build Agent", "^Q quit"], steps, verify_only)
 
 
 def main():

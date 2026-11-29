@@ -64,6 +64,17 @@
         </a>
       </section>
 
+      <section class="featured-views" aria-labelledby="motion-heading">
+        <div class="featured-heading">
+          <h2 id="motion-heading">Motion</h2>
+          <p><a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Decisions/Motion.md">Motion design decision ↗</a></p>
+        </div>
+        <p><a href="#waveform" data-catalog-link data-feature-link>Waveform</a> glides through supplied samples.
+          In <a href="#instruments" data-catalog-link data-feature-link>Timed instruments</a> and
+          <a href="#metrics" data-catalog-link data-feature-link>Metrics</a>, gauge indicators travel while
+          their readings update immediately.</p>
+      </section>
+
       <section id="demos" class="demos" aria-label="Chio catalog">
         <h2 id="examples-heading" class="visually-hidden">Explore Chio</h2>
         <div class="demo-navigation">
@@ -232,12 +243,12 @@ DotMatrix(frame: frame, label: "LED display")
           <div class="player" aria-label="Waveform recording"></div>
           <p class="player-message" role="status" hidden></p>
           <div class="recording-caption">
-            <p>A synthetic CPAP night shows flow and pressure, event labels or merged markers, and gaps. Zoom and pan an application-owned window. No clinical interpretation is performed.</p>
+            <p>Zoom from a synthetic CPAP night to individual breaths, then pan across a mask-off gap. The flow and pressure plots glide through supplied samples while the window label and event counts update immediately.</p>
             <a class="download" href="recordings/waveform.cast" download>Download recording ↓</a>
           </div>
           <div class="recording-run">
             <div class="run-heading"><h4>Try this example</h4><a href="https://github.com/Void-Deck/Chio/blob/main/Examples/Waveform/README.md">Keyboard controls <span aria-hidden="true">↗</span></a></div>
-            <pre><code>swift run -c release chio-waveform --theme default</code></pre>
+            <pre><code>swift run -c release chio-waveform --window 8h --theme default</code></pre>
             <p>←/→ pans · +/− zooms · t cycles themes · c toggles HistoryChart comparison · e cycles event windows · q quits.</p>
             <p>Run from the current source checkout. Waveform is unreleased and is not included in 0.2.2.</p>
           </div>
@@ -388,7 +399,7 @@ Waveform(samples, window: window, scale: scale,
           <div class="player" aria-label="Timed instrument recording"></div>
           <p class="player-message" role="status" hidden></p>
           <div class="recording-caption">
-            <p>Keep source references when the current reading is missing, compare the reading with its target band, and show explicit history breaks. Equal timestamps remain equal. Playback, compact layout and the synthetic data belong to the example.</p>
+            <p>Step through synthetic temperatures to see the gauge travel while the reading updates immediately. Clear the reading to see the reference markers remain, then toggle the response history.</p>
             <a class="download" href="recordings/instruments.cast" download>Download recording ↓</a>
           </div>
           <div class="recording-run">
@@ -396,8 +407,8 @@ Waveform(samples, window: window, scale: scale,
               <h4>Try this example</h4>
               <a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Examples.md#instruments">Keyboard controls <span aria-hidden="true">↗</span></a>
             </div>
-            <pre><code>swift run -c release chio-dashboard --instruments</code></pre>
-            <p><kbd>m</kbd> missing · <kbd>b</kbd> band · <kbd>g</kbd> history · <kbd>Ctrl-T</kbd> theme · <kbd>Ctrl-Q</kbd> quit</p>
+            <pre><code>swift run -c release chio-dashboard --instruments --theme default</code></pre>
+            <p><kbd>n</kbd> next sample · <kbd>m</kbd> missing · <kbd>b</kbd> band · <kbd>g</kbd> history · <kbd>Ctrl-T</kbd> theme · <kbd>Ctrl-Q</kbd> quit</p>
           </div>
           <div class="api-example">
             <h4>Use in your view</h4>
@@ -442,7 +453,7 @@ Waveform(samples, window: window, scale: scale,
           <div class="player" aria-label="Compact metrics recording"></div>
           <p class="player-message" role="status" hidden></p>
           <div class="recording-caption">
-            <p>Advance local samples, switch between bars and segmented target dials, show missing or empty history, and compare segmented readouts and compact border titles across three palettes. Chio presents the readings; the application owns the data and updates.</p>
+            <p>Advance synthetic CPU and RAM samples to see the indicators travel in bars and segmented dials. The numeric readouts update immediately. Cycle the history through gaps and an empty series.</p>
             <a class="download" href="recordings/metrics.cast" download>Download recording ↓</a>
           </div>
           <div class="recording-run">
@@ -450,7 +461,7 @@ Waveform(samples, window: window, scale: scale,
               <h4>Try this example</h4>
               <a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Examples.md#compact-metrics">Keyboard controls <span aria-hidden="true">↗</span></a>
             </div>
-            <pre><code>swift run -c release chio-dashboard --metrics</code></pre>
+            <pre><code>swift run -c release chio-dashboard --metrics --theme default</code></pre>
             <p><kbd>n</kbd> next sample · <kbd>g</kbd> history · <kbd>v</kbd> bar/dial · <kbd>Ctrl-T</kbd> theme · <kbd>Ctrl-Q</kbd> quit</p>
           </div>
           <div class="api-example">

@@ -43,9 +43,9 @@ compare is easiest at 120×34 or wider.
 
 Pan, zoom and event jumps ease the flow and pressure viewports and the overview
 highlight over 264 ms. A second move starts from the currently displayed
-window. The glide moves only the window and adds no sample interpolation.
-When the window has more dot columns than samples, the public Waveform renderer
-resamples between adjacent known samples at rest and during motion. The header,
+window. At rest and on every glide frame, each horizontal braille dot column
+covers at least one sample interval. The plot leaves any extra terminal width
+empty, so the traces use supplied samples throughout. The header,
 event counts, accessibility text and optional HistoryChart comparison show the
 destination on the first frame. Theme changes and comparison toggles apply
 immediately.

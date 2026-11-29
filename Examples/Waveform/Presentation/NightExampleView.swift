@@ -20,7 +20,6 @@ struct NightExampleView {
 
     private var style: ChioStyle { appearance.style }
 
-    // Only the window glides. Waveform handles its usual resampling between adjacent samples.
     private func glide<Content: View>(
         @ViewBuilder _ content: @escaping @MainActor (HistoryInterval) -> Content
     ) -> some View {
@@ -103,7 +102,12 @@ struct NightExampleView {
                             viewport: HistoryInterval) -> some View {
         switch Result(catching: { try (samples.get(), scale.get(), events.get()) }) {
         case .success(let (samples, scale, events)):
+            // The synthetic signal spans the night. Leave one interval of
+            // headroom so rounding at column edges cannot skip a sample.
+            let duration = viewport.range.upperBound - viewport.range.lowerBound
+            let sampleIntervals = Int((duration / .seconds(1) * samples.rate).rounded(.down))
             Waveform(samples, window: viewport, scale: scale, mode: mode, events: events)
+                .frame(maxWidth: .finite((sampleIntervals - 1) / 2), alignment: .leading)
         case .failure(let error): Text("Waveform example unavailable: \(error)")
         }
     }

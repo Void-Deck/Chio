@@ -859,10 +859,10 @@ jumps. The header, event counts and accessibility text show the new window
 immediately. The pressure trace and axis captions switch together to the
 destination scale. For a mask-off destination, the plot uses the synthetic
 pressure range during the glide and shows the no-samples notice when it settles.
-The glide moves only the window and adds no sample interpolation. When there
-are more dot columns than samples in the window, the public Waveform renderer
-resamples between adjacent known samples at rest and during motion. Theme and
-comparison changes are immediate.
+The glide moves only the window. At rest and on every glide frame, each
+horizontal braille dot column covers at least one sample interval. The plot
+leaves any extra terminal width empty, so traces use supplied samples throughout.
+Theme and comparison changes are immediate.
 
 Use `--reduce-motion` or `SWIFTTUI_REDUCE_MOTION=1` to show the final window
 immediately. SwiftTUI also honors `accessibilityReduceMotion` and stable output.

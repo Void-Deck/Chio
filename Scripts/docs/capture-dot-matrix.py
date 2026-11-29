@@ -55,10 +55,7 @@ def capture(binary, output, theme, viewport=False):
     master, slave = pty.openpty()
     original = termios.tcgetattr(slave)
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", height, width, 0, 0))
-    environment = dict(os.environ, TERM="xterm-256color", COLORTERM="truecolor",
-                       SWIFTTUI_COMPANION="off")
-    for key in ("NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "FORCE_COLOR"):
-        environment.pop(key, None)
+    environment = appearance.capture_environment()
     began = time.monotonic()
     raw, events, phases = bytearray(), [], []
     process = None
