@@ -103,6 +103,38 @@ struct ChioTextEntryTests {
         }
     }
 
+    @Test("Editor retains its native identity and draft through disable and reenable")
+    func editorEnablementRoundTrip() async throws {
+        // Supplementary integration coverage for the protected editor slot.
+        try await withTextEntry { session, _, recorder in
+            _ = try await recorder.wait(description: "native secure focus ready") { $0.textEntryFocus(.secureField) }
+            session.send(.key(.tab))
+            _ = try await recorder.wait(description: "editor focus ready") { $0.textEntryFocus(.textEditor) }
+            session.send(.paste(PasteEvent(content: "Draft")))
+            let edited = try await recorder.wait(description: "editor accepts draft") {
+                $0.textEntryEditor?.control?.value == .text("Draft")
+            }
+            let editor = try #require(edited.textEntryEditor)
+            session.send(.key(.character("d"), modifiers: .ctrl))
+            let disabled = try await recorder.wait(after: edited.sequence, description: "editor disabled") {
+                $0.textEntryEditor?.isEnabled == false
+            }
+            #expect(disabled.textEntryEditor?.identity == editor.identity)
+            #expect(disabled.textEntryContains("Draft"))
+            session.send(.key(.character("d"), modifiers: .ctrl))
+            _ = try await recorder.wait(after: disabled.sequence, description: "secure field focus restored") {
+                $0.textEntryFocus(.secureField)
+            }
+            session.send(.key(.tab))
+            _ = try await recorder.wait(description: "editor focus restored") { $0.textEntryFocus(.textEditor) }
+            session.send(.paste(PasteEvent(content: "!")))
+            let resumed = try await recorder.wait(description: "editor resumes editing the retained draft") {
+                $0.textEntryEditor?.control?.value == .text("Draft!")
+            }
+            #expect(resumed.textEntryEditor?.identity == editor.identity)
+        }
+    }
+
     private func expectVisibleCaret(_ frame: SemanticHostFrame) {
         guard let node = frame.textEntryEditor, let caret = node.cursorAnchor else {
             Issue.record("Expected a native editor caret")
