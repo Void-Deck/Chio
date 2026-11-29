@@ -229,7 +229,9 @@ extension SearchableList: View {
                 }
                 return resultKeyPress(press)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // Keep the stack's ideal-size probe from realizing the whole native list.
+            .frame(maxWidth: .infinity, idealHeight: .finite(1), maxHeight: .infinity,
+                   alignment: .topLeading)
 
             Text("\(visible.count) of \(items.count) \(items.count == 1 ? "item" : "items")")
                 .foregroundStyle(theme.colors.mutedText)
