@@ -20,9 +20,11 @@ struct MapSourceInteractionTests {
             }
             session.send([.key(.arrowRight), .key(.character("+")), .key(.character("]")),
                           .key(.character("t")), .key(.character("f")), .key(.character("l"))])
+            // The camera footer can update while the previous drawing is still visible.
             let moved = try await frames.wait(after: initial.sequence) {
                 $0.text.contains("Center 1.289, 103.870 · span 0.0210°")
                     && $0.text.contains("3/4 abstract · light") && $0.hasGeography
+                    && $0.mapSummary?.contains("longitude 103.8696, span 0.0210 degrees") == true
                     && !$0.text.contains("Preparing map")
             }
             #expect(moved.focusedIdentity == initial.focusedIdentity)
@@ -31,6 +33,7 @@ struct MapSourceInteractionTests {
             let selected = try await frames.wait(after: moved.sequence) {
                 $0.text.contains("Selected: Singapore Flyer")
                     && $0.text.contains("Center 1.289, 103.863 · span 0.0210°")
+                    && $0.mapSummary?.contains("longitude 103.8634") == true
                     && !$0.text.contains("Preparing map") && $0.hasGeography
             }
             #expect(selected.text.contains("Overpass · 3/4 abstract · light"))
@@ -151,4 +154,8 @@ struct MapSourceInteractionTests {
 private extension SemanticHostFrame {
     var text: String { raster.lines.joined(separator: "\n") }
     var hasGeography: Bool { text.unicodeScalars.contains { (0x2801...0x28FF).contains($0.value) } }
+    var mapSummary: String? {
+        semantics.accessibilityNodes.first { $0.label == "Map" || $0.label?.hasPrefix("Map, selected ") == true }?
+            .properties?.valueDescription
+    }
 }
