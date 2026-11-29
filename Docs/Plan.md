@@ -4,9 +4,16 @@
 
 This document tracks active work, next steps and open questions. Current contracts
 live in [Design](Design.md) and its decision index; implementation and showcase
-checks live in [Verification](Verification.md). Completed release scope and results
-live in [0.2.2](Releases/0.2.2.md) and [0.2.0](Releases/0.2.0.md), with
-[0.1.0](Releases/0.1.0.md) retained as history.
+checks live in [Verification](Verification.md). Earlier release records preserve
+[0.2.2](Releases/0.2.2.md), [0.2.0](Releases/0.2.0.md) and
+[0.1.0](Releases/0.1.0.md).
+
+## Current release preparation: Chio 0.3.0
+
+The owner approved Chio 0.3.0. The [release record](Releases/0.3.0.md) owns
+its scope, migration and limits. The coordinator publishes `v0.3.0` as
+**Chio 0.3.0** through Q after the preparation PR merges. The publication
+record will supply the immutable Chio commit for installation.
 
 ## Current maintenance: SwiftTUI 0.26.0
 
@@ -92,7 +99,7 @@ exercises terminal workflows. Linux and downstream consumer qualification remain
 separate. The frame evidence covers hosted rasters, with 16- and 256-colour
 terminals and SSH outside its scope.
 
-## Current slice: public waveform view
+## Delivered slice: public waveform view
 
 The user accepted the [waveform contract](Decisions/Waveform.md) on 2026-11-16.
 The consumer is Pneuma, which records CPAP blower flow and pressure at 25 Hz.
@@ -104,10 +111,10 @@ through the public view. The study has been promoted to the standalone
 [chio-waveform example](../Examples/Waveform/README.md), with testable night/window
 models, retained hosted export and a real-terminal capture script. The public
 showcase adds a nonfeatured Views entry with shared theme previews, API and source
-links. The media was generated and inspected. Platform qualification and
-deployment from main after merge remain.
+links. The media was generated and inspected. The view and example are part of
+the [0.3.0 release scope](Releases/0.3.0.md).
 
-## Current slice: public dot matrix display
+## Delivered slice: public dot matrix display
 
 The user approved promotion on 2026-10-23 after reviewing the isolated visual
 study. [PR #26](https://github.com/echoz/Chio/pull/26) now carries the public
@@ -121,8 +128,8 @@ retains its 262,144-terminal-cell guard and authored-label fallback.
 The [dot matrix decision](Decisions/DotMatrix.md) owns the accepted contract.
 The supported [chio-matrix example](../Examples/DotMatrix/README.md) replaces the
 spike and exercises lettering, multicolor imagery, intensity, spacing and native
-scrolling. Its showcase entry belongs under Views. No Marquee integration or
-new release is implied by this slice.
+scrolling. Its showcase entry belongs under Views. The view and example are part
+of the [0.3.0 release scope](Releases/0.3.0.md). Marquee integration is separate.
 
 Maps and DotMatrix are the site's featured views. Large retained terminal
 previews introduce both above the catalog and link to their matching examples.

@@ -73,7 +73,7 @@ so its selector does not yet offer opencode for every example.
 
 ## Dot matrix
 
-From the current source checkout (this addition is not in 0.2.2):
+Chio 0.3.0 adds the DotMatrix example. Run it from the source checkout.
 
 ```sh
 swift run -c release chio-matrix --theme btop
@@ -845,7 +845,7 @@ asciinema play Docs/Media/choices.cast
 
 The standalone [Waveform example](../Examples/Waveform/README.md) presents a
 synthetic eight-hour CPAP night through the public view. No recordings, devices
-or clinical interpretation are involved. Waveform is unreleased after 0.2.2.
+or clinical interpretation are involved. Chio 0.3.0 includes this example.
 
 ```sh
 swift run -c release chio-waveform --theme default
