@@ -36,6 +36,19 @@ let package = Package(
         ),
     ],
     targets: [
+        // BEGIN ChioPerf target
+        .executableTarget(
+            name: "ChioPerf",
+            dependencies: [
+                "Chio",
+                .product(name: "SwiftTUI", package: "swift-tui"),
+                .product(name: "SwiftTUITestSupport", package: "swift-tui"),
+            ],
+            path: "Benchmarks/ChioPerf",
+            exclude: ["README.md"],
+            swiftSettings: [.define("CHIO_PERF_RELEASE", .when(configuration: .release))]
+        ),
+        // END ChioPerf target
         // Keep the executable entry point out of the testable example module.
         .target(
             name: "DotMatrixExample",

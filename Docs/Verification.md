@@ -343,9 +343,9 @@ inspect creation, advancement, invalidation and comparison sites to judge the
 subject and lifetime. Retain precise scoped names and framework terminology;
 this review does not authorize unrelated renames or public/persisted contract changes.
 
-The current configuration includes `Sources`, `Examples`, `Tests` and `Spikes`
-without excluded paths. The collector visits Swift declarations in all conditional
-branches. References, extension subjects, values/functions, comments, strings and
+The current configuration includes `Sources`, `Examples`, `Tests`, `Spikes` and
+`Benchmarks` without excluded paths. The collector visits Swift declarations in
+all conditional branches. References, extension subjects, values/functions, comments, strings and
 macro expansions are outside its lexical coverage. `Package.swift`, scripts,
 the private C bridge and dependencies are also outside this Swift inventory.
 Review relevant names there manually; older tools require manual review too.
@@ -353,9 +353,9 @@ Review relevant names there manually; older tools require manual review too.
 ### Documentation coverage
 
 [.documentation-rules.json](../.documentation-rules.json) uses schema 2. Its
-twelve module mappings under `Sources`, `Examples`, `Tests` and `Spikes` have
-no exclusions. They link Design, Examples, Verification, the routing spike guide
-and the DotMatrix and Waveform example guides. Current
+module mappings under `Sources`, `Examples`, `Tests`, `Spikes` and `Benchmarks` have
+no exclusions. They link Design, Examples, Verification, the routing spike guide,
+the DotMatrix and Waveform example guides and the ChioPerf guide. Current
 decisions, release guidance and map fixture provenance remain enrolled.
 
 The copied checker discovers immediate children only under these explicit
@@ -363,12 +363,11 @@ The copied checker discovers immediate children only under these explicit
 roots, so the upstream-owned checker modules are outside Chio's documentation
 inventory. No exclusion or scope change is needed for the reviewed copy.
 
-The deliverable inventory declares twenty-four source-root guides: the Chio library,
-its eighteen public views, four example applications and the static showcase.
+The deliverable inventory includes the Chio library, its eighteen public views,
+four example applications, the static showcase and the ChioPerf benchmark.
 Each view has a distinct real source root and its own `README.md`; the library
 is its declared parent. The [library guide](../Sources/Chio/README.md) links those
 views, and [source ownership](Design.md#source-ownership) explains their boundaries.
-The gate checks 64 unique documents, twelve modules and twenty-four deliverables.
 
 Schema 2 rejects duplicate roots, invalid parents, missing or blank READMEs,
 symlinks and invalid local Markdown file destinations. Module discovery still
@@ -1956,6 +1955,12 @@ Dependency upgrades also require a paused dashboard comparison (`--paused`) unde
 `TERM=xterm-256color`, first without `COLORTERM`, then with `COLORTERM=truecolor`,
 both without `NO_COLOR`. The indexed run exercises the actual terminal palette;
 the true-color run must preserve authored RGB.
+
+### Performance harness
+
+[ChioPerf](../Benchmarks/ChioPerf/README.md) measures synthetic release-mode
+workloads through SwiftTUI’s virtual run loop. It records initial render, input
+latency, frame counts and idle wakes, and compares reports across revisions.
 
 ### Instrumentation
 
