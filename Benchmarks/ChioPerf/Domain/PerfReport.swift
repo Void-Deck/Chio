@@ -14,12 +14,22 @@ struct Latency: Codable {
     }
 }
 
-struct PerfEnvironment: Codable {
-    let revision: String
+struct PerfBuild: Codable {
+    let chioRevision: String
+    let chioSourceTree: String
     let swiftTUIRevision: String
+    let swiftVersion: String
+    let manifestSHA256: String
+    let lockfileSHA256: String
+    let harnessRevision: String
+    let harnessHasLocalChanges: Bool
+    let harnessSourceSHA256: String
+    let workloadFingerprint: String
+}
+
+struct PerfEnvironment: Codable {
     let machineModel: String
     let osVersion: String
-    let swiftVersion: String
     let logicalCores: Int
     let loadAverage: [Double]
     let loadWarning: Bool
@@ -35,7 +45,8 @@ struct PerfWorkload: Codable, Equatable {
 
 struct PerfMeasurement: Codable {
     let workload: PerfWorkload
-    let firstFrame: Latency
+    let workloadFingerprint: String
+    let harnessInitialization: Latency
     let ready: Latency?
     let interaction: Latency?
     let renderedFrameStep: Latency?
@@ -46,12 +57,12 @@ struct PerfMeasurement: Codable {
     let idleWakeRuns: Int
 
     var cost: Double {
-        max(firstFrame.medianMS, ready?.medianMS ?? 0, interaction?.medianMS ?? 0)
+        max(harnessInitialization.medianMS, ready?.medianMS ?? 0, interaction?.medianMS ?? 0)
     }
 
     var flags: [String] {
         var findings: [String] = []
-        if firstFrame.p95MS > 100 { findings.append("initial p95 > 100 ms") }
+        if harnessInitialization.p95MS > 100 { findings.append("initial p95 > 100 ms") }
         if let ready, ready.p95MS > 100 { findings.append("ready p95 > 100 ms") }
         if let interaction, interaction.p95MS > 16 { findings.append("interaction p95 > 16 ms") }
         if let renderedFrameStep, renderedFrameStep.p95MS > 8 { findings.append("frame p95 > 8 ms") }
@@ -74,8 +85,9 @@ struct PerfFailure: Codable {
 }
 
 struct PerfReport: Codable {
-    static let currentSchema = 1
+    static let currentSchema = 2
     let schema: Int
+    let build: PerfBuild
     let environment: PerfEnvironment
     let measuredRuns: Int
     let elapsedSeconds: Double
@@ -86,23 +98,31 @@ struct PerfReport: Codable {
 }
 
 struct PerfComparison: Codable {
-    let baselineRevision: String
+    let baselineBuild: PerfBuild
+    let matchedWorkloads: Int
+    let differentWorkloads: [String]
+    let missingResults: [String]
     let findings: [String]
 
     init(baseline: PerfReport, current: [PerfMeasurement]) {
-        baselineRevision = baseline.environment.revision
+        baselineBuild = baseline.build
+        let priorByID = Dictionary(uniqueKeysWithValues: baseline.scenarios.map { ($0.workload.id, $0) })
+        var matched = 0
+        var different: [String] = []
+        var missing: [String] = []
         var changes: [String] = []
         for result in current {
             let id = result.workload.id
-            guard let prior = baseline.scenarios.first(where: { $0.workload.id == id }) else {
-                changes.append("\(id) has no baseline result")
+            guard let prior = priorByID[id] else {
+                missing.append("\(id) has no baseline result")
                 continue
             }
-            guard prior.workload == result.workload else {
-                changes.append("\(id) workload differs from baseline")
+            guard prior.workload == result.workload, prior.workloadFingerprint == result.workloadFingerprint else {
+                different.append(id)
                 continue
             }
-            Self.checkMedian("initial", result.firstFrame, prior.firstFrame, id: id, changes: &changes)
+            matched += 1
+            Self.checkMedian("harness initialization", result.harnessInitialization, prior.harnessInitialization, id: id, changes: &changes)
             Self.checkMedian("ready", result.ready, prior.ready, id: id, changes: &changes)
             Self.checkMedian("interaction", result.interaction, prior.interaction, id: id, changes: &changes)
             Self.checkMedian("frame", result.renderedFrameStep, prior.renderedFrameStep, id: id, changes: &changes)
@@ -118,8 +138,11 @@ struct PerfComparison: Codable {
         }
         let currentIDs = Set(current.map(\.workload.id))
         for prior in baseline.scenarios where !currentIDs.contains(prior.workload.id) {
-            changes.append("\(prior.workload.id) has no current result")
+            missing.append("\(prior.workload.id) has no current result")
         }
+        matchedWorkloads = matched
+        differentWorkloads = different
+        missingResults = missing
         findings = changes
     }
 
