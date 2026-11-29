@@ -76,6 +76,7 @@ struct TimerExampleTests {
                 $0.timerFocused("Reset stopwatch") && $0.focusedIdentity == batched.focusedIdentity
                     && $0.timerElapsed("3 seconds") && $0.timerRemaining("20 seconds")
                     && $0.raster.cells != batched.raster.cells
+                    && $0.hasThemeCanvas(.light)
             }
             surface.updateSurfaceSize(CellSize(width: 36, height: 18))
             session.requestSurfaceRefresh()

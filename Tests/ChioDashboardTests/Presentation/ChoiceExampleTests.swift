@@ -122,6 +122,7 @@ struct ChoiceExampleTests {
             session.send(.key(.character("t"), modifiers: .ctrl))
             let themed = try await recorder.wait(after: before.sequence, description: "theme changed with native row focus") {
                 $0.raster.cells != before.raster.cells && $0.choiceRowFocused("Test")
+                    && $0.hasThemeCanvas(.light)
             }
             #expect(themed.focusedIdentity == before.focusedIdentity)
             surface.updateSurfaceSize(CellSize(width: 36, height: 18))

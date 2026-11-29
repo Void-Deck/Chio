@@ -127,7 +127,11 @@ private struct ChioPaletteBody {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: rowHeight, alignment: .topLeading)
-                .background(isSelected ? theme.colors.selectedSurface : theme.colors.surface)
+                .background {
+                    Rectangle()
+                        .fill(isSelected ? theme.colors.selectedSurface : theme.colors.surface)
+                        .animation(ChioMotion.standard, value: isSelected)
+                }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(command.name)
@@ -164,9 +168,11 @@ extension ChioPaletteBody: View {
                     Text(configuration.commands.isEmpty ? "No commands available." : "No matches.")
                         .foregroundStyle(theme.colors.secondaryText)
                         .lineLimit(1)
+                        .transition(.identity)
                 } else {
                     ForEach(visible) { command in
                         row(command, isSelected: command.id == selectedID)
+                            .transition(.identity)
                     }
                 }
             }

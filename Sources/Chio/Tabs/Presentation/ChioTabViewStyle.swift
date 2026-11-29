@@ -119,6 +119,10 @@ private struct ChioTabViewBody {
 
 extension ChioTabViewBody: View {
     var body: some View {
+        let motionValue = TabStripMotionValue(
+            selectedIndex: configuration.selectedIndex,
+            focusedIndex: configuration.showsFocusEffect ? configuration.focusedIndex : nil
+        )
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 0) {
                 ForEach(configuration.visibleItems, id: \.index) { item in
@@ -138,6 +142,7 @@ extension ChioTabViewBody: View {
                 Spacer(minLength: 0)
             }
             .frame(height: configuration.presentation.stripHeight, alignment: .leading)
+            .animation(ChioMotion.standard, value: motionValue)
             configuration.content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -161,3 +166,10 @@ extension ChioTabViewBody: View {
         .opacity(isEnabled ? 1 : 0.6)
     }
 }
+
+private struct TabStripMotionValue {
+    let selectedIndex: Int?
+    let focusedIndex: Int?
+}
+
+extension TabStripMotionValue: Equatable {}

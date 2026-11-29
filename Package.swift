@@ -120,6 +120,7 @@ let package = Package(
             name: "ChioTests",
             dependencies: [
                 "Chio",
+                .product(name: "SwiftTUITestSupport", package: "swift-tui"),
                 .product(name: "SwiftTUIRuntime", package: "swift-tui"),
             ]
         ),

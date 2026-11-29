@@ -30,6 +30,7 @@ extension SliderBody: View {
         return HStack(spacing: theme.spacing.horizontalInset) {
             Text(configuration.focusActive && configuration.isEnabled ? "▌" : " ")
                 .foregroundStyle(theme.colors.accent)
+                .contentTransition(.opacity)
             configuration.label.foregroundStyle(theme.colors.secondaryText)
             configuration.track {
                 Text(String(repeating: "━", count: position) + "●"
@@ -41,5 +42,8 @@ extension SliderBody: View {
         }
         .background(isActive ? theme.colors.selectedSurface : theme.colors.surface)
         .opacity(configuration.isEnabled ? 1 : 0.6)
+        .animation(ChioMotion.standard, value: ChioMotion.ControlState(
+            focusActive: configuration.focusActive, isEnabled: configuration.isEnabled
+        ))
     }
 }

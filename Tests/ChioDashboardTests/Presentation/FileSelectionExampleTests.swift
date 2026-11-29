@@ -42,6 +42,7 @@ struct FileSelectionExampleTests {
             session.send(.key(.character("t"), modifiers: .ctrl))
             let themed = try await recorder.wait(after: before.sequence, description: "theme preserves query and focus") {
                 $0.fileQuery("alpha") && $0.focusedIdentity == before.focusedIdentity && $0.raster.cells != before.raster.cells
+                    && $0.hasThemeCanvas(.light)
             }
             surface.updateSurfaceSize(CellSize(width: 36, height: 18))
             session.requestSurfaceRefresh()
