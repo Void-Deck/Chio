@@ -73,8 +73,8 @@ private struct GaugeScenario: Sendable, CustomTestStringConvertible {
 private enum GaugeMotion {
     static let travel = Duration.milliseconds(330)
     static let tolerance = Duration.milliseconds(33)
-    /// Late in a 330 ms travel, after any travel of 264 ms or less would have settled.
-    static let lateInTravel = Duration.milliseconds(264)..<Duration.milliseconds(297)
+    /// SwiftTUI's animation frame cadence.
+    static let cadence = Duration.milliseconds(33)
 
     /// SwiftTUI's `.easeOut` progress, the cubic Bézier (0, 0, 0.58, 1), at `offset` into `duration`.
     static func easeOut(_ offset: Duration, over duration: Duration) -> Double {
@@ -358,31 +358,46 @@ struct GaugeMotionSpecTests {
         // dial keeps the frames scheduled to 330 ms.
         //
         // The spec's curve is SwiftTUI's `.easeOut`, the cubic Bézier
-        // (0, 0, 0.58, 1). Over 330 ms it has covered 93.8% of the travel at
-        // 264 ms and 98.3% at 297 ms. That puts the CPU needle (62 → 22%) at
-        // 0.245 and the RAM needle (71 → 48%) at 0.494 at 264 ms. Both 20 × 5
-        // static dials still differ from the settled 0.22 and 0.48 dials there.
-        // At 297 ms the CPU needle (0.227) already rasterizes like its end state,
-        // so 297 ms cannot separate a correct CPU dial from a short one. A dial
-        // that travels for 264 ms or less has settled by its 264 ms frame. So the
-        // first frame from 264 ms up to 297 ms must still show each dial short of
-        // its settled raster. `expectedDial(at:)` re-derives the margin from the
-        // curve for that frame's instant and records an issue if quantization ever
-        // removes it, instead of letting the check pass vacuously.
+        // (0, 0, 0.58, 1), and frames come at a 33 ms cadence. For each dial the
+        // test finds the latest cadence frame at which a correct 330 ms needle
+        // still rasterizes differently from that dial's settled static dial, and
+        // requires the presented dial to differ there too. It also requires that
+        // a 264 ms and a 280 ms travel would already draw the settled raster at
+        // that frame, so the check rejects both. With these fixtures, static
+        // renders of the 20 × 5 target dial give:
+        //
+        //   frame    CPU 62 → 22%                     RAM 71 → 48%
+        //            330 ms   280 ms   264 ms         330 ms   280 ms   264 ms
+        //   264 ms   0.245 ≠  0.222 =  0.220 =        0.494 ≠  0.481 ≠  0.480 =
+        //   297 ms   0.227 =  0.220 =  0.220 =        0.484 ≠  0.480 =  0.480 =
+        //
+        // (position, then ≠ or = the settled dial.) So the CPU check frame is
+        // 264 ms and the RAM check frame is 297 ms; at each, both shortened
+        // travels are already settled. Either guard below fails the test if
+        // quantization ever removes that margin, instead of passing vacuously.
         let band = try MeasurementGauge.TargetBand(lowerBound: metricsTargetBand.lower, upperBound: metricsTargetBand.upper)
-        let late = recording.frames.first { $0.offset >= GaugeMotion.lateInTravel.lowerBound
-            && $0.offset < GaugeMotion.lateInTravel.upperBound }
-        #expect(late != nil, "no frame was presented from 264 ms up to 297 ms after the key: \(recording.frames.map(\.offset))")
         for (index, reading) in scenario.readings.enumerated() where index < origins.count {
             let origin = origins[index], settled = endRows[index]
-            if let late {
-                let progress = GaugeMotion.easeOut(late.offset, over: GaugeMotion.travel)
-                let expected = reading.from + (reading.to - reading.from) * progress
-                let staticSettled = GaugeMotion.staticDial(position: reading.to, targetBand: band)
-                #expect(GaugeMotion.staticDial(position: expected, targetBand: band) != staticSettled,
-                        "\(reading.label): at \(late.offset) the 330 ms curve (position \(expected)) already rasterizes as the end state; the check has no margin")
-                #expect(GaugeMotion.dialRows(late.lines, origin: origin) != settled,
-                        "\(reading.label): the dial already showed its settled raster at \(late.offset); its travel is shorter than 330 ms")
+            let staticSettled = GaugeMotion.staticDial(position: reading.to, targetBand: band)
+            func modelDial(at offset: Duration, travel: Duration) -> [String] {
+                let progress = GaugeMotion.easeOut(offset, over: travel)
+                return GaugeMotion.staticDial(position: reading.from + (reading.to - reading.from) * progress, targetBand: band)
+            }
+            let cadenceFrames = (1..<10).map { GaugeMotion.cadence * $0 }
+            let checkFrame = cadenceFrames.last { modelDial(at: $0, travel: GaugeMotion.travel) != staticSettled }
+            guard let checkFrame else {
+                Issue.record("\(reading.label): no cadence frame separates a 330 ms needle from its settled dial; the check has no margin")
+                continue
+            }
+            for shortened in [Duration.milliseconds(264), .milliseconds(280)] {
+                #expect(modelDial(at: checkFrame, travel: shortened) == staticSettled,
+                        "\(reading.label): a \(shortened) travel still differs from its settled dial at \(checkFrame); the check cannot reject it")
+            }
+            if let frame = recording.frames.first(where: { $0.offset == checkFrame }) {
+                #expect(GaugeMotion.dialRows(frame.lines, origin: origin) != settled,
+                        "\(reading.label): the dial already showed its settled raster at \(checkFrame); its travel is shorter than 330 ms")
+            } else {
+                Issue.record("\(reading.label): no frame was presented at \(checkFrame): \(recording.frames.map(\.offset))")
             }
             let settledAt = recording.frames.lastIndex { GaugeMotion.dialRows($0.lines, origin: origin) != settled }
                 .flatMap { index in index + 1 < recording.frames.count ? recording.frames[index + 1].offset : nil }
