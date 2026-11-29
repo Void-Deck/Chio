@@ -36,6 +36,9 @@ struct NightExampleView {
     private var flow: some View {
         let eventCaption = eventTitle
         let scaleBounds = -40...40
+        let scale: Result<WaveformScale, any Error> = Result {
+            try WaveformScale.fixed(lower: Double(scaleBounds.lowerBound), upper: Double(scaleBounds.upperBound))
+        }
         return GroupBox("Flow · L/min") {
             VStack(spacing: 0) {
                 Text(eventCaption).foregroundStyle(style.colors.heading).lineLimit(1)
@@ -50,20 +53,22 @@ struct NightExampleView {
                         Text("−\(scaleBounds.lowerBound.magnitude)")
                     }
                     .foregroundStyle(style.colors.mutedText).frame(width: 4)
+                    .accessibilityHidden(true)
                     glide { viewport in
-                        publicPlot(samples: night.waveformFlow, mode: .bipolar,
-                                   scale: Result {
-                                       try WaveformScale.fixed(lower: Double(scaleBounds.lowerBound),
-                                                               upper: Double(scaleBounds.upperBound))
-                                   },
+                        publicPlot(samples: night.waveformFlow, mode: .bipolar, scale: scale,
                                    events: night.waveformEvents, viewport: viewport)
+                            .accessibilityHidden(true)
                     }
                 }
-                .accessibilityElement()
-                .accessibilityLabel(
-                    "Flow, \(window.clockRange) · \(window.length.rawValue). \(eventCaption). "
-                        + "Scale: \(scaleBounds.lowerBound) to \(scaleBounds.upperBound) L/min."
-                )
+                .accessibilityRepresentation {
+                    destinationWaveform(samples: night.waveformFlow, mode: .bipolar, scale: scale,
+                                        events: night.waveformEvents)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(
+                            "Flow, \(window.clockRange) · \(window.length.rawValue). \(eventCaption). "
+                                + "Scale: \(scaleBounds.lowerBound) to \(scaleBounds.upperBound) L/min."
+                        )
+                }
             }
         }
     }
@@ -77,11 +82,18 @@ struct NightExampleView {
         let target = Duration.seconds(window.start)...Duration.seconds(window.end)
         // Scale and captions switch together, independently of the presented window.
         let scaleBounds = destinationBounds ?? SyntheticNight.pressureLimits
+        let scale: Result<WaveformScale, any Error> = Result {
+            try WaveformScale.fixed(lower: scaleBounds.lowerBound, upper: scaleBounds.upperBound)
+        }
+        let maskOffNotice = "Mask off · no known pressure samples"
+        let maskOffDescription = destinationBounds == nil ? "\(maskOffNotice). " : ""
+        let scaleDescription = "Scale: \(Int(scaleBounds.lowerBound)) to \(Int(scaleBounds.upperBound)) cmH₂O."
         return GroupBox("Pressure · cmH₂O · automatic") {
             Group {
                 if destinationBounds == nil, viewport.range == target {
-                    Text("Mask off · no known pressure samples")
+                    Text(maskOffNotice)
                         .foregroundStyle(style.colors.mutedText)
+                        .accessibilityHidden(true)
                 } else {
                     HStack(spacing: 1) {
                         VStack {
@@ -90,24 +102,32 @@ struct NightExampleView {
                             Text(String(Int(scaleBounds.lowerBound)))
                         }
                         .foregroundStyle(style.colors.mutedText).frame(width: 4)
-                        publicPlot(samples: night.waveformPressure, mode: .magnitude,
-                                   scale: Result {
-                                       try WaveformScale.fixed(lower: scaleBounds.lowerBound, upper: scaleBounds.upperBound)
-                                   },
-                                   viewport: viewport)
+                        .accessibilityHidden(true)
+                        publicPlot(samples: night.waveformPressure, mode: .magnitude, scale: scale, viewport: viewport)
+                            .accessibilityHidden(true)
                     }
                 }
             }
-            .accessibilityElement()
-            .accessibilityLabel(pressureSummary(destinationBounds))
+            .accessibilityRepresentation {
+                destinationWaveform(samples: night.waveformPressure, mode: .magnitude, scale: scale)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Pressure, \(window.clockRange). \(maskOffDescription)\(scaleDescription)")
+            }
         }
     }
 
-    private func pressureSummary(_ bounds: ClosedRange<Double>?) -> String {
-        if let bounds {
-            return "Pressure, \(window.clockRange). Scale: \(Int(bounds.lowerBound)) to \(Int(bounds.upperBound)) cmH₂O."
+    @ViewBuilder
+    private func destinationWaveform(samples: Result<WaveformSamples, any Error>, mode: WaveformMode,
+                                     scale: Result<WaveformScale, any Error>,
+                                     events: Result<[WaveformEvent], any Error> = .success([])) -> some View {
+        switch Result(catching: { try HistoryInterval(start: .seconds(window.start), end: .seconds(window.end)) }) {
+        case .success(let viewport):
+            // Retained animation frames can reuse the painted trace. Its semantics stay hidden
+            // while this one-cell Waveform supplies the destination summary.
+            publicPlot(samples: samples, mode: mode, scale: scale, events: events, viewport: viewport)
+                .frame(width: 1, height: 1)
+        case .failure(let error): Text("Waveform example unavailable: \(error)")
         }
-        return "Pressure, \(window.clockRange). Mask off · no known pressure samples."
     }
 
     private var eventTitle: String {
