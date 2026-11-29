@@ -25,7 +25,9 @@ never substituted zeroes. No file, network, device or private recording is read.
 - `--start HH:MM` (default `00:30`), inside the overnight session. A window that
   would exceed session end moves back to fit; the header shows the actual range.
   Windows shorter than ten minutes show seconds in both clock labels.
-- `--compare` draws the same visible flow window beside public `HistoryChart`.
+- `--compare` draws public `HistoryChart` for the destination flow window beside
+  the Waveform. During a glide the HistoryChart already shows the destination;
+  both plots share the interval once the glide settles.
 - `--reduce-motion` or `SWIFTTUI_REDUCE_MOTION=1` applies each new window
   immediately. SwiftTUI also honors `accessibilityReduceMotion` and stable output.
 - `--capture --width N --height N` exports actual hosted raster pixels as JSON:
