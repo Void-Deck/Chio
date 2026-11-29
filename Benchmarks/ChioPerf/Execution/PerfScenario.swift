@@ -38,6 +38,7 @@ struct PerfScenario {
     init<Content: View>(
         _ id: String, covers: [String], width: Int = 100, height: Int = 30,
         keys: [KeyPress] = [], interaction: String? = nil, expected: String? = nil,
+        checksFirstKey: Bool = false,
         initialContent: (([String]) -> Bool)? = nil, waitsFor readiness: (([String]) -> Bool)? = nil,
         waitsForUpdate: (([String], [String]) -> Bool)? = nil,
         content: @escaping () -> Content
@@ -63,21 +64,34 @@ struct PerfScenario {
             let initialIdleWake = harness.nextWake != nil
             let originalLines = keys.isEmpty ? [] : harness.lines
             probe = FrameProbe()
+            var checkpointLines: [String]?
+            var checkpointDuration: Duration = .zero
             let updateBegan = ContinuousClock.now
-            for key in keys {
+            for (index, key) in keys.enumerated() {
                 try probe.step(harness) { try harness.press(key) }
                 try probe.settle(harness)
+                if checksFirstKey && index == 0 {
+                    let checkpointBegan = ContinuousClock.now
+                    let lines = harness.lines
+                    guard lines != originalLines else {
+                        throw PerfError.missingContent("\(id) after first key", rasterExcerpt(lines))
+                    }
+                    checkpointLines = lines
+                    checkpointDuration = checkpointBegan.duration(to: .now)
+                }
             }
             if let waitsForUpdate {
                 try await probe.awaitFrame(harness, id: id, since: updateBegan) { lines in
                     waitsForUpdate(originalLines, lines)
                 }
             }
-            let update = keys.isEmpty ? nil : updateBegan.duration(to: .now).milliseconds
+            let update = keys.isEmpty ? nil : (updateBegan.duration(to: .now) - checkpointDuration).milliseconds
             if !keys.isEmpty {
-                let changed = harness.lines != originalLines
-                let matches = expected.map { marker in harness.lines.contains { $0.contains(marker) } } ?? true
-                if !changed || !matches { throw PerfError.missingContent(id, rasterExcerpt(harness.lines)) }
+                let lines = harness.lines
+                let previousLines = checkpointLines ?? originalLines
+                let changed = lines != previousLines
+                let matches = expected.map { marker in lines.contains { $0.contains(marker) } } ?? true
+                if !changed || !matches { throw PerfError.missingContent(id, rasterExcerpt(lines)) }
             }
             return PerfSample(
                 harnessInitialization: initialization, ready: ready, interaction: update, frameSteps: probe.frameSteps,

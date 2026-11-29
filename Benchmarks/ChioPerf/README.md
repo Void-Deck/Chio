@@ -55,7 +55,9 @@ timing. The harness initialization measurement covers construction through the
 return of the initializer, including any presentation work due at the initial instant.
 The interaction measurement covers the complete scripted sequence and its
 scheduled frames. Key dispatch and each due wake go through the native run loop.
-The runner checks the resulting raster for the intended response.
+The runner checks the resulting raster for the intended response. Scroll workloads
+require a raster change after Page Down and another change to the endpoint after
+End. Raster validation is outside the measured interaction time.
 
 SwiftTUI supplies the virtual clock, scheduler, and presentation count. ChioPerf
 uses `ContinuousClock` around harness operations, the same monotonic clock used by

@@ -69,7 +69,7 @@ struct PerfCatalog {
         let groups = (1...40).map { ShortcutGroup("Controls \($0)", shortcuts: [ShortcutHint("Return", "Open")]) }
         scenarios.append(PerfScenario("keyboard-help", covers: ["KeyboardHelp", "ChioScrollViewStyle"],
                                       keys: [KeyPress(.pageDown), KeyPress(.end)], interaction: "Page Down then End",
-                                      expected: "Controls 40") {
+                                      expected: "Controls 40", checksFirstKey: true) {
             ScrollView { KeyboardHelp(groups) }.style(.default)
         })
         #endif
@@ -92,9 +92,11 @@ struct PerfCatalog {
             let largeBlock = count == 200 ? Self.maximumHighlightedBlock : ""
             let source = largeBlock + sections.joined(separator: "\n") + "\n## Document endpoint"
             let document = MarkdownDocument(source)
-            scenarios.append(PerfScenario("markdown-\(count)-blocks", covers: ["MarkdownView", "ChioScrollViewStyle"],
+            let height = count == 4 ? 16 : 30
+            scenarios.append(PerfScenario("markdown-\(count)-blocks", covers: ["MarkdownView", "ChioScrollViewStyle"], height: height,
                                           keys: [KeyPress(.pageDown), KeyPress(.end)],
-                                          interaction: "Page Down then End", expected: "Document endpoint") {
+                                          interaction: "Page Down then End", expected: "Document endpoint",
+                                          checksFirstKey: true) {
                 ScrollView { MarkdownView(document).codeHighlighting(.automatic) }.style(.default)
             })
         }
