@@ -61,7 +61,7 @@ struct ChioButtonPressedSpecTests {
         #expect(box.interior(in: harness.frame).allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) })
 
         try Self.sendOneFrame(harness, MouseEvent(kind: .up(.primary), location: box.center))
-        #expect(harness.lines.contains { $0.contains("Activations=1") }, "\(label): the release activated the button")
+        #expect(harness.lines.contains { $0.contains("Activations=1 Disabled=0") }, "\(label): the release activated the button")
         let first = box.interior(in: harness.frame)
         #expect(first.allSatisfy { Self.isColor($0.background, style.colors.surface) },
                 "\(label): fill still present on the first frame after the release")
@@ -110,7 +110,7 @@ struct ChioButtonPressedSpecTests {
         #expect(disabled.cells(in: harness.frame) == before, "and once settled")
         #expect(!disabled.cells(in: harness.frame).contains { Self.isColor($0.background, style.colors.selectedSurface) })
         try harness.send(MouseEvent(kind: .up(.primary), location: disabled.center))
-        #expect(harness.lines.contains { $0.contains("Activations=0") }, "the disabled button did not activate")
+        #expect(harness.lines.contains { $0.contains("Activations=0 Disabled=0") }, "the disabled button did not activate, and its own action never ran")
 
         // Positive control: the same route presses an enabled button in this scene, and a fresh
         // frame after that input shows its fill while the disabled button is still unchanged.
@@ -120,9 +120,17 @@ struct ChioButtonPressedSpecTests {
         #expect(control.interior(in: harness.frame).allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) },
                 "control: the enabled button fills on its first frame")
         #expect(disabled.cells(in: harness.frame) == before, "disabled button unchanged next to the pressed control")
-        // Dimming stays: the disabled label is not the enabled foreground.
-        let glyph = disabled.interior(in: TerminalBlend.resolve(harness.frame)).first { $0.character == "U" }
-        #expect(glyph.map { !Self.isColor($0.foreground, style.colors.foreground) } == true)
+        // Today's 60% dimming stays: the muted label and the neutral border are each their 60% blend
+        // over the enclosing surface, not the full-opacity colours.
+        let resolved = TerminalBlend.resolve(harness.frame)
+        let surface = TerminalBlend.blend(style.colors.surface, over: .black, fallback: .black)
+        let labelBlend = Self.dimmed(style.colors.mutedText, over: surface)
+        let borderBlend = Self.dimmed(style.colors.border, over: surface)
+        let glyph = disabled.interior(in: resolved).first { $0.character == "U" }
+        #expect(glyph.map { $0.foreground.distance(to: labelBlend) <= 2.0 / 255 } == true, "label is mutedText at 60%")
+        #expect(disabled.corner(in: resolved).foreground.distance(to: borderBlend) <= 2.0 / 255, "border is neutral at 60%")
+        let fullLabel = TerminalBlend.blend(style.colors.mutedText, over: .black, fallback: .black)
+        #expect(labelBlend.distance(to: fullLabel) > 2.0 / 255, "theme sanity: 60% differs from full opacity")
     }
 
     @Test("Under reduced motion the focus change and the pressed fill land on their key frame",
@@ -133,13 +141,13 @@ struct ChioButtonPressedSpecTests {
         let harness = try makeHarness(theme: theme, reduceMotion: true)
         defer { harness.shutdown() }
         try StyleMotionDriver.runToRest(harness)
-        try harness.press(KeyPress(.tab))
+        try Self.oneFrame(harness) { try harness.press(KeyPress(.tab)) }
         let focused = TerminalBlend.resolve(harness.frame)
         #expect(Self.isColor(remove.corner(in: focused).foreground, style.colors.error),
                 "focus border reaches its end colour on the key frame")
         #expect(Self.isColor(publish.corner(in: focused).foreground, style.colors.border))
         #expect(harness.nextWake == nil, "reduced motion schedules no further frame")
-        try harness.send(MouseEvent(kind: .down(.primary), location: remove.center))
+        try Self.oneFrame(harness) { try harness.send(MouseEvent(kind: .down(.primary), location: remove.center)) }
         let pressed = TerminalBlend.resolve(harness.frame)
         #expect(remove.interior(in: pressed).allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) })
         #expect(Self.isColor(remove.corner(in: pressed).foreground, style.colors.error))
@@ -150,6 +158,19 @@ struct ChioButtonPressedSpecTests {
 
     private static func isColor(_ resolved: BlendedColor, _ color: Color) -> Bool {
         resolved.distance(to: TerminalBlend.blend(color, over: .black, fallback: .black)) <= 1.0 / 255
+    }
+
+    private static func dimmed(_ color: Color, over backdrop: BlendedColor) -> BlendedColor {
+        var translucent = color
+        translucent.alpha = 0.6
+        return TerminalBlend.blend(translucent, over: backdrop, fallback: backdrop)
+    }
+
+    /// Runs `input` and proves the frame read afterwards is the one presentation it caused.
+    private static func oneFrame(_ harness: RunLoopTestHarness<AnyView>, _ input: () throws -> Void) throws {
+        let before = harness.frameCount
+        try input()
+        #expect(harness.frameCount - before == 1, "the input produced exactly one presentation")
     }
 
     /// Sends `event` and proves the frame read afterwards is the one presentation it caused: the harness
@@ -207,6 +228,8 @@ private struct PressedSpecView: View {
     // Enabled actions write tracked state: SwiftTUI schedules an extra post-action presentation after an
     // action that writes none, which would make "the first frame after the release" ambiguous.
     @State private var activations = 0
+    // The disabled button's action has its own observable effect: it must stay at 0.
+    @State private var disabledActivations = 0
 
     var erased: AnyView { AnyView(self) }
 
@@ -214,8 +237,8 @@ private struct PressedSpecView: View {
         VStack(alignment: .leading, spacing: 1) {
             Button("Publish") { activations += 1 }
             Button("Remove", role: .destructive) { activations += 1 }
-            Button("Unavailable") {}.disabled(true)
-            Text("Activations=\(activations)")
+            Button("Unavailable") { disabledActivations += 1 }.disabled(true)
+            Text("Activations=\(activations) Disabled=\(disabledActivations)")
         }
         .buttonStyle(ChioButtonStyle(theme: theme.style))
         .environment(\.accessibilityReduceMotion, reduceMotion)

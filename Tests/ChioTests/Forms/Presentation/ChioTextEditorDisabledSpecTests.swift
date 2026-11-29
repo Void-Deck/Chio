@@ -214,7 +214,12 @@ struct ChioTextEditorDisabledSpecTests {
         try StyleMotionDriver.runToRest(harness)
         let editor = EditorGeometry.inHarness
         #expect(Self.surfaceIsOpaque(harness.frame.cells, editor.interior, surface: style.colors.surface), "control: enabled")
-        try harness.press(KeyPress(.return))
+        // Ctrl-D reaches a key handler on the scene root that writes tracked state; it is not a Button
+        // activation (which legitimately presents a pressed frame and then an action frame), so the key
+        // frame is the one presentation the key causes.
+        let frameCount = harness.frameCount
+        try harness.press(KeyPress(.character("d"), modifiers: .ctrl))
+        #expect(harness.frameCount - frameCount == 1, "the key produced exactly one presentation")
         let cells = harness.frame.cells
         #expect(Self.surfaceIsDimmed(cells, editor.interior, surface: style.colors.surface),
                 "interior at its dimmed end state on the key frame")
@@ -374,7 +379,7 @@ private struct EditorFocusSpecView: View {
     }
 }
 
-/// A Disable button above the editor; Return on the focused button disables the editor.
+/// A Disable button above the editor; Return on the focused button, or Ctrl-D on the root, disables the editor.
 @MainActor
 private struct EditorEnableSpecView: View {
     let theme: SpecTheme
@@ -394,5 +399,11 @@ private struct EditorEnableSpecView: View {
         .padding(1)
         .environment(\.accessibilityReduceMotion, reduceMotion)
         .background(backdrop)
+        .onKeyPress { press in
+            switch press {
+            case KeyPress(.character("d"), modifiers: .ctrl): enabled = false; return .handled
+            default: return .ignored
+            }
+        }
     }
 }
