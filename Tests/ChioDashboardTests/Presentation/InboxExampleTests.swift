@@ -163,6 +163,7 @@ struct InboxExampleTests {
             let themed = try await recorder.wait(after: editing.sequence, description: "theme retains query, selection and native editor") {
                 $0.inboxQuery("214") && $0.inboxSelected(214) && $0.inboxEditorFocused
                     && $0.focusedIdentity == editing.focusedIdentity && $0.raster.cells != editing.raster.cells
+                    && $0.hasThemeCanvas(.light)
             }
             session.send(.key(.character("p"), modifiers: .ctrl))
             let hidden = try await recorder.wait(after: themed.sequence, description: "preview toggles without moving search focus") {
@@ -205,6 +206,7 @@ struct InboxExampleTests {
             session.send(.key(.character("t"), modifiers: .ctrl))
             let readerTheme = try await recorder.wait(after: tabbed.sequence, description: "reader theme changes preserve the focused child") {
                 $0.inboxReader && $0.focusedIdentity == tabbed.focusedIdentity && $0.raster.cells != tabbed.raster.cells
+                    && $0.hasThemeCanvas(.btop)
             }
             session.send([.key(.character("g"), modifiers: .ctrl), .key(.character("s"), modifiers: .ctrl)])
             session.requestSurfaceRefresh()

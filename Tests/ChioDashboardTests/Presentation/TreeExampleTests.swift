@@ -57,6 +57,7 @@ struct TreeExampleTests {
             let themed = try await recorder.wait(after: reopened.sequence, description: "theme retains branch choices and focus") {
                 $0.treeFocused("Sources") && $0.treeExpanded("Presentation", false)
                     && $0.raster.cells != reopened.raster.cells
+                    && $0.hasThemeCanvas(.light)
             }
             surface.updateSurfaceSize(CellSize(width: 36, height: 18))
             session.requestSurfaceRefresh()

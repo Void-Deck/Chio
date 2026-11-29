@@ -19,6 +19,7 @@ struct ChioFormControlTests {
         do {
             let initial = try await recorder.wait(description: "native picker owns initial focus") {
                 $0.hasFocusedPicker && $0.containsFormText("Model=s Confirm=false")
+                    && $0.hasFocusRail(color: ChioStyle.default.colors.accent)
             }
             #expect(initial.raster.cells.flatMap { $0 }.contains {
                 $0.character == "▌" && $0.style?.foregroundColor == ChioStyle.default.colors.accent
@@ -38,6 +39,7 @@ struct ChioFormControlTests {
             session.send(.key(.character("t"), modifiers: .ctrl))
             let themed = try await recorder.wait(description: "theme preserves native focus and values") {
                 $0.hasFocusedToggle && $0.containsFormText("Model=l Confirm=true Theme=light")
+                    && $0.hasFocusRail(color: ChioStyle.light.colors.accent)
             }
             #expect(themed.raster.cells.flatMap { $0 }.contains {
                 $0.character == "▌" && $0.style?.foregroundColor == ChioStyle.light.colors.accent
@@ -108,6 +110,11 @@ private extension SemanticHostFrame {
     }
     var hasFocusedToggle: Bool {
         semantics.accessibilityNodes.contains { $0.identity == focusedIdentity && $0.role == .toggle }
+    }
+    func hasFocusRail(color: Color) -> Bool {
+        raster.cells.contains { row in
+            row.contains { $0.character == "▌" && $0.style?.foregroundColor == color }
+        }
     }
     func containsFormText(_ text: String) -> Bool {
         raster.lines.contains { $0.contains(text) }

@@ -36,10 +36,13 @@ struct TabsExampleTests {
         try await withTabsExample { session, _, recorder in
             let initial = try await recorder.wait(description: "Overview starts with native tab strip focus") {
                 $0.workspaceStripFocused && $0.workspaceContains("Demo runs: 0")
+                    && $0.workspaceLabelHasBackground("Overview", ChioStyle.default.colors.selectedSurface)
             }
             session.send(.key(.arrowRight))
             let highlighted = try await recorder.wait(after: initial.sequence, description: "Right highlights Agents while Overview stays active") {
                 $0.workspaceStripFocused && $0.raster.cells != initial.raster.cells
+                    && $0.workspaceLabelHasBackground("Agents", ChioStyle.default.colors.selectedSurface)
+                    && $0.workspaceLabelHasBackground("Overview", ChioStyle.default.colors.surface)
             }
             #expect(highlighted.workspaceContains("Workspace overview"))
             #expect(!highlighted.workspaceContains("Agent directory"))
@@ -52,6 +55,8 @@ struct TabsExampleTests {
             session.send(.key(.arrowLeft))
             let last = try await recorder.wait(after: overview.sequence, description: "Left wraps to highlight Settings with Overview still active") {
                 $0.workspaceStripFocused && $0.workspaceContains("Demo runs: 0") && $0.raster.cells != overview.raster.cells
+                    && $0.workspaceLabelHasBackground("Settings", ChioStyle.default.colors.selectedSurface)
+                    && $0.workspaceLabelHasBackground("Overview", ChioStyle.default.colors.surface)
             }
             session.send(.key(.space))
             _ = try await recorder.wait(after: last.sequence, description: "Space commits the final Settings tab") {
@@ -112,6 +117,7 @@ struct TabsExampleTests {
             session.send(.key(.character("t"), modifiers: .ctrl))
             let themed = try await recorder.wait(after: beforeTheme.sequence, description: "theme updates paint while preserving Notes and its editor") {
                 $0.raster.cells != beforeTheme.raster.cells && $0.workspaceFocused(.textEditor) && $0.workspaceNotes("aXc")
+                    && $0.hasThemeCanvas(.light)
             }
             #expect(themed.focusedIdentity == edited.focusedIdentity)
             surface.updateSurfaceSize(CellSize(width: 36, height: 18))
@@ -208,6 +214,7 @@ struct TabsExampleTests {
             session.send([.key(.arrowDown), .key(.arrowDown)])
             let lastHighlighted = try await recorder.wait(after: opened.sequence, description: "Down highlights the last overflow option without committing") {
                 $0.workspaceContains("More ▴") && $0.raster.cells != opened.raster.cells
+                    && $0.workspaceLabelHasBackground("Settings", ChioStyle.default.colors.selectedSurface)
             }
             #expect(lastHighlighted.workspaceContains("Demo runs: 0"))
             session.send(.key(.escape))
@@ -224,6 +231,7 @@ struct TabsExampleTests {
                 session.send([.key(.arrowUp), .key(.arrowUp)])
                 _ = try await recorder.wait(after: reopened.sequence, description: "Up highlights the first overflow option without committing") {
                     $0.workspaceContains("More ▴") && $0.raster.cells != reopened.raster.cells
+                        && $0.workspaceLabelHasBackground("Notes", ChioStyle.default.colors.selectedSurface)
                 }
             }
             session.send(.key(.return))
@@ -373,6 +381,10 @@ private extension SemanticHostFrame {
     }
     func workspaceQuery(_ value: String) -> Bool {
         semantics.accessibilityNodes.contains { $0.role == .textField && $0.control?.value == .text(value) }
+    }
+    func workspaceLabelHasBackground(_ label: String, _ color: Color) -> Bool {
+        guard let point = workspaceLabelPoint(label) else { return false }
+        return raster.cells[Int(point.y)][Int(point.x)].style?.backgroundColor == color
     }
     func workspaceLabelPoint(_ label: String) -> Point? {
         for (row, line) in raster.lines.enumerated() {

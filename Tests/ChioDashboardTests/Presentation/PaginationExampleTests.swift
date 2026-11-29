@@ -37,9 +37,12 @@ struct PaginationExampleTests {
             let last = try await recorder.wait(description: "native Next opens the last filtered page") {
                 $0.historyContains("2 / 2") && $0.historyContains("4–6 of 6") && $0.historyContains("Build 13")
             }
+            let nextTheme = ExampleTheme.default.next.theme
+            let nextCanvas = nextTheme.surfaces.canvas.resolve(base: nextTheme.colors.surface)
             session.send(.key(.character("t"), modifiers: .ctrl))
             let themed = try await recorder.wait(after: last.sequence, description: "theme retains the filtered page") {
                 $0.raster.cells != last.raster.cells && $0.historyContains("2 / 2") && $0.historyQuery("build")
+                    && $0.raster.cells.first?.first?.style?.backgroundColor == nextCanvas
             }
             surface.updateSurfaceSize(CellSize(width: 36, height: 18))
             session.requestSurfaceRefresh()
@@ -95,8 +98,11 @@ private func focusHistory(
     var frame = try await recorder.wait(description: "current history focus") { $0.focusedIdentity != nil }
     for _ in 0..<8 {
         if frame.historyFocused(role, label: label) { return }
+        let previousFocus = frame.focusedIdentity
         session.send(.key(.tab))
-        frame = try await recorder.wait(after: frame.sequence, description: "native Tab advances history focus") { $0.focusedIdentity != nil }
+        frame = try await recorder.wait(after: frame.sequence, description: "native Tab advances history focus") {
+            $0.focusedIdentity != nil && $0.focusedIdentity != previousFocus
+        }
     }
     Issue.record("Native focus did not reach \(role) / \(label ?? "any label")")
 }
