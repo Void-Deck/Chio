@@ -59,6 +59,10 @@
     {
       "path": "Benchmarks/ChioPerf",
       "document": "Benchmarks/ChioPerf/README.md"
+    },
+    {
+      "path": "Tests/ChioPerfTests",
+      "document": "Benchmarks/ChioPerf/README.md"
     }
   ],
   "excludedModules": [],

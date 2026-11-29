@@ -56,7 +56,7 @@ enum ChioPerf {
             schema: PerfReport.currentSchema, build: build, environment: environment, measuredRuns: options.runs,
             elapsedSeconds: began.duration(to: .now).milliseconds / 1000,
             skipped: skipped, failures: failures, scenarios: measurements,
-            comparison: baseline.map { PerfComparison(baseline: $0, current: measurements) }
+            comparison: baseline.map { PerfComparison(baseline: $0, current: measurements, measuredRuns: options.runs) }
         )
         try writeReport(report, to: options.output)
         if !failures.isEmpty { throw PerfError.scenarioFailures(failures.count) }

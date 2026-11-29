@@ -104,13 +104,17 @@ struct PerfComparison: Codable {
     let missingResults: [String]
     let findings: [String]
 
-    init(baseline: PerfReport, current: [PerfMeasurement]) {
+    init(baseline: PerfReport, current: [PerfMeasurement], measuredRuns: Int) {
         baselineBuild = baseline.build
         let priorByID = Dictionary(uniqueKeysWithValues: baseline.scenarios.map { ($0.workload.id, $0) })
         var matched = 0
         var different: [String] = []
         var missing: [String] = []
         var changes: [String] = []
+        let sameRunCount = baseline.measuredRuns == measuredRuns
+        if !sameRunCount {
+            changes.append("Measured run count differs (baseline \(baseline.measuredRuns), current \(measuredRuns))")
+        }
         for result in current {
             let id = result.workload.id
             guard let prior = priorByID[id] else {
@@ -126,13 +130,14 @@ struct PerfComparison: Codable {
             Self.checkMedian("ready", result.ready, prior.ready, id: id, changes: &changes)
             Self.checkMedian("interaction", result.interaction, prior.interaction, id: id, changes: &changes)
             Self.checkMedian("frame", result.renderedFrameStep, prior.renderedFrameStep, id: id, changes: &changes)
-            if Set(result.initialFrames) != Set(prior.initialFrames) {
+            guard sameRunCount else { continue }
+            if result.initialFrames.sorted() != prior.initialFrames.sorted() {
                 changes.append("\(id) initial frame count changed")
             }
-            if Set(result.interactionFrames) != Set(prior.interactionFrames) {
+            if result.interactionFrames.sorted() != prior.interactionFrames.sorted() {
                 changes.append("\(id) interaction frame count changed")
             }
-            if Set(result.interactionWakeSteps) != Set(prior.interactionWakeSteps) {
+            if result.interactionWakeSteps.sorted() != prior.interactionWakeSteps.sorted() {
                 changes.append("\(id) interaction wake count changed")
             }
         }

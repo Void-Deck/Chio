@@ -56,8 +56,8 @@ private func summary(_ report: PerfReport) -> String {
             lines += ["", "### Missing results", ""]
             lines += comparison.missingResults.map { "- \($0)" }
         }
-        if comparison.matchedWorkloads > 0 {
-            lines += ["", "### Matched workload findings", ""]
+        if comparison.matchedWorkloads > 0 || !comparison.findings.isEmpty {
+            lines += ["", "### Comparison findings", ""]
             lines += comparison.findings.isEmpty ? ["No median regressions above 20% or frame or wake count changes."] :
                 comparison.findings.map { "- \($0)" }
         }

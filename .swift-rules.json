@@ -183,6 +183,14 @@
       ]
     },
     {
+      "path": "Tests/ChioPerfTests",
+      "allowed": [
+        "ChioPerf",
+        "Swift",
+        "Testing"
+      ]
+    },
+    {
       "path": "Benchmarks/ChioPerf",
       "allowed": [
         "Chio",

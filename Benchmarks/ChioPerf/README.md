@@ -58,7 +58,10 @@ scheduled frames. Key dispatch and each due wake go through the native run loop.
 The runner checks the resulting raster for the intended response. Scroll workloads
 require a raster change after Page Down and another change to the endpoint after
 End. Filtering workloads require the full `zeb` query in the search field and the
-Zebra result in the same raster. Raster validation is outside the measured interaction time.
+Zebra result in the same raster. Endpoint checks and the scroll checkpoint are
+outside the measured interaction time. Asynchronous completion polling during an
+interaction, including its raster predicate for actions such as a map pan, is
+included.
 
 SwiftTUI supplies the virtual clock, scheduler, and presentation count. ChioPerf
 uses `ContinuousClock` around harness operations, the same monotonic clock used by
@@ -130,7 +133,9 @@ all scenarios, even if it affects just one. Matched workloads must also agree on
 ID, coverage, dimensions and interaction description. The report lists different
 workloads and missing results separately from the timing and count findings.
 
-Comparison flags increases above 20% in matched medians and changes in the sets
-of observed counts. Run both revisions with the same compiler, machine, run
-count and comparable load. The summary identifies a compiler version difference
-and warns about one-minute load above 1.5 per logical core.
+Comparison flags increases above 20% in matched medians. It compares frame and
+wake count frequencies when reports have the same number of measured runs. When
+run counts differ, it reports both run counts and skips the frequency comparison.
+Run both revisions with the same compiler, machine, run count and comparable
+load. The summary identifies a compiler version difference and warns about
+one-minute load above 1.5 per logical core.
