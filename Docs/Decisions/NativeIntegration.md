@@ -1,13 +1,13 @@
 # Native integration boundaries
 
-**Status:** The current candidate adopts exact SwiftTUI 0.25.2 at
-`121495e02234fb47bd35f101bfd27f0a01f2b686`. It retains the native corrections
+**Status:** The current candidate adopts exact SwiftTUI 0.26.0 at
+`19192379632e5faabea1b9563428892f699bd319`. It retains the native corrections
 below and the earlier 0.20.1 two-axis End and selected-row List focus behavior.
-It adopts native 0.22.0 tab-strip keys and activation-only arrow focus (STUI-1524):
+It retains native 0.22.0 tab-strip keys and activation-only arrow focus (STUI-1524):
 Space commits a strip tab, Return opens or commits More, Home/End leave the strip
 cursor unchanged, and a Button keeps focus on a declined arrow. Chio adds no
-handlers for either. The [adoption decision](Dependencies.md#swifttui-0252-adoption) and
-[qualification](../Verification.md#swifttui-0252-qualification) own this change.
+handlers for either. The [adoption decision](Dependencies.md#swifttui-0260-adoption) and
+[qualification](../Verification.md#swifttui-0260-qualification) own this change.
 
 Published Chio 0.2.2 uses SwiftTUI
 `3999a9a57dde52fb00aa98952460b0819a0641bf`, containing merged #58/#59/#60/#62/#63.
@@ -224,6 +224,29 @@ continue to expand it to the space the parent offers. The finite ideal height
 bounds the probe and keeps actual row measurement, interaction, and accessibility
 in the native list. Explicitly intrinsic-height compositions also receive that
 one-cell ideal for the results pane.
+
+STUI-1359 uses the enclosing scroll viewport to bound indexed Lists and
+Tables, including during placement. Chio's searchable controls compose their
+List in an ordinary `VStack` with search and a result-count footer. That stack
+still asks for the ideal height without a viewport hint. The one-cell ideal
+height remains necessary for bounded realization in both controls. See the
+[native probe](../Verification.md#swifttui-0260-qualification) for the comparison.
+Removing the ideal-height argument would also change explicit vertical
+`fixedSize` from a one-cell results pane to the full intrinsic List height.
+
+## 0.26.0 integration audit
+
+| Upstream change | Chio integration |
+| --- | --- |
+| STUI-1376 | Native lazy rows now interpolate opacity and offset within the realized window. This may support future list-row motion. Chio uses its existing style motion. |
+| STUI-1606 | The palette has a background fill and identity row transitions. Diff hunks combine backgrounds with scroll IDs. Neither path applies a custom transition that inserts a background or overlay on identified content. |
+| STUI-719, STUI-1377, STUI-739 | Palette, DisclosureGroup and Tabs styles animate supplied values with `.animation(_:value:)`. Their input handlers use state and bindings without `withAnimation` around observable-model writes. No production path uses `PhaseAnimator` or reads a custom environment key in a detached task. |
+| STUI-1579, STUI-1581, STUI-1589 | Dashboard layout uses fixed priorities. The Choices, waveform and map search Groups select one branch at a time. The palette, disclosure and tab paths do not observe geometry preferences during transitions. |
+| STUI-764, STUI-770 | The palette requests search focus on appearance and relies on native restoration on dismissal. Tabs and Tree declare their default focus targets, and searchable controls use native focus handoffs with distinct row IDs. Chio does not depend on duplicate sibling IDs, default-focus ties or deliberate focus clearing in an open palette sheet. |
+| STUI-877, STUI-1601 | Examples use a stable hosted root and internal view changes. Their compositions do not use safe-area insets or swap a retained renderer between unrelated roots. |
+| STUI-1358, STUI-1329 | Chio has no authored lazy-stack composition. The searchable controls reconcile filtered rows through the native List. |
+| STUI-1371, STUI-1372 | The Feedback example clears its native prompt and updates its workflow phase in the same action. Tabs retains local drafts while switching between native tabs. Chio does not present navigation destinations from a binding ForEach. |
+| STUI-802, STUI-828 | The audited example paths use terminal cells, native chrome and synthetic fixture data. Chio supplies neither animated GIF input nor oversized curved-shape fixtures. |
 
 ## Tall list rows
 

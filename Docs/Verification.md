@@ -5,7 +5,98 @@ Current requirements for implementation, dependency and visible example changes.
 revision-specific results. For documentation-only changes, check links, anchors
 and preservation of current contracts.
 
-## SwiftTUI 0.25.2 qualification
+## SwiftTUI 0.26.0 qualification
+
+The candidate pins `19192379632e5faabea1b9563428892f699bd319` over Chio
+`f203bb5e13d9de5d6ef11f6afe62e65b5fb7a2c4`. The other seven dependency revisions
+are identical. Local checks use Xcode's Apple Swift 6.4.2 on arm64 macOS.
+
+### Indexed List realization
+
+[ProbeIndexedList.swift](../Scripts/perf/ProbeIndexedList.swift) renders
+synthetic indexed Lists through public `DefaultRenderer` with a 100 × 30
+proposal. It counts distinct IDs passed to the row closure and separately
+counts painted labels. To reproduce, copy the file into a standalone SwiftPM
+executable target that depends only on the `SwiftTUIRuntime` product from the
+exact SwiftTUI tag. Run that target with `swift run --disable-sandbox`.
+
+Both sizes produced the same counts except where the probe built every row.
+Each cell shows distinct builds / painted labels.
+
+| Native arrangement | 0.25.2, 1,000 | 0.26.0, 1,000 | 0.25.2, 10,000 | 0.26.0, 10,000 |
+| --- | ---: | ---: | ---: | ---: |
+| Root List | 27 / 26 | 27 / 26 | 27 / 26 | 27 / 26 |
+| Plain VStack with header and footer | 1,000 / 24 | 1,000 / 24 | 10,000 / 24 | 10,000 / 24 |
+| Same stack in ScrollView, at the top | 32 / 28 | 32 / 28 | 32 / 28 | 32 / 28 |
+| ScrollView at offset 80 after a 40-cell header | 34 / 0 | 67 / 30 | 34 / 0 | 67 / 30 |
+| Plain stack with a flexible List frame and no ideal height | 1,000 / 24 | 1,000 / 24 | 10,000 / 24 | 10,000 / 24 |
+| Same flexible frame with a one-cell ideal height | 25 / 24 | 25 / 24 | 25 / 24 | 25 / 24 |
+
+The first painted ID in the scrolled window is 39 on 0.26.0. The 0.25.2
+raster paints no row there. A vertical `fixedSize` around the plain stack
+builds and paints the full List on both pins. With a one-cell ideal height,
+the same probe builds one row, and automatic List chrome occupies its cell.
+
+A second release raster probe compared both shipped Chio controls with
+disposable copies that omit only the finite ideal-height argument. With the
+workaround, both controls built 23 distinct rows and painted 22 at both sizes.
+With the argument omitted, each built all 1,000 or 10,000 rows and still
+painted 22. Under vertical `fixedSize`, the shipped controls built two rows
+and painted one label. The copies built and painted the full source with a
+raster height of 1,006 or 10,006 cells. The shipped frame and existing tests
+stay in place.
+
+### Local checks
+
+The debug build including tests, thirteen build-cache tests and compiler-backed
+EngineeringRules v0.3.0 gate pass. The online preflight passes 26 tests. The
+complete release test pass contains 1,108 tests across six targets. It includes
+palette cover and search-focus restoration, searchable handoffs, disclosure
+traversal, tab selection and overflow, and Feedback prompt dismissal. Existing
+test files and assertions are intact. The full macOS `Scripts/ci/verify.sh`
+gate passes, including the standalone builds, terminal workflows, offline map
+fixtures, loopback HTTP acquisition, cache reuse and offline-pack probes.
+The terminal workflows verify clean exit and terminal restoration.
+The [integration audit](Decisions/NativeIntegration.md#0260-integration-audit)
+records the source checks against the upstream release notes.
+
+### ChioPerf comparison
+
+The two stamped release binaries ran consecutively on the same 28-core Mac
+after the release gate. Both stamps identify Chio source at `f203bb5`. The
+candidate overlays the working manifest and lockfile in a disposable checkout.
+The SwiftTUI revision and manifest and lockfile digests distinguish the inputs.
+The compiler, harness source hash and workload fingerprint match. Each run
+completed all 70 workloads with one warm-up and seven measured samples per
+workload. `--compare` reports no median increase above 20%, no frame or wake
+count changes and no unmatched workloads. Neither run flagged high load.
+
+Median wall time in milliseconds:
+
+| Workload | Initialization 0.25.2 | Initialization 0.26.0 | Interaction 0.25.2 | Interaction 0.26.0 |
+| --- | ---: | ---: | ---: | ---: |
+| SearchableList 1,000 | 140.047 | 140.660 | 130.576 | 129.550 |
+| SearchableList 10,000 | 162.996 | 171.662 | 181.894 | 179.130 |
+| SearchableChecklist 1,000 | 144.895 | 146.467 | 30.172 | 30.793 |
+| SearchableChecklist 10,000 | 194.101 | 201.384 | 62.464 | 63.833 |
+| Native List 1,000 | 14.597 | 15.066 | 28.460 | 30.191 |
+| Native List 10,000 | 40.044 | 40.833 | 35.452 | 35.687 |
+| Palette 500 | 373.687 | 398.786 | 587.469 | 625.841 |
+
+The JSON and Markdown reports in `.build/chio-perf/swifttui-026-before/` and
+`.build/chio-perf/swifttui-026-after/` include p95 and per-workload budget findings.
+
+### Showcase comparison
+
+The 24 dashboard text snapshots, six offline map color rasters and three
+waveform color rasters match the 0.25.2 baseline. Both pins pass the four
+Dot Matrix terminal sessions. All 25 text checkpoints and their corresponding
+ANSI frame streams match.
+The [showcase](#demo-site) uses its existing assets.
+
+<a id="swifttui-0252-qualification"></a>
+
+## Earlier SwiftTUI 0.25.2 qualification
 
 The candidate advances exact SwiftTUI release `0.20.1` to `0.25.2`
 at `121495e02234fb47bd35f101bfd27f0a01f2b686`. Swift Collections moves to 1.7.5

@@ -9,7 +9,7 @@ Keep dependency choices reproducible and distinguish supported execution from un
 The library uses `SwiftTUIViews`; the executable uses `SwiftTUI` and tests
 use public `SwiftTUIRuntime` raster and hosted APIs. `ChioTests`,
 `ChioWaveformTests` and `ChioDashboardTests` also use
-the pinned SwiftTUI 0.25.2 `SwiftTUITestSupport` product as a test-only
+the pinned SwiftTUI `SwiftTUITestSupport` product as a test-only
 dependency. Its `@_spi(Testing)` `RunLoopTestHarness` exercises motion through
 native input and a virtual clock.
 The repository's `ChioPerf` benchmark executable also uses this Testing SPI for
@@ -21,7 +21,7 @@ retain their revision requirements:
 
 | Dependency | Pin and reason |
 | --- | --- |
-| SwiftTUI 0.25.2 | Exact release at `121495e02234fb47bd35f101bfd27f0a01f2b686`; retains previous native corrections and adopts native tab-strip keys and activation-only arrow focus |
+| SwiftTUI 0.26.0 | Exact release at `19192379632e5faabea1b9563428892f699bd319`. Retains the native keyboard contracts and includes scroll-hosted list windowing and focus fixes. |
 | Swift Markdown 0.9.0 | `25cb61d3482054b09ae76ca4f281b1bfe7fe5a43`; revision permits conditional Windows unsafe flags |
 | Tree-sitter 0.26.13 | `d97971e24500218865c05ed1febdee2acf41bae1`; last release with upstream SwiftPM manifest |
 | tree-sitter-swift 0.7.4 | `82bb3a533e0801fd2bbaa11dc49676e10bf41948`; generated C grammar |
@@ -31,9 +31,9 @@ mixed version/revision graph. Use the immutable Chio revision recorded in the se
 GitHub release notes.
 The other direct revision requirements remain unchanged. Consumers with their own
 SwiftTUI requirement must align it with the chosen Chio revision, then resolve
-their lockfile and verify their workflows. This candidate uses `exact: "0.25.2"`.
-Consumers must now resolve swift-collections within `1.7.5..<1.7.6`, which upstream
-0.25.2 requires and which is effectively exact, and swift-async-algorithms from 1.1.7.
+their lockfile and verify their workflows. This candidate uses `exact: "0.26.0"`.
+SwiftTUI still requires swift-collections within `1.7.5..<1.7.6` and
+swift-async-algorithms from 1.1.7.
 [Chio 0.2.2](../Releases/0.2.2.md) retains its recorded SwiftTUI revision requirement;
 this change does not alter that published release.
 The [0.2.0 release record](../Releases/0.2.0.md) preserves the earlier feature scope;
@@ -45,6 +45,23 @@ neither a Swift wrapper nor grammar generation. The grammar copies unused querie
 Chio does no query-resource I/O and generates no Objective-C/Foundation accessor.
 Build evidence is recorded in [0.1.0](../Releases/0.1.0.md); the current static Linux
 blocker is below. Ordinary glibc support does not establish static-musl distribution.
+
+## SwiftTUI 0.26.0 adoption
+
+Published [SwiftTUI 0.26.0](https://github.com/SwiftTUI/swift-tui/releases/tag/0.26.0)
+resolves to `19192379632e5faabea1b9563428892f699bd319`. The manifest and lockfile
+advance the exact SwiftTUI requirement. All seven other resolved dependencies
+retain their revisions. The [native integration audit](NativeIntegration.md#0260-integration-audit)
+and [qualification](../Verification.md#swifttui-0260-qualification) own the
+consumer evidence.
+
+STUI-878 requires a launch token on scene manifest and socket requests for
+custom clients of `swifttui.companion/1`. Chio examples use SwiftTUI's
+`WebHostCLIRunner`, which can launch the bundled companion in automatic mode.
+No Chio example, script or document selects the companion profile or implements
+a custom client. Showcase captures explicitly turn the companion off, and the
+static site plays terminal recordings. STUI-881's connection and header limits
+apply inside native WebHost.
 
 ## SwiftTUI 0.25.2 adoption
 
@@ -98,7 +115,7 @@ horizontal-only views and focused horizontal indicators retain trailing-edge End
 Chio follows upstream and adds no key handling of its own.
 SwiftTUI 0.19.5 (`STUI-1290`) gives a List with a selection initial and Tab focus
 at its selected row. Selection and focus remain distinct. Both behaviors remain
-current on the 0.25.2 pin.
+current on the 0.26.0 pin.
 
 That adoption advanced only the requirement and SwiftTUI lockfile entry.
 [Its qualification](../Verification.md#earlier-swifttui-0201-qualification) is
