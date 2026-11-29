@@ -240,9 +240,19 @@ struct InboxExampleTests {
     func pendingReaderCancellation() async throws {
         try await withInboxExample { session, _, recorder in
             let ready = try await inboxReady(recorder)
-            session.sendInput(Array("/214\r\r\u{1b}".utf8))
+            // Send decoded keys so the parser cannot defer a trailing Escape.
+            // A stale-target response confirms dispatch reached the end of the batch.
+            let acknowledgementID: UInt64 = 1
+            let acknowledgementRequest = AccessibilityActionRequest(
+                target: "inbox-opening-batch", action: .focus, requestID: acknowledgementID
+            )
+            let searchKeys = "/214".map { InputEvent.key(.character($0)) }
+            session.send(searchKeys + [.key(.return), .key(.return), .key(.escape), .accessibility(acknowledgementRequest)])
             let cancelled = try await recorder.wait(after: ready.sequence, description: "Escape cancels the pending reader and leaves results focused") {
-                !$0.inboxReader && $0.inboxResultsFocused && $0.inboxQuery("214") && $0.inboxSelected(214)
+                let acknowledgement = $0.semantics.accessibilityActionResponse
+                let processedBatch = acknowledgement?.requestID == acknowledgementID && acknowledgement?.result == .staleTarget
+                return processedBatch && !$0.inboxReader && $0.inboxResultsFocused
+                    && $0.inboxQuery("214") && $0.inboxSelected(214)
             }
             session.send(.key(.character("g"), modifiers: .ctrl))
             _ = try await recorder.wait(after: cancelled.sequence, description: "a subsequent queue change proves cancellation remains committed") {
