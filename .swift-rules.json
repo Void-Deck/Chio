@@ -6,7 +6,8 @@
     "Sources",
     "Examples",
     "Tests",
-    "Spikes"
+    "Spikes",
+    "Benchmarks"
   ],
   "excludedPaths": [],
   "applicationRoots": [
@@ -179,6 +180,26 @@
         "SwiftTUITestSupport",
         "Synchronization",
         "Testing"
+      ]
+    },
+    {
+      "path": "Tests/ChioPerfTests",
+      "allowed": [
+        "ChioPerf",
+        "Swift",
+        "Testing"
+      ]
+    },
+    {
+      "path": "Benchmarks/ChioPerf",
+      "allowed": [
+        "Chio",
+        "Darwin",
+        "Foundation",
+        "Glibc",
+        "Swift",
+        "SwiftTUI",
+        "SwiftTUITestSupport"
       ]
     }
   ],
