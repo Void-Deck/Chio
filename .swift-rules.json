@@ -51,6 +51,8 @@
       "allowed": [
         "Chio",
         "Swift",
+        "SwiftTUIRuntime",
+        "SwiftTUITestSupport",
         "Testing",
         "WaveformExample"
       ]
@@ -148,6 +150,7 @@
         "Swift",
         "SwiftTUI",
         "SwiftTUIRuntime",
+        "SwiftTUITestSupport",
         "SwiftTUIViews",
         "Testing"
       ]

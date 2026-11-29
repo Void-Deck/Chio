@@ -7,7 +7,8 @@ Keep dependency choices reproducible and distinguish supported execution from un
 ## Dependency choices
 
 The library uses `SwiftTUIViews`; the executable uses `SwiftTUI` and tests
-use public `SwiftTUIRuntime` raster and hosted APIs. `ChioTests` also uses
+use public `SwiftTUIRuntime` raster and hosted APIs. `ChioTests`,
+`ChioWaveformTests` and `ChioDashboardTests` also use
 the pinned SwiftTUI 0.25.2 `SwiftTUITestSupport` product as a test-only
 dependency. Its `@_spi(Testing)` `RunLoopTestHarness` exercises motion through
 native input and a virtual clock.
