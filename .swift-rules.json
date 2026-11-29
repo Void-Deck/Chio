@@ -177,6 +177,7 @@
         "Glibc",
         "Swift",
         "SwiftTUIRuntime",
+        "SwiftTUITestSupport",
         "Synchronization",
         "Testing"
       ]

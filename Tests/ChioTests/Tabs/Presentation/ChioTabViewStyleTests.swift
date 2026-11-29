@@ -121,9 +121,13 @@ struct ChioTabViewStyleTests {
             let moved = try await recorder.wait(after: initial.sequence, description: "focus moves independently of selection") {
                 let cells = $0.raster.cells[0]
                 return $0.raster.lines.contains { $0.contains("Body 0") }
-                    && (suppressed || cells.contains {
-                        $0.character == "1" && $0.style?.backgroundColor == theme.colors.selectedSurface
-                    })
+                    && cells.contains {
+                        $0.character == "0" && $0.style?.backgroundColor == theme.colors.surface
+                    }
+                    && cells.contains {
+                        $0.character == "1"
+                            && $0.style?.backgroundColor == (suppressed ? theme.colors.surface : theme.colors.selectedSurface)
+                    }
             }
             #expect(moved.raster.cells[0].contains {
                 $0.character == "0" && $0.style?.foregroundColor == theme.colors.accent

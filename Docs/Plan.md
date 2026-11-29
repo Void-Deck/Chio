@@ -75,13 +75,20 @@ checks do not qualify native macOS or Linux execution. Fresh applicable gates an
 separate review remain required before PR readiness; this rollout does not imply
 merge, default-branch adoption or a Chio release.
 
-## Current slice: motion contract
+## Delivered slice: style motion
 
 The user accepted the [motion contract](Decisions/Motion.md) on 2026-11-28, after
-an exhaustive animation audit on SwiftTUI 0.25.2. Styles may carry scheduled,
-reduced-motion-aware value animation. The next slice adds focus and selection
-motion to the body-returning control styles. Rolling SwiftTUI 0.25.2 out to
-consumers waits until the motion work is complete.
+an exhaustive animation audit on SwiftTUI 0.25.2. The delivered styles animate
+focus and control state through SwiftTUI's reduced-motion-aware scheduler. The
+palette eases row highlight paint while query edits and scrolling replace rows
+immediately.
+
+The spec-derived tests use a virtual clock and hosted rasters to check timing,
+settled paint and reduced motion. Supplementary palette tests exercise row
+replacement after filtering and scrolling. The local macOS release gate also
+exercises terminal workflows. Linux and downstream consumer qualification remain
+separate. The frame evidence covers hosted rasters, with 16- and 256-colour
+terminals and SSH outside its scope.
 
 ## Current slice: public waveform view
 

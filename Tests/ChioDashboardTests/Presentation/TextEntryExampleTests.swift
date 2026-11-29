@@ -71,6 +71,7 @@ struct TextEntryExampleTests {
             session.send(.key(.character("t"), modifiers: .ctrl))
             let themed = try await recorder.wait(after: before.sequence, description: "theme retains native editor focus") {
                 $0.raster.cells != before.raster.cells && $0.notesFocused
+                    && $0.hasThemeCanvas(.light)
             }
             #expect(themed.focusedIdentity == before.focusedIdentity)
             surface.updateSurfaceSize(CellSize(width: 36, height: 18))
@@ -117,6 +118,7 @@ struct TextEntryExampleTests {
             session.send(.key(.character("t"), modifiers: .ctrl))
             _ = try await recorder.wait(after: accepted.sequence, description: "theme preserves acceptance") {
                 $0.raster.cells != accepted.raster.cells && $0.entryContains("Accepted · password cleared")
+                    && $0.hasThemeCanvas(.light)
             }
             session.send(.key(.character("a")))
             _ = try await recorder.wait(description: "new password clears old acceptance") {

@@ -61,7 +61,7 @@ struct InstrumentsExampleTests {
             let themed = try await recorder.wait(after: empty.sequence, description: "theme retains the missing bar and native focus") {
                 $0.raster.cells != empty.raster.cells && $0.instrumentFocused("Next")
                     && $0.focusedIdentity == focused.focusedIdentity && $0.instrumentContains("Maximum 24.8 °C")
-                    && $0.instrumentContains("····")
+                    && $0.instrumentContains("····") && $0.hasThemeCanvas(.light)
             }
             surface.updateSurfaceSize(CellSize(width: 36, height: 18))
             session.requestSurfaceRefresh()
