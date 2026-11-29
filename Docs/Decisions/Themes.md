@@ -78,8 +78,10 @@ sendable, without lossy hashing or coding of strokes.
 Native groups, lists, tables, buttons, links, text fields/editors, pickers, toggles,
 tabs, scroll/disclosure views, progress, spinners and prompts share semantic roles.
 When a border heading is requested without a top border, it returns to content
-flow so it cannot cover the first authored row. Bordered buttons inherit their surface and use an accent outline for focus/enabled
-press, or error for destructive actions. Idle borders use the ordinary border
+flow so it cannot cover the first authored row. Bordered buttons inherit their
+surface until an enabled press fills the padded label area with
+`selectedSurface`. Focus and enabled presses use an accent outline, or error
+for destructive actions. Idle borders use the ordinary border
 color; disabled controls retain native dimming. Focus-effect suppression removes
 the focused outline. Authored labels remain native content. Outlines avoid a
 whole-cell rectangular fill behind rounded border glyphs.

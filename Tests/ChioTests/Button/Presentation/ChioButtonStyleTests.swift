@@ -8,7 +8,7 @@ struct ChioButtonStyleTests {
     @Test("Native button focus changes the outline without painting a rectangle", arguments: [false, true], [false, true])
     func focusOutline(light: Bool, customSurface: Bool) async throws {
         let theme: ChioStyle = light ? .light : .default
-        let backdrop = customSurface ? theme.colors.selectedSurface : theme.colors.surface
+        let backdrop = customSurface ? theme.colors.border : theme.colors.surface
         let recorder = HostedFrameRecorder()
         let surface = HostedRasterSurface(surfaceSize: CellSize(width: 36, height: 18), appearance: .fallback,
                                           onFrame: { recorder.receive($0) })
@@ -48,6 +48,19 @@ struct ChioButtonStyleTests {
                 $0.raster.lines.contains { $0.contains("Activated=1") }
             }
             #expect(activated.buttonFocused("Quiet"))
+            // Supplementary integration check of the native pointer route.
+            let remove = try #require(activated.semantics.accessibilityNodes.first { $0.label == "Remove" })
+            let point = CellPoint(x: remove.rect.origin.x + 2, y: remove.rect.origin.y + 1)
+            session.send(.mouse(MouseEvent(kind: .down(.primary), location: .cellFallback(point))))
+            let held = try await recorder.wait(after: activated.sequence, description: "pointer press fills the destructive button") {
+                $0.raster.cells[point.y][point.x].style?.backgroundColor == theme.colors.selectedSurface
+            }
+            #expect(held.raster.cells[point.y][point.x].style?.foregroundColor == theme.colors.foreground)
+            session.send(.mouse(MouseEvent(kind: .up(.primary), location: .cellFallback(point))))
+            let released = try await recorder.wait(after: held.sequence, description: "release activates the destructive button once") {
+                $0.raster.lines.contains { $0.contains("Activated=2") }
+            }
+            #expect(released.raster.cells[point.y][point.x].style?.backgroundColor == backdrop)
             session.stop()
             #expect(try await run.value == .inputEnded)
         } catch {
