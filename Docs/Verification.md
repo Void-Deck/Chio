@@ -83,8 +83,12 @@ Median wall time in milliseconds:
 | Native List 10,000 | 40.044 | 40.833 | 35.452 | 35.687 |
 | Palette 500 | 373.687 | 398.786 | 587.469 | 625.841 |
 
-The JSON and Markdown reports in `.build/chio-perf/swifttui-026-before/` and
-`.build/chio-perf/swifttui-026-after/` include p95 and per-workload budget findings.
+Two advisory budget findings changed in this run pair. Frame-step p95 for
+`progress-measurement` rose above the 8 ms budget, from 7.707 to 8.468 ms.
+`map-60x20` fell below the same budget, from 8.427 to 7.690 ms. All other
+budget findings matched across the 70 workloads. The JSON and Markdown reports
+in `.build/chio-perf/swifttui-026-before/` and `.build/chio-perf/swifttui-026-after/`
+include the full p95 results and per-workload findings.
 
 ### Showcase comparison
 

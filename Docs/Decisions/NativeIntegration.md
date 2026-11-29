@@ -244,9 +244,37 @@ Removing the ideal-height argument would also change explicit vertical
 | STUI-1579, STUI-1581, STUI-1589 | Dashboard layout uses fixed priorities. The Choices, waveform and map search Groups select one branch at a time. The palette, disclosure and tab paths do not observe geometry preferences during transitions. |
 | STUI-764, STUI-770 | The palette requests search focus on appearance and relies on native restoration on dismissal. Tabs and Tree declare their default focus targets, and searchable controls use native focus handoffs with distinct row IDs. Chio does not depend on duplicate sibling IDs, default-focus ties or deliberate focus clearing in an open palette sheet. |
 | STUI-877, STUI-1601 | Examples use a stable hosted root and internal view changes. Their compositions do not use safe-area insets or swap a retained renderer between unrelated roots. |
+| STUI-1236 | In terminal mode, the shipped examples inherit SwiftTUI's signal handling and presentation of accepted input before exit. The [dashboard PTY gate](../../Scripts/ci/terminal-smoke.py) checks keyboard exit with status zero and restoration of the alternate screen and terminal modes. SIGTERM during a contended Debug run remains unqualified. |
+| STUI-1359 | [Collection hosting and row reveal](#collection-hosting-and-row-reveal) traces the native conditions and the retained Chio checks. |
 | STUI-1358, STUI-1329 | Chio has no authored lazy-stack composition. The searchable controls reconcile filtered rows through the native List. |
 | STUI-1371, STUI-1372 | The Feedback example clears its native prompt and updates its workflow phase in the same action. Tabs retains local drafts while switching between native tabs. Chio does not present navigation destinations from a binding ForEach. |
 | STUI-802, STUI-828 | The audited example paths use terminal cells, native chrome and synthetic fixture data. Chio supplies neither animated GIF input nor oversized curved-shape fixtures. |
+
+### Collection hosting and row reveal
+
+STUI-1359 uses the enclosing scroll view's vertical viewport to bound an
+indexed List or Table. The upstream `revealHostedTableRow` test
+requests `scrollTo(id)` in the same action that appends to a data-backed Table
+inside a vertical `ScrollView`. Chio's [indexed List probe](../Verification.md#indexed-list-realization)
+checks the scrolled window below a header.
+
+- Dashboard creation appends the agent, clears search and selects the new ID.
+  The count-change handler calls `scrollTo(edge: .bottom)` on the native List
+  inside `SearchableList`. The reader scopes the request to the List's own
+  vertical scroll route within the surrounding stack.
+  `successfulCreationClearsQueryAndSelectsAgent` checks the cleared editor,
+  new count and painted selected row. [Dashboard creation tests](../../Tests/ChioDashboardTests/Presentation/CreateAgentTests.swift)
+- Markdown renders an eager builder `Table` at its intrinsic size inside a
+  horizontal `ScrollView`. That viewport offers horizontal scrolling even when
+  a report supplies a separate outer vertical scroll view. `horizontalScrolling`
+  checks both horizontal edges, offset through a theme change, focus through
+  resize and the return to vertical reading. [Markdown table interaction tests](../../Tests/ChioTests/Markdown/Presentation/MarkdownTableInteractionTests.swift)
+- Chio has no indexed row-ID scroll request after append. The inbox filters
+  and sorts its fixture queue and reconciles selection by ID. `filteringAndQueues`
+  checks those updates. The palette moves a bounded window over matching commands,
+  which `selectionWindow` checks through keyboard navigation and activation.
+  [Inbox tests](../../Tests/ChioDashboardTests/Presentation/InboxExampleTests.swift),
+  [palette tests](../../Tests/ChioTests/CommandPalette/Presentation/ChioPaletteStyleTests.swift)
 
 ## Tall list rows
 
