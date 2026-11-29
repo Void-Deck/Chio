@@ -73,6 +73,8 @@ private struct GaugeScenario: Sendable, CustomTestStringConvertible {
 private enum GaugeMotion {
     static let travel = Duration.milliseconds(330)
     static let tolerance = Duration.milliseconds(33)
+    /// Late in a 330 ms travel, after any 165 ms travel would have settled.
+    static let lateInTravel = Duration.milliseconds(198)...Duration.milliseconds(231)
     static let stepBound = 120
     nonisolated static let expanded = CellSize(width: 100, height: 30)
 
@@ -335,12 +337,25 @@ struct GaugeMotionSpecTests {
             #expect(passes.contains { $0 > min(old, new) + margin && $0 < max(old, new) - margin },
                     "\(reading.label): no frame drew the needle strictly between \(old) and \(new): \(passes)")
         }
-        let lastChange = recording.frames.lastIndex { frame in
-            zip(origins, endRows).contains { origin, rows in GaugeMotion.dialRows(frame.lines, origin: origin) != rows }
-        }.flatMap { index in index + 1 < recording.frames.count ? recording.frames[index + 1].offset : nil }
-        let settledAt = lastChange ?? .zero
-        #expect(GaugeMotion.within(settledAt, of: GaugeMotion.travel),
-                "the needles settled at \(settledAt), not 330 ms ± 33 ms")
+        // Timing per dial. A dial raster is quantized, so its last visible change
+        // can come before 330 ms; a 165 ms travel would already have settled by
+        // 198 ms. So, at a frame late in the travel (198–231 ms), each dial must
+        // still differ from its own settled raster, and each must reach that
+        // raster after the key frame and by 363 ms.
+        let late = recording.frames.last { $0.offset >= GaugeMotion.lateInTravel.lowerBound
+            && $0.offset <= GaugeMotion.lateInTravel.upperBound }
+        #expect(late != nil, "no frame was presented between 198 ms and 231 ms after the key: \(recording.frames.map(\.offset))")
+        for (index, reading) in scenario.readings.enumerated() where index < origins.count {
+            let origin = origins[index], settled = endRows[index]
+            if let late {
+                #expect(GaugeMotion.dialRows(late.lines, origin: origin) != settled,
+                        "\(reading.label): the dial already showed its settled raster at \(late.offset); its travel is shorter than 330 ms")
+            }
+            let settledAt = recording.frames.lastIndex { GaugeMotion.dialRows($0.lines, origin: origin) != settled }
+                .flatMap { index in index + 1 < recording.frames.count ? recording.frames[index + 1].offset : nil }
+            #expect(settledAt.map { $0 > .zero && $0 <= GaugeMotion.travel + GaugeMotion.tolerance } ?? false,
+                    "\(reading.label): the dial reached its settled raster at \(String(describing: settledAt)), not after the key frame and by 363 ms")
+        }
     }
 
     @Test("The readout, labels and history show the new reading on the key frame and never an intermediate one",
