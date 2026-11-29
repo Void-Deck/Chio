@@ -856,7 +856,12 @@ Use ←/→ to pan, +/− to zoom, t to cycle themes, c to compare HistoryChart,
 e to cycle event windows and q to quit. The flow and pressure windows and the
 overview highlight ease to the new window over 264 ms on pan, zoom and event
 jumps. The header, event counts and accessibility text show the new window
-immediately. Every plotted point comes from the supplied samples. Theme and
+immediately. The pressure trace and axis captions switch together to the
+destination scale. For a mask-off destination, the plot uses the synthetic
+pressure range during the glide and shows the no-samples notice when it settles.
+The glide moves only the window and adds no sample interpolation. When there
+are more dot columns than samples in the window, the public Waveform renderer
+resamples between adjacent known samples at rest and during motion. Theme and
 comparison changes are immediate.
 
 Use `--reduce-motion` or `SWIFTTUI_REDUCE_MOTION=1` to show the final window

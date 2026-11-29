@@ -1,7 +1,7 @@
 import Chio
 import SwiftTUI
 
-/// The application supplies the reading label separately from the moving indicator.
+/// The indicator travels while its accessibility label states the destination reading.
 @MainActor
 struct TravelingGauge {
     private let position: Double?
@@ -23,13 +23,29 @@ struct TravelingGauge {
         }
         return MeasurementGauge(position: position, targetBand: targetBand, style: style)
     }
+
+    private func accessibilitySummary(at position: Double) -> String {
+        // Match the static gauge's normalized reading, target and ordered references.
+        var summary = "Measurement position: \(min(1, max(0, position))) of 1."
+        if let targetBand {
+            summary += " Target band: \(targetBand.range.lowerBound) to \(targetBand.range.upperBound) of 1."
+        }
+        if let referenceMarks {
+            for (index, mark) in referenceMarks.marks.enumerated() {
+                summary += " Reference \(index + 1): \(mark.label) (\(mark.position) of 1)."
+            }
+        }
+        return summary
+    }
 }
 
 extension TravelingGauge: View {
     var body: some View {
         if let position {
-            Indicator(animatableData: position) { gauge(at: $0) }
-                .animation(.easeOut(duration: .milliseconds(330)), value: position)
+            Indicator(animatableData: position, accessibilitySummary: accessibilitySummary(at: position)) {
+                gauge(at: $0)
+            }
+            .animation(.easeOut(duration: .milliseconds(330)), value: position)
         } else {
             gauge(at: nil)
         }
@@ -39,10 +55,12 @@ extension TravelingGauge: View {
 extension TravelingGauge {
     private struct Indicator: View, Animatable {
         nonisolated var animatableData: Double
+        let accessibilitySummary: String
         let gauge: @MainActor (Double) -> MeasurementGauge
 
         var body: some View {
             gauge(min(1, max(0, animatableData)))
+                .accessibilityLabel(accessibilitySummary)
                 .transaction { $0.disablesAnimations = true }
         }
     }

@@ -20,6 +20,7 @@ struct NightExampleView {
 
     private var style: ChioStyle { appearance.style }
 
+    // Only the window glides. Waveform handles its usual resampling between adjacent samples.
     private func glide<Content: View>(
         @ViewBuilder _ content: @escaping @MainActor (HistoryInterval) -> Content
     ) -> some View {
@@ -28,10 +29,10 @@ struct NightExampleView {
     }
 
     private var flow: some View {
-        let events = eventTitle
+        let eventCaption = eventTitle
         return GroupBox("Flow · L/min") {
             VStack(spacing: 0) {
-                Text(events).foregroundStyle(style.colors.heading).lineLimit(1)
+                Text(eventCaption).foregroundStyle(style.colors.heading).lineLimit(1)
                 HStack(spacing: 1) {
                     // The first row lines up with the view's event row, so axis labels match plot rows.
                     VStack(spacing: 0) { Text("evt"); Text("+40"); Spacer(); Text("0 ┤"); Spacer(); Text("−40") }
@@ -41,7 +42,7 @@ struct NightExampleView {
                                    scale: Result { try WaveformScale.fixed(lower: -40, upper: 40) },
                                    events: night.waveformEvents, viewport: viewport)
                             .accessibilityElement()
-                            .accessibilityLabel("Flow, \(window.clockRange) · \(window.length.rawValue). \(events).")
+                            .accessibilityLabel("Flow, \(window.clockRange) · \(window.length.rawValue). \(eventCaption).")
                     }
                 }
             }
@@ -53,33 +54,28 @@ struct NightExampleView {
         return night.pressureBounds(in: pressureIndices)
     }
 
-    private var missingPressure: some View {
-        Text("Mask off · no known pressure samples").foregroundStyle(style.colors.mutedText)
-    }
-
-    private func pressure(in viewport: HistoryInterval, bounds: ClosedRange<Double>?) -> some View {
+    private func pressure(in viewport: HistoryInterval, destinationBounds: ClosedRange<Double>?) -> some View {
         let target = Duration.seconds(window.start)...Duration.seconds(window.end)
+        // Scale and captions switch together, independently of the presented window.
+        let scaleBounds = destinationBounds ?? SyntheticNight.pressureLimits
         return GroupBox("Pressure · cmH₂O · automatic") {
-            if bounds == nil, viewport.range == target {
-                missingPressure.accessibilityLabel(pressureSummary(bounds))
+            if destinationBounds == nil, viewport.range == target {
+                Text("Mask off · no known pressure samples")
+                    .foregroundStyle(style.colors.mutedText)
+                    .accessibilityLabel(pressureSummary(destinationBounds))
             } else {
                 HStack(spacing: 1) {
                     VStack {
-                        if let bounds {
-                            Text(String(Int(bounds.upperBound)))
-                            Spacer()
-                            Text(String(Int(bounds.lowerBound)))
-                        }
+                        Text(String(Int(scaleBounds.upperBound)))
+                        Spacer()
+                        Text(String(Int(scaleBounds.lowerBound)))
                     }
                     .foregroundStyle(style.colors.mutedText).frame(width: 4)
                     publicPlot(samples: night.waveformPressure, mode: .magnitude,
-                               scale: Result { try WaveformScale.automatic(padding: SyntheticNight.pressurePadding) },
+                               scale: Result { try WaveformScale.fixed(lower: scaleBounds.lowerBound, upper: scaleBounds.upperBound) },
                                viewport: viewport)
                         .accessibilityElement()
-                        .accessibilityLabel(pressureSummary(bounds))
-                }
-                .overlay(alignment: .topLeading) {
-                    if bounds == nil { missingPressure.accessibilityHidden(true) }
+                        .accessibilityLabel(pressureSummary(destinationBounds))
                 }
             }
         }
@@ -155,7 +151,7 @@ struct NightExampleView {
 
 extension NightExampleView: View {
     var body: some View {
-        let bounds = pressureBounds
+        let destinationBounds = pressureBounds
         VStack(alignment: .leading, spacing: 0) {
             Text("chio waveform · synthetic CPAP night").foregroundStyle(style.colors.accent)
             Text("\(window.clockRange) · \(window.length.rawValue) · \(appearance.rawValue)")
@@ -165,7 +161,7 @@ extension NightExampleView: View {
                 if isComparing { HistoryChartComparison(night: night, window: window) }
             }.frame(maxHeight: .infinity)
             glide { viewport in
-                pressure(in: viewport, bounds: bounds)
+                pressure(in: viewport, destinationBounds: destinationBounds)
             }.frame(height: 7)
             overview
             Text("22:31                       whole night                       06:31")

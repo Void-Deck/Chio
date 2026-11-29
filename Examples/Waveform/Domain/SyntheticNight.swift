@@ -5,6 +5,7 @@ import Chio
 struct SyntheticNight {
     static let sampleRate = 25
     static let pressurePadding = 0.5
+    static let pressureLimits = 4.0...14.0
     static let seconds = 8 * 60 * 60
     static let startMinute = 22 * 60 + 31
     let flow: [Float?]
@@ -71,7 +72,7 @@ struct SyntheticNight {
             let isGap = gap.contains(second)
             flow.append(isGap ? nil : Float(value))
             let apap = 9 + 3.8 * sin(t / 2400) + 0.7 * sin(t / 417) + 0.18 * breath
-            pressure.append(isGap ? nil : Float(min(14, max(4, apap))))
+            pressure.append(isGap ? nil : Float(min(pressureLimits.upperBound, max(pressureLimits.lowerBound, apap))))
         }
         let checkedEvents = events.map { event in
             let tone: WaveformEvent.Tone

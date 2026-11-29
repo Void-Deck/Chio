@@ -395,4 +395,144 @@ struct GaugeMotionSpecTests {
         #expect(recording.final.cells == reduced.keyFrame.cells,
                 "the settled frame differs from the end state applied at once")
     }
+
+    // MARK: Semantics through a hosted session
+
+    /// Records a hosted reading change and returns the frames presented after the key.
+    private func hostedChange(_ app: GaugeExample, setupKeys: Int, until destination: String) async throws -> [SemanticHostFrame] {
+        let recorder = GaugeHostedFrames()
+        let surface = HostedRasterSurface(surfaceSize: GaugeMotion.expanded, appearance: .fallback,
+                                          onFrame: { recorder.receive($0) })
+        let session = try HostedSceneSession(for: GaugeSpecApp(app), sceneID: "gauge-motion-spec", surface: surface)
+        let run = Task { try await session.start() }
+        do {
+            _ = try await recorder.wait(after: nil, description: "the first frame") { _ in true }
+            for _ in 0..<setupKeys {
+                await recorder.waitUntilQuiet()
+                session.send(.key(.character("n")))
+            }
+            await recorder.waitUntilQuiet()
+            let rested = recorder.latestSequence ?? 0
+            session.send(.key(.character("n")))
+            _ = try await recorder.wait(after: rested, description: destination) {
+                $0.accessibilityText.contains { $0.contains(destination) }
+            }
+            await recorder.waitUntilQuiet()
+            session.stop()
+            _ = try? await run.value
+            return recorder.frames.filter { $0.sequence > rested }
+        } catch {
+            session.stop()
+            _ = try? await run.value
+            throw error
+        }
+    }
+
+    @Test("Hosted semantics: readouts and gauge values state only the new reading during the travel",
+          arguments: [GaugeExample.instruments, .metrics])
+    fileprivate func hostedSemanticsShowDestination(_ app: GaugeExample) async throws {
+        let frames: [SemanticHostFrame]
+        let expected: [String]
+        let stale: [String]
+        switch app {
+        case .instruments:
+            frames = try await hostedChange(app, setupKeys: 2, until: "Temperature: 24.8 °C")
+            expected = ["24.8 °C", "Temperature: 24.8 °C", "Measurement position: \(instrumentTemperatures[3] / 40) of 1."]
+            stale = ["19.6 °C"]
+        case .metrics:
+            frames = try await hostedChange(app, setupKeys: 0, until: "CPU utilization: 22 percent")
+            expected = ["CPU utilization: 22 percent", "RAM utilization: 48 percent",
+                        "Measurement position: 0.22 of 1.", "Measurement position: 0.48 of 1."]
+            stale = ["CPU utilization: 62", "RAM utilization: 71", "Measurement position: 0.62", "Measurement position: 0.71"]
+        }
+        #expect(!frames.isEmpty, "\(app): no hosted frame followed the key")
+        let final = Set(frames.last?.accessibilityText ?? [])
+        for frame in frames {
+            let text = frame.accessibilityText
+            for value in expected {
+                #expect(text.contains { $0.contains(value) }, "\(app): hosted frame \(frame.sequence) does not state \"\(value)\"")
+            }
+            #expect(!text.contains { line in stale.contains { line.contains($0) } },
+                    "\(app): hosted frame \(frame.sequence) still states the old reading")
+            let differing = Set(text).symmetricDifference(final)
+            #expect(differing.isEmpty,
+                    "\(app): hosted frame \(frame.sequence) states text that differs from the settled frame: \(differing.prefix(4))")
+        }
+    }
+}
+
+/// The gauge example a hosted test runs.
+fileprivate enum GaugeExample: String, Sendable, CustomTestStringConvertible {
+    case instruments, metrics
+    var testDescription: String { rawValue }
+}
+
+/// A hosted scene for one gauge example.
+private struct GaugeSpecApp {
+    let example: GaugeExample
+    nonisolated init() { example = .instruments }
+    nonisolated init(_ example: GaugeExample) { self.example = example }
+}
+
+extension GaugeSpecApp: App {
+    var body: some Scene {
+        WindowGroup(id: "gauge-motion-spec") {
+            switch example {
+            case .instruments: AnyView(InstrumentsExampleView())
+            case .metrics: AnyView(MetricsExampleView())
+            }
+        }.exitOnKeys([])
+    }
+}
+
+/// Collects every hosted frame a session presents.
+@MainActor
+private final class GaugeHostedFrames {
+    private(set) var frames: [SemanticHostFrame] = []
+    var latestSequence: UInt64? { frames.last?.sequence }
+
+    func receive(_ frame: SemanticHostFrame) { frames.append(frame) }
+
+    func wait(after sequence: UInt64?, description: String, timeout: Duration = .seconds(30),
+              matching predicate: (SemanticHostFrame) -> Bool) async throws -> SemanticHostFrame {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: timeout)
+        while clock.now < deadline {
+            if let frame = frames.first(where: { frame in (sequence.map { frame.sequence > $0 } ?? true) && predicate(frame) }) {
+                return frame
+            }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        throw GaugeHostedTimeout(description: description)
+    }
+
+    /// Waits until no frame has arrived for `quiet`, to let a travel finish presenting.
+    func waitUntilQuiet(quiet: Duration = .milliseconds(1_000), limit: Duration = .seconds(30)) async {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: limit)
+        var count = frames.count
+        var lastChange = clock.now
+        while clock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(50))
+            if frames.count != count {
+                count = frames.count
+                lastChange = clock.now
+            } else if lastChange.duration(to: clock.now) >= quiet {
+                return
+            }
+        }
+    }
+}
+
+private struct GaugeHostedTimeout: Error, CustomStringConvertible {
+    let description: String
+}
+
+private extension SemanticHostFrame {
+    /// Every accessibility label and value the frame states.
+    var accessibilityText: [String] {
+        semantics.accessibilityNodes.flatMap { node in
+            [node.label, node.properties?.valueDescription].compactMap { $0 }
+        }
+    }
 }

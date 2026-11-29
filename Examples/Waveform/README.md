@@ -43,10 +43,12 @@ compare is easiest at 120×34 or wider.
 
 Pan, zoom and event jumps ease the flow and pressure viewports and the overview
 highlight over 264 ms. A second move starts from the currently displayed
-window. The plots use supplied samples throughout. The header, axis labels,
-event counts, accessibility text and optional HistoryChart comparison show
-the destination on the first frame. Theme changes and comparison toggles
-apply immediately.
+window. The glide moves only the window and adds no sample interpolation.
+When the window has more dot columns than samples, the public Waveform renderer
+resamples between adjacent known samples at rest and during motion. The header,
+event counts, accessibility text and optional HistoryChart comparison show the
+destination on the first frame. Theme changes and comparison toggles apply
+immediately.
 
 ## Showcase recording
 
@@ -120,10 +122,12 @@ axis, event placement, accessibility and unavailable behavior. No drawing code i
 shared with `HistoryChart` or `Sparkline`.
 
 Flow uses fixed −40…+40 L/min bipolar scaling. Pressure uses a magnitude plot:
-the application computes visible known extrema with 0.5 cmH₂O padding rounded
-outwards for its axis captions and supplies the same automatic rule to the public
-view. Both use the inclusive visible window. All-missing pressure reports no known
-samples. Magnitude plots fill to the lower bound.
+the application computes known extrema in the inclusive destination window with
+0.5 cmH₂O padding, rounded outwards. The trace and axis captions adopt those
+bounds together on the first frame and use them throughout the glide. For an
+all-missing destination, both use the 4–14 cmH₂O synthetic pressure range while
+the window moves. The no-samples notice replaces the empty plot once the
+destination is displayed. Magnitude plots fill to the lower bound.
 
 The application counts supplied OA, CA, H and FL labels. An empty window says
 `no events`; mask-off remains named in the heading. These counts imply no
