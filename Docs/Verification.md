@@ -1,7 +1,7 @@
 # Chio verification
 
 Current requirements for implementation, dependency and visible example changes.
-[Plan](Plan.md) tracks active work; [release records](Releases/0.2.2.md) preserve
+[Plan](Plan.md) tracks active work; [release records](Releases/0.3.0.md) preserve
 revision-specific results. For documentation-only changes, check links, anchors
 and preservation of current contracts.
 
