@@ -10,7 +10,6 @@ import codecs
 import errno
 import fcntl
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -22,19 +21,10 @@ import subprocess
 import termios
 import time
 
+from terminal_capture import capture_environment, screen_reader, terminal_events
+
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def load_script(name, relative):
-    specification = importlib.util.spec_from_file_location(name, ROOT / relative)
-    module = importlib.util.module_from_spec(specification)
-    specification.loader.exec_module(module)
-    return module
-
-
-appearance = load_script("appearance_capture", "Scripts/docs/capture-appearance.py")
-screen_reader = appearance.screen_reader
 DOTS = "●■▪·○□"
 
 
@@ -55,7 +45,7 @@ def capture(binary, output, theme, viewport=False):
     master, slave = pty.openpty()
     original = termios.tcgetattr(slave)
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", height, width, 0, 0))
-    environment = appearance.capture_environment()
+    environment = capture_environment()
     began = time.monotonic()
     raw, events, phases = bytearray(), [], []
     process = None
@@ -107,7 +97,7 @@ def capture(binary, output, theme, viewport=False):
                                   for item in [header] + captured) + "\n")
 
     def still(capture_name):
-        captured = appearance.terminal_events(list(events))
+        captured = terminal_events(list(events))
         captured.append([round(time.monotonic() - began, 4), "o", ""])
         write_cast(output / f"{capture_name}-initial.cast", captured, width, height)
         (output / f"{capture_name}.txt").write_text(screen_reader.screen(raw))
@@ -179,7 +169,7 @@ def capture(binary, output, theme, viewport=False):
             resize(80, 32)
             phase("wide recovery", ["chio / dot matrix", "lettering", "frame", "paused", "green", "square"])
             assert dot_surface(raw) == before_resize, "Wide resize recovery changed matrix content"
-        published = appearance.terminal_events(list(events))
+        published = terminal_events(list(events))
         published.append([round(time.monotonic() - began, 4), "o", ""])
         clip_text = "".join(event[2] for event in published if event[1] == "o")
         for unwanted in ("\x1b[?1049l", "runtime warning", "error:", "/Users/",

@@ -2050,12 +2050,15 @@ These captures establish no live-device or clinical behavior.
 
 ### Instruments and Metrics motion recordings
 
-Use the verified release dashboard binary to record both examples at 76×30.
-The capture runs in an interactive PTY with CI, stable-output and reduced-motion
-overrides removed from the child environment.
+After the full gate, use its release dashboard binary to record both examples
+at 76×30. The motion and appearance recipes share a PTY session runner in
+`Scripts/docs/terminal_capture.py`. Waveform and DotMatrix also use its capture
+environment and cast trimming. The capture environment removes CI,
+stable-output and reduced-motion overrides.
 
 ```sh
-python3 -B Scripts/docs/capture-dashboard-motion.py .build/release/chio-dashboard \
+dashboard_bin_dir="$(swift build --disable-sandbox --scratch-path .build/ci-cache/products -c release --show-bin-path)"
+python3 -B Scripts/docs/capture-dashboard-motion.py "$dashboard_bin_dir/chio-dashboard" \
   --output .build/dashboard-motion-review
 node Scripts/docs/render-terminal-previews.cjs .build/dashboard-motion-review/*-initial.cast
 for example in instruments metrics; do
@@ -2125,10 +2128,12 @@ change, and opencode leading edges, roomy inputs and padded searchable rows.
 The CI terminal probe exercises every comparison style at 36 × 18, including
 section shortcuts and clean terminal restoration.
 
-Capture all six recordings and PNG previews with the existing release binary:
+Capture all six recordings and PNG previews with the full gate's release
+dashboard binary:
 
 ```sh
-python3 -B Scripts/docs/capture-appearance.py .build/release/chio-dashboard \
+dashboard_bin_dir="$(swift build --disable-sandbox --scratch-path .build/ci-cache/products -c release --show-bin-path)"
+python3 -B Scripts/docs/capture-appearance.py "$dashboard_bin_dir/chio-dashboard" \
   --render-previews --output .build/appearance-review
 ```
 

@@ -2,16 +2,14 @@
 """Record the synthetic Instruments and Metrics examples from a release binary."""
 import argparse
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
 
+from terminal_capture import record_session
+
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location("appearance_capture", ROOT / "Scripts/docs/capture-appearance.py")
-appearance = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(appearance)
 
 RECIPES = {
     "instruments": (
@@ -59,8 +57,8 @@ def main():
     for example, (expected, steps) in RECIPES.items():
         for theme in ("default", "light", "btop"):
             name = f"{example}-{theme}"
-            session = appearance.record_session([str(binary), f"--{example}", "--theme", theme],
-                                                output, name, 76, 30, expected, steps)
+            session = record_session([str(binary), f"--{example}", "--theme", theme],
+                                     output, name, 76, 30, expected, steps)
             assert not session["diagnostics"], f"{name}: {session['diagnostics']}"
             sessions.append(session)
     evidence = dict(binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
