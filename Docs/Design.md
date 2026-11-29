@@ -193,6 +193,7 @@ application work. These examples do not establish product parity.
 | `Examples/Waveform`, `Tests/ChioWaveformTests` | Synthetic night, application-owned windows, comparison and captures |
 | `Docs/Site`, `Docs/Media`, `Scripts/docs` | Static showcase, shared terminal assets and assembly without Swift build |
 | [`Benchmarks/ChioPerf`](../Benchmarks/ChioPerf/README.md), `Tests/ChioPerfTests`, `Scripts/perf` | Release performance harness for every public view and style, report comparison and disposable-checkout baselines |
+| [`Docs/Performance`](Performance/README.md) | Retained ChioPerf report, comparison procedure and refresh policy |
 
 Chio deliberately uses component-first organization inside its single library
 target: `Sources/Chio/<Component>/<Responsibility>/<Type>.swift`. This project

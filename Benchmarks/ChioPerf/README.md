@@ -96,6 +96,9 @@ They exclude terminal writes, SSH, input decoding and emulator latency.
 
 ## Baseline workflow
 
+Use the [retained performance baseline](../../Docs/Performance/README.md) for
+pull request comparisons and follow its refresh procedure.
+
 ```sh
 bash Scripts/perf/run-baseline.sh BASELINE_COMMIT .build/chio-perf/baseline.json
 bash Scripts/perf/run-baseline.sh HEAD .build/chio-perf/current.json \
