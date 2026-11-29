@@ -4,19 +4,20 @@ import SwiftTUI
 @MainActor
 extension PerfCatalog {
     mutating func addCollections() {
+        let counts = [100, 1_000, 10_000]
         #if CHIO_PERF_MISSING_SearchableList
-        skip("SearchableList")
+        skip("SearchableList", scenarioIDs: counts.map { "searchable-list-\($0)" })
         #endif
         #if CHIO_PERF_MISSING_SearchableChecklist
-        skip("SearchableChecklist")
+        skip("SearchableChecklist", scenarioIDs: counts.map { "searchable-checklist-\($0)" })
         #endif
         #if CHIO_PERF_MISSING_ChioListStyle
-        skip("ChioListStyle")
+        skip("ChioListStyle", scenarioIDs: counts.map { "list-\($0)" })
         #endif
         #if CHIO_PERF_MISSING_ChioTableStyle
-        skip("ChioTableStyle")
+        skip("ChioTableStyle", scenarioIDs: counts.map { "table-\($0)" })
         #endif
-        for count in [100, 1_000, 10_000] {
+        for count in counts {
             let items = (0..<count).map { index in
                 SyntheticRow(id: index, name: index == count - 1 ? "Zebra endpoint" : "Node \(index)")
             }
@@ -24,13 +25,14 @@ extension PerfCatalog {
             #if !CHIO_PERF_MISSING_SearchableList
             scenarios.append(PerfScenario("searchable-list-\(count)", covers: ["SearchableList"],
                                           keys: [KeyPress(.character("/"))] + filter, interaction: "Slash then zeb",
-                                          expected: "Zebra endpoint") {
+                                          expected: "Zebra endpoint", finalContent: containsFilterQuery) {
                 SearchListScene(items: items).style(.default)
             })
             #endif
             #if !CHIO_PERF_MISSING_SearchableChecklist
             scenarios.append(PerfScenario("searchable-checklist-\(count)", covers: ["SearchableChecklist"],
-                                          keys: filter, interaction: "Type zeb", expected: "Zebra endpoint") {
+                                          keys: filter, interaction: "Type zeb", expected: "Zebra endpoint",
+                                          finalContent: containsFilterQuery) {
                 SearchChecklistScene(items: items).style(.default)
             })
             #endif
@@ -50,18 +52,27 @@ extension PerfCatalog {
             })
             #endif
         }
+        let paletteWorkloads = [25, 100, 500].map { (id: "command-palette-\($0)", count: $0) }
         #if CHIO_PERF_MISSING_ChioPaletteStyle
-        skip("ChioPaletteStyle")
+        skip("ChioPaletteStyle", scenarioIDs: paletteWorkloads.map(\.id))
         #else
-        for count in [25, 100, 500] {
-            scenarios.append(PerfScenario("command-palette-\(count)", covers: ["ChioPaletteStyle"],
+        for (id, count) in paletteWorkloads {
+            scenarios.append(PerfScenario(id, covers: ["ChioPaletteStyle"],
                                           keys: [KeyPress(.return), KeyPress(.character("z")),
                                                  KeyPress(.character("e")), KeyPress(.character("b"))],
-                                          interaction: "Return then zeb", expected: "Zebra command") {
+                                          interaction: "Return then zeb", expected: "Zebra command",
+                                          finalContent: containsFilterQuery) {
                 PaletteScene(count: count).style(.default)
             })
         }
         #endif
+    }
+}
+
+private func containsFilterQuery(_ lines: [String]) -> Bool {
+    // Only the search field can show this token. SwiftTUI may append the cursor glyph.
+    lines.contains { line in
+        line.split(whereSeparator: \.isWhitespace).contains { $0 == "zeb" || $0 == "zeb_" }
     }
 }
 
