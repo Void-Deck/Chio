@@ -47,6 +47,10 @@ gaps and supplied events without clinical interpretation. See the
 [component guide](../../Sources/Chio/Waveform/README.md) and
 [example guide](../../Examples/Waveform/README.md).
 
+The Motion section links to Waveform, Timed instruments and Metrics. Their
+recordings show viewport glides or gauge travel alongside immediate label
+updates. See the [motion decision](../Decisions/Motion.md).
+
 ## Assemble and preview
 
 Run from the repository root with Bash and Python 3:

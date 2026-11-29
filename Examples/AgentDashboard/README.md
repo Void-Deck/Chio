@@ -26,6 +26,13 @@ Most accept `--theme default`, `light` or `btop`; appearance uses its own
 `--treatment` and `--density` options. `--files --directory PATH` reads the real
 filesystem. The other examples use local fixtures and application-owned state.
 
+Instruments and Metrics animate gauge bars and needles between known readings
+over 330 ms. Numbers, labels and accessibility values update immediately.
+Missing readings, target bands and reference marks also change immediately.
+Use `--reduce-motion` or set `SWIFTTUI_REDUCE_MOTION=1` to show the final gauge
+position immediately. SwiftTUI honors its `accessibilityReduceMotion` preference
+and stable output as well.
+
 A deterministic text frame is useful for quick inspection:
 
 ```sh
@@ -58,3 +65,5 @@ including the release test suite and terminal probes in
 `Scripts/ci/verify.sh`. Visible example changes also require the
 [showcase workflow](../../Docs/Verification.md#demo-site). Passing a local fixture
 workflow does not establish real-agent integration, every terminal or SSH behavior.
+Deterministic renders verify accessibility during gauge travel because a hosted
+debug session can render the destination in the first frame after the key press.

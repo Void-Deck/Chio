@@ -10,6 +10,7 @@ struct MetricsExampleView {
     @State private var history: History = .populated
     @State private var sampleIndex = 0
     @State private var gaugeStyle: MeasurementGauge.Style
+    private let presentedProcessorPosition: Double?
 
     private static let processorFixture: [Double] = [
         22, 28, 24, 36, 42, 34, 48, 57, 45, 38, 52, 67,
@@ -28,9 +29,11 @@ struct MetricsExampleView {
         }
     }()
 
-    init(theme: ExampleTheme = .btop, gaugeStyle: MeasurementGauge.Style = .bar) {
+    init(theme: ExampleTheme = .btop, gaugeStyle: MeasurementGauge.Style = .bar,
+         presentedProcessorPosition: Double? = nil) {
         _themeChoice = State(wrappedValue: theme)
         _gaugeStyle = State(wrappedValue: gaugeStyle)
+        self.presentedProcessorPosition = presentedProcessorPosition
     }
 
     private enum History: String {
@@ -128,7 +131,8 @@ struct MetricsExampleView {
         return "\(prefix) \(readings.count) readings, \(displayed.count - readings.count) missing. Latest: \(latest). Minimum: \(Int(minimum)) percent. Maximum: \(Int(maximum)) percent."
     }
 
-    private func panel(_ title: String, label: String, samples: [Double?]) -> some View {
+    private func panel(_ title: String, label: String, samples: [Double?],
+                       presentedGaugePosition: Double? = nil) -> some View {
         let current = samples.last.flatMap { $0 }
         let reading = current.map { "\(Int($0))" } ?? "Unavailable"
         let valueCaption = current.map { "\(Int($0))%" } ?? "Unavailable"
@@ -151,9 +155,9 @@ struct MetricsExampleView {
                         .foregroundStyle(theme.colors.accent)
                         .accessibilityLabel(valueSummary)
                 }
-                MeasurementGauge(position: current.map { $0 / 100 },
-                                 targetBand: isDisplayingDials ? Self.targetBand : nil,
-                                 style: displayedGaugeStyle)
+                TravelingGauge(position: current.map { $0 / 100 },
+                               targetBand: isDisplayingDials ? Self.targetBand : nil,
+                               style: displayedGaugeStyle, presentedPosition: presentedGaugePosition)
                     .frame(width: meterWidth)
                     .accessibilityLabel(gaugeSummary)
                 Sparkline(history.displaying(samples), scale: .fixed(0...100))
@@ -206,7 +210,8 @@ extension MetricsExampleView: View {
                 Spacer().frame(height: 1)
             }
             layout {
-                panel("Processor", label: "CPU", samples: processorSamples)
+                panel("Processor", label: "CPU", samples: processorSamples,
+                      presentedGaugePosition: presentedProcessorPosition)
                 panel("Memory", label: "RAM", samples: memorySamples)
             }
             .groupBoxStyle(ChioGroupBoxStyle(theme: theme.replacing(

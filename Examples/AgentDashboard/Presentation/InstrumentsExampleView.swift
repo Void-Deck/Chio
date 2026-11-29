@@ -14,9 +14,11 @@ struct InstrumentsExampleView {
     @State private var hasTarget = true
     @State private var hasHistory = true
     private let fixture = InstrumentFixture.example
+    private let presentedGaugePosition: Double?
 
-    init(theme: ExampleTheme = .default) {
+    init(theme: ExampleTheme = .default, presentedGaugePosition: Double? = nil) {
         _themeChoice = State(wrappedValue: theme)
+        self.presentedGaugePosition = presentedGaugePosition
     }
 
     private var theme: ChioStyle { themeChoice.theme }
@@ -82,9 +84,9 @@ struct InstrumentsExampleView {
 
     private var gauge: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MeasurementGauge(position: position,
-                             referenceMarks: isExpanded ? fixture.references : fixture.noReferences,
-                             targetBand: hasTarget ? fixture.target : nil)
+            TravelingGauge(position: position, targetBand: hasTarget ? fixture.target : nil,
+                           referenceMarks: isExpanded ? fixture.references : fixture.noReferences,
+                           presentedPosition: presentedGaugePosition)
                 .frame(height: gaugeHeight)
                 .accessibilityLabel("Temperature: \(reading). Scale: zero to forty degrees Celsius."
                     + (hasTarget ? " Desired range: eighteen to twenty-four degrees." : " No desired range.")

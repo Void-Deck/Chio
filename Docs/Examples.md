@@ -681,6 +681,8 @@ activates them. Ctrl-T cycles btop, default and light themes; Ctrl-Q quits.
 
 The application owns the sample sequence and history updates. No clock runs and
 no system metrics are collected. Resize to compare wide and compact layouts.
+On each new reading, the bar or needle eases to its new position over 330 ms.
+Readouts, labels and accessibility values update as soon as the sample changes.
 Use `--metrics --snapshot` for a deterministic initial frame.
 See [compact metrics and history](Usage.md#compact-metrics-and-history) for the APIs
 and scale, gap and accessibility contracts.
@@ -706,6 +708,12 @@ or **Next** to advance the sample. Ctrl-T changes theme and Ctrl-Q quits.
 Native **Play/Pause**, **Next**, **Sample** slider and **Step** stepper retain native
 focus, keyboard and pointer routes. Playback uses an application-owned task;
 Chio's views and styles do not advance time.
+
+The temperature bar eases between known readings over 330 ms. Readouts and
+accessibility values update immediately, as do missing readings, target bands and
+reference marks. In both gauge examples, use `--reduce-motion` or
+`SWIFTTUI_REDUCE_MOTION=1` to apply the final position immediately. The same
+behavior applies with SwiftTUI's `accessibilityReduceMotion` preference or stable output.
 
 Compact composition targets 36 × 18 with bars and a short plot, omitting the whole
 optional reference group. At 70 × 30 it expands to groups, reference captions and
@@ -845,6 +853,18 @@ swift run -c release chio-waveform --window 10m --start 00:30 --compare
 ```
 
 Use ←/→ to pan, +/− to zoom, t to cycle themes, c to compare HistoryChart,
-e to cycle event windows and q to quit. The example owns axes, event counts,
-window state and overview. Hosted `--capture` JSON remains available for the
-shared raster renderer; the showcase uses real-terminal recordings.
+e to cycle event windows and q to quit. The flow and pressure windows and the
+overview highlight ease to the new window over 264 ms on pan, zoom and event
+jumps. The header, event counts and accessibility text show the new window
+immediately. The pressure trace and axis captions switch together to the
+destination scale. For a mask-off destination, the plot uses the synthetic
+pressure range during the glide and shows the no-samples notice when it settles.
+The glide moves only the window. At rest and on every glide frame, each
+horizontal braille dot column covers at least one sample interval. The plot
+leaves any extra terminal width empty, so traces use supplied samples throughout.
+Theme and comparison changes are immediate.
+
+Use `--reduce-motion` or `SWIFTTUI_REDUCE_MOTION=1` to show the final window
+immediately. SwiftTUI also honors `accessibilityReduceMotion` and stable output.
+Hosted `--capture` JSON exports key frames for the shared raster renderer. The
+showcase uses real-terminal recordings.

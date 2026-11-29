@@ -25,7 +25,11 @@ never substituted zeroes. No file, network, device or private recording is read.
 - `--start HH:MM` (default `00:30`), inside the overnight session. A window that
   would exceed session end moves back to fit; the header shows the actual range.
   Windows shorter than ten minutes show seconds in both clock labels.
-- `--compare` draws the same visible flow window beside public `HistoryChart`.
+- `--compare` draws public `HistoryChart` for the destination flow window beside
+  the Waveform. During a glide the HistoryChart already shows the destination;
+  both plots share the interval once the glide settles.
+- `--reduce-motion` or `SWIFTTUI_REDUCE_MOTION=1` applies each new window
+  immediately. SwiftTUI also honors `accessibilityReduceMotion` and stable output.
 - `--capture --width N --height N` exports actual hosted raster pixels as JSON:
   rows of `{character, foreground, background}`. Colors use SwiftTUI's Color
   encoding. Capture dimensions are bounded to 60–240 columns and 24–100 rows;
@@ -38,6 +42,15 @@ these five windows, retaining the center when possible. `t` cycles themes, `c`
 toggles comparison, `e` steps through the event windows, and `q` quits. SwiftTUI owns the terminal and input lifecycle.
 The example owns all window/theme state. Use at least 80×24 for interactive use;
 compare is easiest at 120×34 or wider.
+
+Pan, zoom and event jumps ease the flow and pressure viewports and the overview
+highlight over 264 ms. A second move starts from the currently displayed
+window. At rest and on every glide frame, each horizontal braille dot column
+covers at least one sample interval. The plot leaves any extra terminal width
+empty, so the traces use supplied samples throughout. The header,
+event counts, accessibility text and optional HistoryChart comparison show the
+destination on the first frame. Theme changes and comparison toggles apply
+immediately.
 
 ## Showcase recording
 
@@ -84,6 +97,7 @@ The same real hosted `e` key used interactively advances the views. `--start`,
 `--window` and `--frames` do not select event windows. No event is inferred
 from flow or pressure.
 
+`--capture` uses reduced motion so the exported frames show each destination.
 `--delay-ms N` sets the exported delay on each frame (default 250, range
 1–60000 ms). Capture runs at hosted rendering speed; the delay controls playback,
 not sleeps between keys. Each changed window must deliver a newer frame with
@@ -110,10 +124,12 @@ axis, event placement, accessibility and unavailable behavior. No drawing code i
 shared with `HistoryChart` or `Sparkline`.
 
 Flow uses fixed −40…+40 L/min bipolar scaling. Pressure uses a magnitude plot:
-the application computes visible known extrema with 0.5 cmH₂O padding rounded
-outwards for its axis captions and supplies the same automatic rule to the public
-view. Both use the inclusive visible window. All-missing pressure reports no known
-samples. Magnitude plots fill to the lower bound.
+the application computes known extrema in the inclusive destination window with
+0.5 cmH₂O padding, rounded outwards. The trace and axis captions adopt those
+bounds together on the first frame and use them throughout the glide. For an
+all-missing destination, both use the 4–14 cmH₂O synthetic pressure range while
+the window moves. The no-samples notice replaces the empty plot once the
+destination is displayed. Magnitude plots fill to the lower bound.
 
 The application counts supplied OA, CA, H and FL labels. An empty window says
 `no events`; mask-off remains named in the heading. These counts imply no
@@ -150,5 +166,7 @@ The separate-author spec suites provide contract evidence:
 
 [Supplementary implementer tests](../../Tests/ChioTests/Waveform/Presentation/WaveformRenderingTests.swift)
 exercise internal reduction and public rendering through the maximum sample count.
+Deterministic renders verify accessibility during viewport glides because a hosted
+debug session can render the destination in the first frame after the key press.
 See [Verification](../../Docs/Verification.md) for repository and platform gates.
 A hosted capture does not establish real-terminal, Linux or live-device behavior.

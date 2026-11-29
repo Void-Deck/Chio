@@ -2043,8 +2043,37 @@ Inspect all three stills and raw logs before retaining media. The bounded 80×32
 PTY checks whole-night, 10m/2m zoom, two right pans, theme and clean quit with
 terminal restoration. Zoom and pan must change braille glyphs or positions; theme
 changes must recolor visible braille cells. The still retains the 2m phase.
+Replay the clip and check for a flow raster between the settled source and
+destination of a pan or zoom.
 Hosted JSON export remains compatible with `render-raster.py`.
 These captures establish no live-device or clinical behavior.
+
+### Instruments and Metrics motion recordings
+
+After the full gate, use its release dashboard binary to record both examples
+at 76×30. The motion and appearance recipes share a PTY session runner in
+`Scripts/docs/terminal_capture.py`. Waveform and DotMatrix also use its capture
+environment and cast trimming. The capture environment removes CI,
+stable-output and reduced-motion overrides.
+
+```sh
+dashboard_bin_dir="$(swift build --disable-sandbox --scratch-path .build/ci-cache/products -c release --show-bin-path)"
+python3 -B Scripts/docs/capture-dashboard-motion.py "$dashboard_bin_dir/chio-dashboard" \
+  --output .build/dashboard-motion-review
+node Scripts/docs/render-terminal-previews.cjs .build/dashboard-motion-review/*-initial.cast
+for example in instruments metrics; do
+  cp ".build/dashboard-motion-review/$example-default.cast" "Docs/Media/$example.cast"
+  cp ".build/dashboard-motion-review/$example-default.png" "Docs/Media/$example.png"
+  for theme in default light btop; do
+    cp ".build/dashboard-motion-review/$example-$theme.png" "Docs/Media/themes/$example-$theme.png"
+  done
+done
+```
+
+Check each full session for diagnostics and terminal restoration. Replay the
+default clips and verify that the destination reading appears while its gauge
+indicator is between the settled positions. The stills show the initial reading
+in each theme.
 
 ### Demo site
 
@@ -2099,10 +2128,12 @@ change, and opencode leading edges, roomy inputs and padded searchable rows.
 The CI terminal probe exercises every comparison style at 36 × 18, including
 section shortcuts and clean terminal restoration.
 
-Capture all six recordings and PNG previews with the existing release binary:
+Capture all six recordings and PNG previews with the full gate's release
+dashboard binary:
 
 ```sh
-python3 -B Scripts/docs/capture-appearance.py .build/release/chio-dashboard \
+dashboard_bin_dir="$(swift build --disable-sandbox --scratch-path .build/ci-cache/products -c release --show-bin-path)"
+python3 -B Scripts/docs/capture-appearance.py "$dashboard_bin_dir/chio-dashboard" \
   --render-previews --output .build/appearance-review
 ```
 
