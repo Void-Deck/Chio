@@ -4,6 +4,7 @@ import SwiftTUI
 @MainActor
 struct NightExampleView {
     let night: SyntheticNight
+    private let presentedViewport: AnimatablePair<Double, Double>?
     @State private var window: NightWindow
     @State private var appearance: NightCommand.Appearance
     @State private var isComparing: Bool
@@ -11,8 +12,10 @@ struct NightExampleView {
     @Environment(\.requestTermination) private var requestTermination
 
     init(night: SyntheticNight, window: NightWindow,
-         appearance: NightCommand.Appearance, compare: Bool) {
+         appearance: NightCommand.Appearance, compare: Bool,
+         presentedViewport: AnimatablePair<Double, Double>? = nil) {
         self.night = night
+        self.presentedViewport = presentedViewport
         _window = State(wrappedValue: window)
         _appearance = State(wrappedValue: appearance)
         _isComparing = State(wrappedValue: compare)
@@ -23,8 +26,11 @@ struct NightExampleView {
     private func glide<Content: View>(
         @ViewBuilder _ content: @escaping @MainActor (HistoryInterval) -> Content
     ) -> some View {
-        GlidingNightViewport(window: window, content: content)
-            .animation(.easeOut(duration: .milliseconds(264)), value: window.start..<window.end)
+        var viewport = GlidingNightViewport(window: window, content: content)
+        if let presentedViewport {
+            viewport.animatableData = presentedViewport
+        }
+        return viewport.animation(.easeOut(duration: .milliseconds(264)), value: window.start..<window.end)
     }
 
     private var flow: some View {

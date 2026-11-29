@@ -1,4 +1,5 @@
 @testable import WaveformExample
+import Chio
 import Foundation
 import SwiftTUIRuntime
 @_spi(Testing) import SwiftTUITestSupport
@@ -154,12 +155,12 @@ private enum NightMotion {
         return (events + 1)..<bottom
     }
 
-    static func flowCells(_ frame: NightFrame, rows: Range<Int>) -> [[RasterCell]] {
+    static func cells(in frame: NightFrame, rows: Range<Int>) -> [[RasterCell]] {
         rows.filter { $0 < frame.cells.count }.map { frame.cells[$0] }
     }
 
-    static func flowCells(_ frame: NightFrame, rows: ClosedRange<Int>) -> [[RasterCell]] {
-        flowCells(frame, rows: rows.lowerBound..<(rows.upperBound + 1))
+    static func cells(in frame: NightFrame, rows: ClosedRange<Int>) -> [[RasterCell]] {
+        cells(in: frame, rows: rows.lowerBound..<(rows.upperBound + 1))
     }
 
     /// 22:31, one hour: a pan changes the automatic pressure range.
@@ -202,6 +203,34 @@ private enum NightMotion {
         let labelled = box.dropFirst().compactMap { row in Int(label(lines[row])).map { (row, $0) } }
         guard let top = labelled.first, let bottom = labelled.last, top.0 < bottom.0 else { return nil }
         return PressureAxis(upper: top.1, lower: bottom.1, rows: top.0...bottom.0)
+    }
+
+    /// The plot's width in cells: from the first plot column to the inset before the right border.
+    static func plotWidth(_ frame: NightFrame) -> Int {
+        max(0, (frame.cells.first?.count ?? 0) - 2 - plotStart)
+    }
+
+    /// The pressure plot's glyphs, row by row, under its printed axis.
+    static func pressurePlot(_ frame: NightFrame, axis: PressureAxis) -> [String] {
+        let width = plotWidth(frame)
+        return axis.rows.map { row in
+            guard row < frame.cells.count else { return "" }
+            return String(frame.cells[row].dropFirst(plotStart).prefix(width).map(\.character))
+        }
+    }
+
+    /// Today's public `Waveform` rendering of the pressure samples in `window`,
+    /// on the fixed scale that `axis` prints.
+    static func staticPressure(_ night: SyntheticNight, _ window: NightWindow, axis: PressureAxis,
+                               width: Int) throws -> [String] {
+        let samples = try night.waveformPressure.get()
+        let interval = try HistoryInterval(start: .seconds(window.start), end: .seconds(window.end))
+        let scale = try WaveformScale.fixed(lower: Double(axis.lower), upper: Double(axis.upper))
+        let rendered = DefaultRenderer().render(
+            Waveform(samples, window: interval, scale: scale, mode: .magnitude).style(.default),
+            proposal: ProposedSize(width: width, height: axis.rows.count))
+        let lines = rendered.rasterSurface.cells.map { String($0.prefix(width).map(\.character)) }
+        return Array(lines.prefix(axis.rows.count))
     }
 
     static func pressureBox(_ frame: NightFrame) -> (hasNotice: Bool, hasTrace: Bool) {
@@ -273,11 +302,18 @@ private struct PressureScaleReader {
     }
 
     func bestMismatch(_ frame: NightFrame, axis: PressureAxis) -> Double {
+        bestMatch(frame, axis: axis).mismatch
+    }
+
+    /// The window start, in whole seconds, whose samples best explain the drawn
+    /// trace under the printed labels, with its mean mismatch in dots.
+    func bestMatch(_ frame: NightFrame, axis: PressureAxis) -> (start: Int?, mismatch: Double) {
         let observed = Self.topDots(frame, rows: axis.rows)
         let height = axis.rows.count * 4
         let upper = Double(axis.upper), lower = Double(axis.lower)
-        guard !observed.isEmpty, upper > lower else { return .infinity }
+        guard !observed.isEmpty, upper > lower else { return (nil, .infinity) }
         var best = Double.infinity
+        var bestStart: Int?
         let columns = observed.count
         for start in starts {
             var total = 0.0
@@ -295,9 +331,12 @@ private struct PressureScaleReader {
                 total += Double(abs(predicted - top))
                 compared += 1
             }
-            if compared > 0 { best = min(best, total / Double(compared)) }
+            if compared > 0, total / Double(compared) < best {
+                best = total / Double(compared)
+                bestStart = start
+            }
         }
-        return best
+        return (bestStart, best)
     }
 }
 
@@ -327,10 +366,10 @@ struct NightExampleMotionSpecTests {
         // The plotted flow window itself: an intermediate raster that is neither endpoint.
         let rows = try #require(NightMotion.flowRows(recording.final.lines))
         let before = NightFrame(offset: .zero, lines: recording.beforeLines, cells: recording.beforeCells)
-        let start = NightMotion.flowCells(before, rows: rows)
-        let end = NightMotion.flowCells(recording.final, rows: rows)
+        let start = NightMotion.cells(in: before, rows: rows)
+        let end = NightMotion.cells(in: recording.final, rows: rows)
         let intermediate = recording.frames.dropLast().contains { frame in
-            let cells = NightMotion.flowCells(frame, rows: rows)
+            let cells = NightMotion.cells(in: frame, rows: rows)
             return cells != start && cells != end
         }
         #expect(intermediate, "no frame plotted a flow raster different from both the old and the new window")
@@ -364,10 +403,10 @@ struct NightExampleMotionSpecTests {
                 "\(key): the last frame is at \(last), not 264 ms ± 33 ms")
         let rows = try #require(NightMotion.flowRows(recording.final.lines))
         let before = NightFrame(offset: .zero, lines: recording.beforeLines, cells: recording.beforeCells)
-        let start = NightMotion.flowCells(before, rows: rows)
-        let end = NightMotion.flowCells(recording.final, rows: rows)
+        let start = NightMotion.cells(in: before, rows: rows)
+        let end = NightMotion.cells(in: recording.final, rows: rows)
         #expect(recording.frames.dropLast().contains { frame in
-            let cells = NightMotion.flowCells(frame, rows: rows)
+            let cells = NightMotion.cells(in: frame, rows: rows)
             return cells != start && cells != end
         }, "\(key): no frame plotted a flow raster different from both endpoints")
         let target = key.target(from: window, night: night)
@@ -466,9 +505,9 @@ struct NightExampleMotionSpecTests {
         #expect(afterColumn != firstColumn || beforeColumn == firstColumn,
                 "the overview highlight snapped to the first target on the second key")
 
-        let beforeFlow = NightMotion.flowCells(before, rows: rows)
-        let afterFlow = NightMotion.flowCells(after, rows: rows)
-        let targetFlow = NightMotion.flowCells(firstTarget, rows: rows)
+        let beforeFlow = NightMotion.cells(in: before, rows: rows)
+        let afterFlow = NightMotion.cells(in: after, rows: rows)
+        let targetFlow = NightMotion.cells(in: firstTarget, rows: rows)
         let fromBefore = NightMotion.differingCells(afterFlow, beforeFlow)
         let fromTarget = NightMotion.differingCells(afterFlow, targetFlow)
         #expect(NightMotion.differingCells(beforeFlow, targetFlow) > 0,
@@ -484,13 +523,38 @@ struct NightExampleMotionSpecTests {
         let recording = try NightMotion.record(night, from: NightMotion.nightStart, key: NightKey.panRight.press)
         let rows = try #require(NightMotion.pressureAxis(recording.final.lines)?.rows)
         let before = NightFrame(offset: .zero, lines: recording.beforeLines, cells: recording.beforeCells)
-        let start = NightMotion.flowCells(before, rows: rows)
-        let end = NightMotion.flowCells(recording.final, rows: rows)
+        let start = NightMotion.cells(in: before, rows: rows)
+        let end = NightMotion.cells(in: recording.final, rows: rows)
         #expect(start != end, "the scenario does not change the pressure trace")
         #expect(recording.frames.dropLast().contains { frame in
-            let cells = NightMotion.flowCells(frame, rows: rows)
+            let cells = NightMotion.cells(in: frame, rows: rows)
             return cells != start && cells != end
         }, "no frame plotted a pressure raster different from both the old and the new window")
+
+        // A trace held on the source window under the destination's scale is a
+        // third raster too, so compare with both endpoints at the destination scale.
+        let target = NightKey.panRight.target(from: NightMotion.nightStart, night: night)
+        let axis = try #require(NightMotion.pressureAxis(recording.final.lines))
+        let width = NightMotion.plotWidth(recording.final)
+        let sourceAtDestination = try NightMotion.staticPressure(night, NightMotion.nightStart, axis: axis, width: width)
+        let destination = try NightMotion.staticPressure(night, target, axis: axis, width: width)
+        #expect(NightMotion.pressurePlot(recording.final, axis: axis) == destination,
+                "the destination render at the destination scale is not the settled plot; the comparison is invalid")
+        #expect(sourceAtDestination != destination, "the endpoints are indistinguishable at the destination scale")
+        let reader = PressureScaleReader(night: night, length: target.length.seconds,
+                                         starts: NightMotion.nightStart.start...target.start)
+        var decoded: [String] = []
+        let intermediate = recording.frames.dropLast().contains { frame in
+            guard let frameAxis = NightMotion.pressureAxis(frame.lines) else { return false }
+            let plot = NightMotion.pressurePlot(frame, axis: frameAxis)
+            let match = reader.bestMatch(frame, axis: frameAxis)
+            decoded.append("\(frame.offset): \(match.start.map(String.init) ?? "none") (\(match.mismatch))")
+            guard plot != sourceAtDestination, plot != destination,
+                  let start = match.start, match.mismatch <= PressureScaleReader.threshold else { return false }
+            return start > NightMotion.nightStart.start && start < target.start
+        }
+        #expect(intermediate,
+                "no frame drew the pressure trace for a window strictly between \(NightMotion.nightStart.start) s and \(target.start) s, distinct from both endpoints at the destination scale; decoded starts: \(decoded)")
     }
 
     @Test("Every frame's pressure and flow axis labels match the scale of the trace drawn in that frame")
@@ -505,9 +569,9 @@ struct NightExampleMotionSpecTests {
                                          starts: min(NightMotion.nightStart.start, target.start)...max(NightMotion.nightStart.start, target.start))
 
         // The reader must tell a right scale from a wrong one on a known frame.
-        let keyAxis = try #require(NightMotion.pressureAxis(recording.final.lines))
-        let right = reader.bestMismatch(recording.final, axis: keyAxis)
-        let shifted = reader.bestMismatch(recording.final, axis: keyAxis.shifted(by: 1))
+        let settledAxis = try #require(NightMotion.pressureAxis(recording.final.lines))
+        let right = reader.bestMismatch(recording.final, axis: settledAxis)
+        let shifted = reader.bestMismatch(recording.final, axis: settledAxis.shifted(by: 1))
         let stale = reader.bestMismatch(recording.final, axis: source)
         #expect(right <= PressureScaleReader.threshold && shifted > PressureScaleReader.threshold
                     && stale > PressureScaleReader.threshold,
@@ -543,6 +607,41 @@ struct NightExampleMotionSpecTests {
             let box = NightMotion.pressureBox(frame)
             #expect(!(box.hasNotice && box.hasTrace),
                     "at \(frame.offset) the no-samples notice shows over visible pressure samples")
+        }
+    }
+
+    // MARK: Plotting bound
+
+    @Test("A wide plot of a short window never spans more dot columns than the window has samples, at rest or mid-glide")
+    func plotIsBoundedBySampleDensity() throws {
+        // 471 plot cells give 942 dot columns; 30 s at 25 Hz supply 751 pressure samples.
+        let size = CellSize(width: 480, height: 34)
+        let window = NightWindow(start: 7140, length: .thirtySeconds)
+        let samples = window.length.seconds * SyntheticNight.sampleRate + 1
+        let harness = try RunLoopTestHarness(size: size) { NightMotion.root(night, window, reduceMotion: false) }
+        defer { harness.shutdown() }
+        try NightMotion.runToRest(harness)
+        func occupied() -> Int? {
+            let frame = NightFrame(offset: .zero, lines: harness.lines, cells: harness.frame.cells)
+            guard let axis = NightMotion.pressureAxis(frame.lines) else { return nil }
+            return PressureScaleReader.topDots(frame, rows: axis.rows).compactMap { $0 }.count
+        }
+        let atRest = try #require(occupied(), "the pressure plot is missing at rest")
+        #expect(atRest > 0 && atRest <= samples,
+                "at rest the pressure trace spans \(atRest) dot columns for \(samples) samples")
+        try harness.press(NightKey.panRight.press)
+        let start = harness.now
+        var counts = [(Duration.zero, occupied())]
+        for _ in 0..<NightMotion.stepBound {
+            guard try harness.advanceToNextWake() else { break }
+            counts.append((start.duration(to: harness.now), occupied()))
+        }
+        for (offset, count) in counts {
+            guard let count else {
+                Issue.record("at \(offset) the pressure plot is missing")
+                continue
+            }
+            #expect(count <= samples, "at \(offset) the pressure trace spans \(count) dot columns for \(samples) samples")
         }
     }
 
@@ -604,7 +703,7 @@ struct NightExampleMotionSpecTests {
     // MARK: Semantics through a hosted session
 
     /// Records a hosted pan and returns the frames presented after the key.
-    private func hostedPan() async throws -> (target: NightWindow, frames: [SemanticHostFrame]) {
+    private func hostedPan() async throws -> (target: NightWindow, before: SemanticHostFrame, frames: [SemanticHostFrame]) {
         let target = NightKey.panRight.target(from: NightMotion.start, night: night)
         let recorder = HostedFrames()
         let surface = HostedRasterSurface(surfaceSize: NightMotion.size, appearance: .fallback,
@@ -618,7 +717,8 @@ struct NightExampleMotionSpecTests {
                 $0.accessibilityText.contains { $0.hasPrefix(NightMotion.start.clockRange) }
             }
             await recorder.waitUntilQuiet()
-            let rested = recorder.latestSequence ?? initial.sequence
+            let before = recorder.frames.last ?? initial
+            let rested = before.sequence
             session.send(.key(.arrowRight))
             _ = try await recorder.wait(after: rested, description: "the destination header") {
                 $0.accessibilityText.contains { $0.hasPrefix(target.clockRange) }
@@ -626,7 +726,7 @@ struct NightExampleMotionSpecTests {
             await recorder.waitUntilQuiet()
             session.stop()
             _ = try? await run.value
-            return (target, recorder.frames.filter { $0.sequence > rested })
+            return (target, before, recorder.frames.filter { $0.sequence > rested })
         } catch {
             session.stop()
             _ = try? await run.value
@@ -634,10 +734,38 @@ struct NightExampleMotionSpecTests {
         }
     }
 
+    /// Reports any hosted frame drawn mid-glide. The destination-semantics
+    /// assertions already cover every hosted frame after the key, that one included.
+    ///
+    /// A hosted session cannot guarantee a mid-motion frame: one render of this
+    /// example can take longer than the whole 264 ms glide, notably in debug
+    /// builds, so the first frame after the key may already be the destination.
+    /// The run-loop harness tests above cover the intermediate frames
+    /// deterministically. Deterministic intermediate-state semantics are covered
+    /// by supplementary renders of the example wrappers, outside these spec tests.
+    private func reportIntermediateViewport(before: SemanticHostFrame, frames: [SemanticHostFrame]) {
+        let source = NightMotion.highlightStart(before.raster.lines)
+        let destination = frames.last.flatMap { NightMotion.highlightStart($0.raster.lines) }
+        let columns = frames.map { NightMotion.highlightStart($0.raster.lines) }
+        guard let source, let destination else {
+            Issue.record("a hosted frame has no overview highlight")
+            return
+        }
+        let intermediate = frames.filter { frame in
+            NightMotion.highlightStart(frame.raster.lines).map { $0 > min(source, destination) && $0 < max(source, destination) } ?? false
+        }
+        if intermediate.isEmpty {
+            print("hosted pan: no mid-glide frame observed (highlight \(source) → \(destination); frames: \(columns))")
+        } else {
+            print("hosted pan: \(intermediate.count) mid-glide frame(s) observed and checked: \(intermediate.map(\.sequence)); frames: \(columns)")
+        }
+    }
+
     @Test("Hosted semantics: the header and event counts state only the destination window during a pan")
     func hostedHeaderSemanticsShowDestination() async throws {
-        let (target, frames) = try await hostedPan()
+        let (target, before, frames) = try await hostedPan()
         #expect(!frames.isEmpty, "no hosted frame followed the key")
+        reportIntermediateViewport(before: before, frames: frames)
         let header = "\(target.clockRange) · \(target.length.rawValue) · default"
         let reference = try NightMotion.reference(night, target)
         let eventRow = try #require(NightMotion.eventRow(reference.lines))
@@ -655,7 +783,8 @@ struct NightExampleMotionSpecTests {
 
     @Test("Hosted semantics: all accessibility text already describes the destination window during a pan")
     func hostedAccessibilityTextShowsDestination() async throws {
-        let (_, frames) = try await hostedPan()
+        let (_, before, frames) = try await hostedPan()
+        reportIntermediateViewport(before: before, frames: frames)
         let final = try #require(frames.last).accessibilityText
         for frame in frames {
             let differing = Set(frame.accessibilityText).symmetricDifference(final)

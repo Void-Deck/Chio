@@ -399,20 +399,21 @@ struct GaugeMotionSpecTests {
     // MARK: Semantics through a hosted session
 
     /// Records a hosted reading change and returns the frames presented after the key.
-    private func hostedChange(_ app: GaugeExample, setupKeys: Int, until destination: String) async throws -> [SemanticHostFrame] {
+    private func hostedChange(_ app: GaugeExample, setupKeys: Int, until destination: String) async throws -> (before: SemanticHostFrame, frames: [SemanticHostFrame]) {
         let recorder = GaugeHostedFrames()
         let surface = HostedRasterSurface(surfaceSize: GaugeMotion.expanded, appearance: .fallback,
                                           onFrame: { recorder.receive($0) })
         let session = try HostedSceneSession(for: GaugeSpecApp(app), sceneID: "gauge-motion-spec", surface: surface)
         let run = Task { try await session.start() }
         do {
-            _ = try await recorder.wait(after: nil, description: "the first frame") { _ in true }
+            let initial = try await recorder.wait(after: nil, description: "the first frame") { _ in true }
             for _ in 0..<setupKeys {
                 await recorder.waitUntilQuiet()
                 session.send(.key(.character("n")))
             }
             await recorder.waitUntilQuiet()
-            let rested = recorder.latestSequence ?? 0
+            let before = recorder.frames.last ?? initial
+            let rested = before.sequence
             session.send(.key(.character("n")))
             _ = try await recorder.wait(after: rested, description: destination) {
                 $0.accessibilityText.contains { $0.contains(destination) }
@@ -420,7 +421,7 @@ struct GaugeMotionSpecTests {
             await recorder.waitUntilQuiet()
             session.stop()
             _ = try? await run.value
-            return recorder.frames.filter { $0.sequence > rested }
+            return (before, recorder.frames.filter { $0.sequence > rested })
         } catch {
             session.stop()
             _ = try? await run.value
@@ -431,21 +432,44 @@ struct GaugeMotionSpecTests {
     @Test("Hosted semantics: readouts and gauge values state only the new reading during the travel",
           arguments: [GaugeExample.instruments, .metrics])
     fileprivate func hostedSemanticsShowDestination(_ app: GaugeExample) async throws {
-        let frames: [SemanticHostFrame]
+        let hosted: (before: SemanticHostFrame, frames: [SemanticHostFrame])
         let expected: [String]
         let stale: [String]
         switch app {
         case .instruments:
-            frames = try await hostedChange(app, setupKeys: 2, until: "Temperature: 24.8 °C")
+            hosted = try await hostedChange(app, setupKeys: 2, until: "Temperature: 24.8 °C")
             expected = ["24.8 °C", "Temperature: 24.8 °C", "Measurement position: \(instrumentTemperatures[3] / 40) of 1."]
             stale = ["19.6 °C"]
         case .metrics:
-            frames = try await hostedChange(app, setupKeys: 0, until: "CPU utilization: 22 percent")
+            hosted = try await hostedChange(app, setupKeys: 0, until: "CPU utilization: 22 percent")
             expected = ["CPU utilization: 22 percent", "RAM utilization: 48 percent",
                         "Measurement position: 0.22 of 1.", "Measurement position: 0.48 of 1."]
             stale = ["CPU utilization: 62", "RAM utilization: 71", "Measurement position: 0.62", "Measurement position: 0.71"]
         }
+        let frames = hosted.frames
         #expect(!frames.isEmpty, "\(app): no hosted frame followed the key")
+        // A hosted session cannot guarantee a mid-motion frame: one render of
+        // these examples can take longer than the whole 330 ms travel, notably in
+        // debug builds, so the first frame after the key may already be the
+        // destination. Any mid-travel frame is reported here, and the semantics
+        // assertions below cover every hosted frame after the key, that one
+        // included. The run-loop harness tests cover intermediate frames
+        // deterministically; deterministic intermediate-state semantics are
+        // covered by supplementary renders of the example wrappers.
+        let rasters = frames.map { GaugeFrame(offset: .zero, lines: $0.raster.lines, cells: $0.raster.cells) }
+        let before = GaugeFrame(offset: .zero, lines: hosted.before.raster.lines, cells: hosted.before.raster.cells)
+        if let last = rasters.last, let row = GaugeMotion.barRow(last.lines),
+           let old = GaugeMotion.fills(before, row: row).first, let new = GaugeMotion.fills(last, row: row).first {
+            let fills = rasters.compactMap { GaugeMotion.fills($0, row: row).first }
+            let intermediate = fills.filter { $0 > min(old, new) && $0 < max(old, new) }
+            if intermediate.isEmpty {
+                print("hosted \(app): no mid-travel frame observed (fill \(old) → \(new); frames: \(fills))")
+            } else {
+                print("hosted \(app): \(intermediate.count) mid-travel frame(s) observed and checked (fill \(old) → \(new); frames: \(fills))")
+            }
+        } else {
+            Issue.record("\(app): the hosted frames have no readable bar")
+        }
         let final = Set(frames.last?.accessibilityText ?? [])
         for frame in frames {
             let text = frame.accessibilityText

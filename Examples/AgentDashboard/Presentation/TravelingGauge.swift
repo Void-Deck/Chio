@@ -8,13 +8,16 @@ struct TravelingGauge {
     private let targetBand: MeasurementGauge.TargetBand?
     private let referenceMarks: MeasurementGauge.ReferenceMarks?
     private let style: MeasurementGauge.Style
+    private let presentedPosition: Double?
 
     init(position: Double?, targetBand: MeasurementGauge.TargetBand?,
-         referenceMarks: MeasurementGauge.ReferenceMarks? = nil, style: MeasurementGauge.Style = .bar) {
+         referenceMarks: MeasurementGauge.ReferenceMarks? = nil, style: MeasurementGauge.Style = .bar,
+         presentedPosition: Double? = nil) {
         self.position = position
         self.targetBand = targetBand
         self.referenceMarks = referenceMarks
         self.style = style
+        self.presentedPosition = presentedPosition
     }
 
     private func gauge(at position: Double?) -> MeasurementGauge {
@@ -42,7 +45,8 @@ struct TravelingGauge {
 extension TravelingGauge: View {
     var body: some View {
         if let position {
-            Indicator(animatableData: position, accessibilitySummary: accessibilitySummary(at: position)) {
+            Indicator(animatableData: presentedPosition ?? position,
+                      accessibilitySummary: accessibilitySummary(at: position)) {
                 gauge(at: $0)
             }
             .animation(.easeOut(duration: .milliseconds(330)), value: position)

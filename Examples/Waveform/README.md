@@ -164,5 +164,7 @@ The separate-author spec suites provide contract evidence:
 
 [Supplementary implementer tests](../../Tests/ChioTests/Waveform/Presentation/WaveformRenderingTests.swift)
 exercise internal reduction and public rendering through the maximum sample count.
+Deterministic renders verify accessibility during viewport glides because a hosted
+debug session can render the destination in the first frame after the key press.
 See [Verification](../../Docs/Verification.md) for repository and platform gates.
 A hosted capture does not establish real-terminal, Linux or live-device behavior.

@@ -65,3 +65,5 @@ including the release test suite and terminal probes in
 `Scripts/ci/verify.sh`. Visible example changes also require the
 [showcase workflow](../../Docs/Verification.md#demo-site). Passing a local fixture
 workflow does not establish real-agent integration, every terminal or SSH behavior.
+Deterministic renders verify accessibility during gauge travel because a hosted
+debug session can render the destination in the first frame after the key press.
