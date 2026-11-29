@@ -199,7 +199,9 @@ extension SearchableChecklist: View {
                 if carried == .handled { return .handled }
                 return resultKeyPress(press)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // Keep the stack's ideal-size probe from realizing the whole native list.
+            .frame(maxWidth: .infinity, idealHeight: .finite(1), maxHeight: .infinity,
+                   alignment: .topLeading)
 
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(visible.count) of \(items.count) items · \(selected.count) selected")

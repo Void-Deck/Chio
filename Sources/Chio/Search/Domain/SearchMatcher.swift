@@ -15,8 +15,9 @@ enum SearchMatcher {
         case .substring:
             return items.filter { normalized(searchText($0)).contains(needle) }
         case .fuzzy:
+            let characters = Array(needle)
             let ranked = items.enumerated().compactMap { index, item in
-                score(query: Array(needle), text: Array(normalized(searchText(item))))
+                score(query: characters, text: Array(normalized(searchText(item))))
                     .map { (item: item, score: $0, index: index) }
             }
             return ranked.sorted {

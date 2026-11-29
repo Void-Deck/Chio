@@ -47,6 +47,16 @@ The inherited Chio style supplies colors, native control treatment and whole-row
 insets. Native layout and scrolling remain authoritative. See the accepted
 [membership contract](../../../Docs/Decisions/SearchableSelection.md#searchable-multiple-choice).
 
+## Layout limits
+
+The results pane offers a one-cell ideal height and expands to the height its
+parent provides. This bounds SwiftTUI's ideal-size probe, so the native list
+builds only about a viewport of rows. Under an explicit vertical `fixedSize`
+or another intrinsic-height composition, the pane is one cell tall. It shows
+one cell of one result row, so row padding, a theme row inset or tall content
+can leave only blank space or clip the row label. Give the checklist a finite height
+instead. See [searchable collection measurement](../../../Docs/Decisions/NativeIntegration.md#searchable-collection-measurement).
+
 ## Source and verification
 
 - [SearchableChecklist.swift](Presentation/SearchableChecklist.swift) owns composition and binding admission.

@@ -25,6 +25,13 @@ Escape, consuming navigation/Return and blocking background shortcuts until nati
 focus arrives. This is not general event replay. Dropdown surface/divider remain
 native chrome; pinned `sheetStyle` cannot style that container.
 
+On SwiftTUI 0.25.2, the native palette with 500 command-contributing panels
+also exceeds 100 ms to open and filter on the ChioPerf surface. The command
+contributions are resolved in the background view and absorbed by
+`paletteSheet`. The bounded row window controls palette row construction.
+Chio uses the same ranked results for rendering and selection observation in
+each body evaluation. Input handlers still match against the live query.
+
 ## Implementation and verification
 
 - [ChioPaletteStyle.swift](../../Sources/Chio/CommandPalette/Presentation/ChioPaletteStyle.swift)

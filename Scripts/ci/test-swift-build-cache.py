@@ -95,7 +95,8 @@ class SwiftBuildCacheTests(unittest.TestCase):
 
     def test_new_deleted_ignored_generated_and_package_configuration_inputs(self):
         prepared = self.prepare()
-        for relative in ("new-input.txt", "Sources/Model.generated.swift", ".swiftpm/configuration/mirrors.json"):
+        for relative in ("new-input.txt", "Sources/Model.generated.swift",
+                         "Benchmarks/ChioPerf/Fixture.generated.swift", ".swiftpm/configuration/mirrors.json"):
             with self.subTest(relative=relative):
                 target = self.write(relative, "new input\n")
                 self.assertNotEqual(self.prepare()["key"], prepared["key"])
