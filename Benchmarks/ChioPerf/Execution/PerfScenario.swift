@@ -41,6 +41,7 @@ struct PerfScenario {
         checksFirstKey: Bool = false,
         initialContent: (([String]) -> Bool)? = nil, waitsFor readiness: (([String]) -> Bool)? = nil,
         waitsForUpdate: (([String], [String]) -> Bool)? = nil,
+        finalContent: (([String]) -> Bool)? = nil,
         content: @escaping () -> Content
     ) {
         workload = PerfWorkload(id: id, covers: covers, columns: width, rows: height, interaction: interaction)
@@ -91,10 +92,13 @@ struct PerfScenario {
                 let previousLines = checkpointLines ?? originalLines
                 let changed = lines != previousLines
                 let matches = expected.map { marker in lines.contains { $0.contains(marker) } } ?? true
-                if !changed || !matches { throw PerfError.missingContent(id, rasterExcerpt(lines)) }
+                if !changed || !matches || finalContent?(lines) == false {
+                    throw PerfError.missingContent(id, rasterExcerpt(lines))
+                }
             }
             return PerfSample(
-                harnessInitialization: initialization, ready: ready, interaction: update, frameSteps: probe.frameSteps,
+                harnessInitialization: initialization, ready: ready, interaction: update,
+                frameStepMilliseconds: probe.frameStepMilliseconds,
                 initialFrames: initialFrames, interactionFrames: harness.frameCount - initialFrames,
                 wakeSteps: probe.wakeSteps, multipleFrameSteps: probe.multipleFrameSteps,
                 idleWake: initialIdleWake || harness.nextWake != nil
@@ -110,7 +114,7 @@ struct PerfScenario {
         return PerfMeasurement(
             workload: workload, workloadFingerprint: fingerprint, harnessInitialization: harnessInitialization, ready: Latency(samples.compactMap(\.ready)),
             interaction: Latency(samples.compactMap(\.interaction)),
-            renderedFrameStep: Latency(samples.flatMap(\.frameSteps)), initialFrames: samples.map(\.initialFrames),
+            renderedFrameStep: Latency(samples.flatMap(\.frameStepMilliseconds)), initialFrames: samples.map(\.initialFrames),
             interactionFrames: samples.map(\.interactionFrames), interactionWakeSteps: samples.map(\.wakeSteps),
             multipleFrameSteps: samples.reduce(0) { $0 + $1.multipleFrameSteps },
             idleWakeRuns: samples.count { $0.idleWake }
@@ -122,7 +126,7 @@ private struct PerfSample {
     let harnessInitialization: Double
     let ready: Double?
     let interaction: Double?
-    let frameSteps: [Double]
+    let frameStepMilliseconds: [Double]
     let initialFrames: Int
     let interactionFrames: Int
     let wakeSteps: Int
@@ -132,7 +136,7 @@ private struct PerfSample {
 
 @MainActor
 private struct FrameProbe {
-    private(set) var frameSteps: [Double] = []
+    private(set) var frameStepMilliseconds: [Double] = []
     private(set) var wakeSteps = 0
     private(set) var multipleFrameSteps = 0
 
@@ -142,7 +146,7 @@ private struct FrameProbe {
         try operation()
         let elapsed = began.duration(to: .now).milliseconds
         let frames = harness.frameCount - before
-        if frames > 0 { frameSteps.append(elapsed) }
+        if frames > 0 { frameStepMilliseconds.append(elapsed) }
         if frames > 1 { multipleFrameSteps += 1 }
     }
 

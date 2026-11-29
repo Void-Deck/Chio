@@ -57,7 +57,8 @@ The interaction measurement covers the complete scripted sequence and its
 scheduled frames. Key dispatch and each due wake go through the native run loop.
 The runner checks the resulting raster for the intended response. Scroll workloads
 require a raster change after Page Down and another change to the endpoint after
-End. Raster validation is outside the measured interaction time.
+End. Filtering workloads require the full `zeb` query in the search field and the
+Zebra result in the same raster. Raster validation is outside the measured interaction time.
 
 SwiftTUI supplies the virtual clock, scheduler, and presentation count. ChioPerf
 uses `ContinuousClock` around harness operations, the same monotonic clock used by
@@ -117,7 +118,9 @@ Launching a stamped binary from a different directory preserves its build identi
 
 The baseline needs the SwiftTUI run-loop Testing SPI and compatible public Chio APIs
 for the components it has. A guarded component with no matching source file is
-skipped and listed by name in both outputs. API incompatibilities in remaining
+skipped and listed by name in both outputs. A scenario prefix selects matching
+skips as well as runnable scenarios and can produce a skipped-only report.
+API incompatibilities in remaining
 components surface as build errors, preserving the baseline's dependency pin.
 
 Comparison requires schema 2. Each result carries a shared SHA-256 fingerprint of

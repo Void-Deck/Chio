@@ -54,7 +54,9 @@ struct ChioTextEntryRenderTests {
 
     @Test("Disabled editor text and its Chio frame remain visible in both palettes", arguments: [false, true])
     func disabledEditor(light: Bool) throws {
-        let theme: ChioStyle = light ? .light : .default
+        let palette: ChioStyle = light ? .light : .default
+        let backdrop = palette.colors.selectedSurface
+        let theme = palette.replacing(surfaces: palette.surfaces.replacing(canvas: .color(backdrop)))
         let rendered = DefaultRenderer().render(
             TextEditor(text: .constant("Local notes"))
                 .disabled(true).frame(width: 24, height: 5).style(theme),
@@ -63,10 +65,12 @@ struct ChioTextEntryRenderTests {
         let cells = rendered.rasterSurface.cells.flatMap { $0 }
         let glyph = try #require(cells.first { $0.character == "L" })
         let foreground = try #require(glyph.style?.foregroundColor)
-        #expect(foreground != theme.colors.surface)
-        #expect(glyph.style?.backgroundColor == theme.colors.surface)
+        let expectedSurface = backdrop.mixed(with: theme.colors.surface, amount: 0.6)
+        #expect(foreground != expectedSurface)
+        #expect(glyph.style?.backgroundColor == expectedSurface)
         #expect(rendered.rasterSurface.lines.contains { $0.contains("Local notes") })
-        #expect(cells.contains { $0.character == "╭" && $0.style?.foregroundColor == theme.colors.border })
+        let corner = try #require(cells.first { $0.character == "╭" })
+        #expect(corner.style?.foregroundColor == theme.colors.border.withAlpha(0.6))
         #expect(rendered.semanticSnapshot.accessibilityNodes.contains { $0.role == .textEditor && !$0.isEnabled })
     }
 }

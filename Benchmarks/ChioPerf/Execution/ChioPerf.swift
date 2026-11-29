@@ -37,7 +37,8 @@ enum ChioPerf {
         defer { try? FileManager.default.removeItem(at: fixtureDirectory) }
         let catalog = try PerfCatalog(directory: fixtureDirectory)
         let selected = catalog.scenarios.filter { $0.workload.id.hasPrefix(options.prefix) }
-        guard !selected.isEmpty || !catalog.skipped.isEmpty && options.prefix.isEmpty else {
+        let skipped = catalog.skipped(matching: options.prefix)
+        guard !selected.isEmpty || !skipped.isEmpty else {
             throw PerfError.unknownScenario(options.prefix)
         }
         var measurements: [PerfMeasurement] = []
@@ -54,7 +55,7 @@ enum ChioPerf {
         let report = PerfReport(
             schema: PerfReport.currentSchema, build: build, environment: environment, measuredRuns: options.runs,
             elapsedSeconds: began.duration(to: .now).milliseconds / 1000,
-            skipped: catalog.skipped, failures: failures, scenarios: measurements,
+            skipped: skipped, failures: failures, scenarios: measurements,
             comparison: baseline.map { PerfComparison(baseline: $0, current: measurements) }
         )
         try writeReport(report, to: options.output)

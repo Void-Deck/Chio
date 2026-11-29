@@ -71,9 +71,9 @@ configurable.
 
 | Style | Value animated | What eases | What switches at once |
 |---|---|---|---|
-| `ChioButtonStyle` | `focusActive`, `isEnabled` | border colour on focus; label colour and dimming on enablement | label glyphs |
+| `ChioButtonStyle` | `focusActive`, `isEnabled` | border colour on focus; label colour and dimming on enablement | pressed fill and label glyphs |
 | `ChioTextFieldStyle` | `focusActive`, `isEnabled` | border colour on focus; label and field dimming on enablement | label and field glyphs |
-| `ChioTextEditorStyle` | `focusActive` | border colour on focus | editor text |
+| `ChioTextEditorStyle` | `focusActive`, `isEnabled` | border colour on focus; frame dimming on enablement | editor text |
 | `ChioToggleStyle` | `focusActive`, `isEnabled`, `isOn` | focus colours, on/off indicator colour and focus rail glyph (`.contentTransition(.opacity)`) | the on/off indicator and status glyphs |
 | `ChioPickerStyle` | `focusActive`, `isEnabled`, `selectedIndex` | focus colours, including the colour of the fixed `◂` and `▸` glyphs; focus rail glyph and selected label with `.contentTransition(.opacity)` | marker glyphs stay fixed |
 | `ChioSliderStyle` | `focusActive`, `isEnabled` | focus colours and focus rail glyph (`.contentTransition(.opacity)`) | thumb position and displayed value |

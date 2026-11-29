@@ -23,6 +23,8 @@ retains accessible native labels while omitting duplicate visible labels.
 Compose several fields in native stacks or `GroupBox`; use a bounded native
 `TextEditor` for multiline input. `.style(...)` supplies inherited colors and
 native styles. More specific native style modifiers remain available.
+When disabled, the Chio editor draws its surface and border at 60% opacity.
+Editor text uses SwiftTUI's native disabled paint.
 
 ## Validation and state
 

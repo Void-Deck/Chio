@@ -5,7 +5,7 @@ import SwiftTUI
 extension PerfCatalog {
     mutating func addForms() {
         #if CHIO_PERF_MISSING_FormField
-        skip("FormField")
+        skip("FormField", scenarioIDs: ["form-field"])
         #else
         scenarios.append(PerfScenario("form-field", covers: ["FormField", "ChioTextFieldStyle"],
                                       keys: [KeyPress(.character("z"))], interaction: "Type z", expected: "Characters 1") {

@@ -5,8 +5,9 @@ import SwiftTUI
 @MainActor
 extension PerfCatalog {
     mutating func addMaps() throws {
+        let surfaces = [(60, 20), (100, 30), (240, 102)].map { (id: "map-\($0)x\($1)", width: $0, height: $1) }
         #if CHIO_PERF_MISSING_MapView
-        skip("MapView")
+        skip("MapView", scenarioIDs: surfaces.map(\.id))
         #else
         guard let url = URL(string: "https://example.invalid/chio-perf") else {
             throw PerfError.missingContent("synthetic map source", [])
@@ -25,8 +26,8 @@ extension PerfCatalog {
         }
         let dataset = try MapDataset(features: features)
         let source = MapSource(dataset: dataset, metadata: metadata, coverage: .worldwide)
-        for (width, height) in [(60, 20), (100, 30), (240, 102)] {
-            scenarios.append(PerfScenario("map-\(width)x\(height)", covers: ["MapView"],
+        for (id, width, height) in surfaces {
+            scenarios.append(PerfScenario(id, covers: ["MapView"],
                                           width: width, height: height, keys: [KeyPress(.arrowRight)],
                                           interaction: "Right pan to completed drawing", waitsFor: containsBrailleDrawing,
                                           waitsForUpdate: { before, after in
