@@ -73,8 +73,21 @@ private struct GaugeScenario: Sendable, CustomTestStringConvertible {
 private enum GaugeMotion {
     static let travel = Duration.milliseconds(330)
     static let tolerance = Duration.milliseconds(33)
-    /// Late in a 330 ms travel, after any 165 ms travel would have settled.
-    static let lateInTravel = Duration.milliseconds(198)...Duration.milliseconds(231)
+    /// Late in a 330 ms travel, after any travel of 264 ms or less would have settled.
+    static let lateInTravel = Duration.milliseconds(264)..<Duration.milliseconds(297)
+
+    /// SwiftTUI's `.easeOut` progress, the cubic Bézier (0, 0, 0.58, 1), at `offset` into `duration`.
+    static func easeOut(_ offset: Duration, over duration: Duration) -> Double {
+        let time = min(1, max(0, offset / duration))
+        func x(_ s: Double) -> Double { 3 * (1 - s) * s * s * 0.58 + s * s * s }
+        func y(_ s: Double) -> Double { 3 * (1 - s) * s * s + s * s * s }
+        var low = 0.0, high = 1.0
+        for _ in 0..<60 {
+            let middle = (low + high) / 2
+            if x(middle) < time { low = middle } else { high = middle }
+        }
+        return y((low + high) / 2)
+    }
     static let stepBound = 120
     nonisolated static let expanded = CellSize(width: 100, height: 30)
 
@@ -337,17 +350,37 @@ struct GaugeMotionSpecTests {
             #expect(passes.contains { $0 > min(old, new) + margin && $0 < max(old, new) - margin },
                     "\(reading.label): no frame drew the needle strictly between \(old) and \(new): \(passes)")
         }
-        // Timing per dial. A dial raster is quantized, so its last visible change
-        // can come before 330 ms; a 165 ms travel would already have settled by
-        // 198 ms. So, at a frame late in the travel (198–231 ms), each dial must
-        // still differ from its own settled raster, and each must reach that
-        // raster after the key frame and by 363 ms.
-        let late = recording.frames.last { $0.offset >= GaugeMotion.lateInTravel.lowerBound
-            && $0.offset <= GaugeMotion.lateInTravel.upperBound }
-        #expect(late != nil, "no frame was presented between 198 ms and 231 ms after the key: \(recording.frames.map(\.offset))")
+        // Scheduled end: the dial scenario's frames run for 330 ms ± 33 ms.
+        #expect(GaugeMotion.within(recording.final.offset, of: GaugeMotion.travel),
+                "the last dial frame is at \(recording.final.offset), not 330 ms ± 33 ms")
+
+        // Timing per dial, so that a shortened dial fails even while the other
+        // dial keeps the frames scheduled to 330 ms.
+        //
+        // The spec's curve is SwiftTUI's `.easeOut`, the cubic Bézier
+        // (0, 0, 0.58, 1). Over 330 ms it has covered 93.8% of the travel at
+        // 264 ms and 98.3% at 297 ms. That puts the CPU needle (62 → 22%) at
+        // 0.245 and the RAM needle (71 → 48%) at 0.494 at 264 ms. Both 20 × 5
+        // static dials still differ from the settled 0.22 and 0.48 dials there.
+        // At 297 ms the CPU needle (0.227) already rasterizes like its end state,
+        // so 297 ms cannot separate a correct CPU dial from a short one. A dial
+        // that travels for 264 ms or less has settled by its 264 ms frame. So the
+        // first frame from 264 ms up to 297 ms must still show each dial short of
+        // its settled raster. `expectedDial(at:)` re-derives the margin from the
+        // curve for that frame's instant and records an issue if quantization ever
+        // removes it, instead of letting the check pass vacuously.
+        let band = try MeasurementGauge.TargetBand(lowerBound: metricsTargetBand.lower, upperBound: metricsTargetBand.upper)
+        let late = recording.frames.first { $0.offset >= GaugeMotion.lateInTravel.lowerBound
+            && $0.offset < GaugeMotion.lateInTravel.upperBound }
+        #expect(late != nil, "no frame was presented from 264 ms up to 297 ms after the key: \(recording.frames.map(\.offset))")
         for (index, reading) in scenario.readings.enumerated() where index < origins.count {
             let origin = origins[index], settled = endRows[index]
             if let late {
+                let progress = GaugeMotion.easeOut(late.offset, over: GaugeMotion.travel)
+                let expected = reading.from + (reading.to - reading.from) * progress
+                let staticSettled = GaugeMotion.staticDial(position: reading.to, targetBand: band)
+                #expect(GaugeMotion.staticDial(position: expected, targetBand: band) != staticSettled,
+                        "\(reading.label): at \(late.offset) the 330 ms curve (position \(expected)) already rasterizes as the end state; the check has no margin")
                 #expect(GaugeMotion.dialRows(late.lines, origin: origin) != settled,
                         "\(reading.label): the dial already showed its settled raster at \(late.offset); its travel is shorter than 330 ms")
             }

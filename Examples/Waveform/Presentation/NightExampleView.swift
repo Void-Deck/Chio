@@ -35,21 +35,35 @@ struct NightExampleView {
 
     private var flow: some View {
         let eventCaption = eventTitle
+        let scaleBounds = -40...40
         return GroupBox("Flow · L/min") {
             VStack(spacing: 0) {
                 Text(eventCaption).foregroundStyle(style.colors.heading).lineLimit(1)
                 HStack(spacing: 1) {
                     // The first row lines up with the view's event row, so axis labels match plot rows.
-                    VStack(spacing: 0) { Text("evt"); Text("+40"); Spacer(); Text("0 ┤"); Spacer(); Text("−40") }
-                        .foregroundStyle(style.colors.mutedText).frame(width: 4)
+                    VStack(spacing: 0) {
+                        Text("evt")
+                        Text("+\(scaleBounds.upperBound)")
+                        Spacer()
+                        Text("0 ┤")
+                        Spacer()
+                        Text("−\(scaleBounds.lowerBound.magnitude)")
+                    }
+                    .foregroundStyle(style.colors.mutedText).frame(width: 4)
                     glide { viewport in
                         publicPlot(samples: night.waveformFlow, mode: .bipolar,
-                                   scale: Result { try WaveformScale.fixed(lower: -40, upper: 40) },
+                                   scale: Result {
+                                       try WaveformScale.fixed(lower: Double(scaleBounds.lowerBound),
+                                                               upper: Double(scaleBounds.upperBound))
+                                   },
                                    events: night.waveformEvents, viewport: viewport)
-                            .accessibilityElement()
-                            .accessibilityLabel("Flow, \(window.clockRange) · \(window.length.rawValue). \(eventCaption).")
                     }
                 }
+                .accessibilityElement()
+                .accessibilityLabel(
+                    "Flow, \(window.clockRange) · \(window.length.rawValue). \(eventCaption). "
+                        + "Scale: \(scaleBounds.lowerBound) to \(scaleBounds.upperBound) L/min."
+                )
             }
         }
     }
@@ -64,25 +78,28 @@ struct NightExampleView {
         // Scale and captions switch together, independently of the presented window.
         let scaleBounds = destinationBounds ?? SyntheticNight.pressureLimits
         return GroupBox("Pressure · cmH₂O · automatic") {
-            if destinationBounds == nil, viewport.range == target {
-                Text("Mask off · no known pressure samples")
-                    .foregroundStyle(style.colors.mutedText)
-                    .accessibilityLabel(pressureSummary(destinationBounds))
-            } else {
-                HStack(spacing: 1) {
-                    VStack {
-                        Text(String(Int(scaleBounds.upperBound)))
-                        Spacer()
-                        Text(String(Int(scaleBounds.lowerBound)))
+            Group {
+                if destinationBounds == nil, viewport.range == target {
+                    Text("Mask off · no known pressure samples")
+                        .foregroundStyle(style.colors.mutedText)
+                } else {
+                    HStack(spacing: 1) {
+                        VStack {
+                            Text(String(Int(scaleBounds.upperBound)))
+                            Spacer()
+                            Text(String(Int(scaleBounds.lowerBound)))
+                        }
+                        .foregroundStyle(style.colors.mutedText).frame(width: 4)
+                        publicPlot(samples: night.waveformPressure, mode: .magnitude,
+                                   scale: Result {
+                                       try WaveformScale.fixed(lower: scaleBounds.lowerBound, upper: scaleBounds.upperBound)
+                                   },
+                                   viewport: viewport)
                     }
-                    .foregroundStyle(style.colors.mutedText).frame(width: 4)
-                    publicPlot(samples: night.waveformPressure, mode: .magnitude,
-                               scale: Result { try WaveformScale.fixed(lower: scaleBounds.lowerBound, upper: scaleBounds.upperBound) },
-                               viewport: viewport)
-                        .accessibilityElement()
-                        .accessibilityLabel(pressureSummary(destinationBounds))
                 }
             }
+            .accessibilityElement()
+            .accessibilityLabel(pressureSummary(destinationBounds))
         }
     }
 

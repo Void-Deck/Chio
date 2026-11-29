@@ -28,12 +28,35 @@ struct NightExampleAccessibilityTests {
         #expect(accessibilityFields(in: intermediate) != destinationFields)
         #expect(glidingFields == destinationFields)
         #expect(statedText.contains("\(destination.clockRange) · 1h · default"))
-        #expect(statedText.contains { $0.hasPrefix("Flow, \(destination.clockRange) · 1h.") })
+        #expect(statedText.contains {
+            $0.hasPrefix("Flow, \(destination.clockRange) · 1h.") && $0.hasSuffix("Scale: -40 to 40 L/min.")
+        })
         #expect(statedText.contains { $0.hasPrefix("Pressure, \(destination.clockRange). Scale:") })
         #expect(statedText.contains { $0.hasPrefix("Waveform: ") })
         #expect(!statedText.contains { $0.contains(midpointWindow.clockRange) || $0.contains(source.clockRange) })
         #expect(!statedText.contains("["))
         #expect(!statedText.contains("]"))
+    }
+
+    @Test func intermediateViewportAnnouncesTheMaskOffDestination() {
+        let night = SyntheticNight.synthetic()
+        let source = NightWindow(start: 14_370, length: .twoMinutes)
+        let destination = source.panned(1)
+        let midpoint = (source.start + destination.start) / 2
+        let viewport = AnimatablePair(Double(midpoint), Double(destination.length.seconds))
+
+        #expect(source.clockRange == "02:30:30–02:32:30")
+        #expect(destination.clockRange == "02:31:00–02:33:00")
+
+        let settled = render(night, window: destination)
+        let gliding = render(night, window: destination, presentedViewport: viewport)
+        let notice = "Mask off · no known pressure samples"
+        #expect(settled.rasterSurface.lines.contains { $0.contains(notice) })
+        #expect(!gliding.rasterSurface.lines.contains { $0.contains(notice) })
+
+        let glidingFields = accessibilityFields(in: gliding)
+        #expect(glidingFields == accessibilityFields(in: settled))
+        #expect(glidingFields.joined().compactMap { $0 }.contains("Pressure, \(destination.clockRange). \(notice)."))
     }
 
     private func render(
