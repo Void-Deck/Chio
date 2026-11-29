@@ -23,6 +23,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[2]
+GLIDE_QUIET_SECONDS = 0.4
 
 
 def load_script(name, relative):
@@ -135,7 +136,7 @@ def capture(binary, output, theme):
         events.append([round(time.monotonic() - began, 4), "o", decoder.decode(data)])
         return True
 
-    def phase(title, expected, keys=b"", hold=0.3, absent=(), colors=False):
+    def phase(title, expected, keys=b"", hold=0.3, absent=(), colors=False, glide=False):
         expected = [*expected, "chio waveform · synthetic CPAP night"]
         previous = braille_colors(raw) if colors else braille_surface(raw)
         if keys:
@@ -149,9 +150,14 @@ def capture(binary, output, theme):
             assert process.poll() is None, f"Preview exited during {title}"
         else:
             raise AssertionError(f"{title}\n{screen_reader.screen(raw)}")
-        until = time.monotonic() + hold
-        while time.monotonic() < until:
-            receive()
+        last_output = time.monotonic()
+        until = last_output + hold
+        # The new header arrives before the plot settles. A quiet period longer
+        # than the glide also works when intermediate frames have identical cells.
+        while time.monotonic() < max(until, last_output + (GLIDE_QUIET_SECONDS if glide else 0)):
+            assert time.monotonic() < deadline + hold, f"{title} did not settle"
+            if receive():
+                last_output = time.monotonic()
         screen = screen_reader.screen(raw)
         assert all(text in screen for text in expected), f"Unstable {title}\n{screen}"
         assert all(text not in screen for text in absent), f"Unstable {title}\n{screen}"
@@ -190,13 +196,13 @@ def capture(binary, output, theme):
         decoder = codecs.getincrementaldecoder("utf-8")()
         phase("whole night", ["22:31–06:31 · 8h", theme], hold=1.2)
         assert any(0x2801 <= ord(c) <= 0x28FF for c in screen_reader.screen(raw)), "No waveform braille painted"
-        phase("one hour", ["02:01–03:01 · 1h"], b"+", hold=0.5)
-        phase("ten minutes", ["02:26–02:36 · 10m"], b"+", hold=1.2)
-        phase("two minutes", ["02:30:00–02:32:00 · 2m"], b"+", hold=1.2)
+        phase("one hour", ["02:01–03:01 · 1h"], b"+", hold=0.5, glide=True)
+        phase("ten minutes", ["02:26–02:36 · 10m"], b"+", hold=1.2, glide=True)
+        phase("two minutes", ["02:30:00–02:32:00 · 2m"], b"+", hold=1.2, glide=True)
         # Breath-level detail reads better than the whole-night band as the still.
         still(name)
         for step, clock in enumerate(("02:30:30–02:32:30", "02:31:00–02:33:00"), 1):
-            phase(f"pan right {step}", [f"{clock} · 2m"], b"\x1b[C", hold=0.6)
+            phase(f"pan right {step}", [f"{clock} · 2m"], b"\x1b[C", hold=0.6, glide=True)
         next_theme = {"default": "light", "light": "btop", "btop": "default"}[theme]
         phase("theme", [f"02:31:00–02:33:00 · 2m · {next_theme}"], b"t", hold=1.2, colors=True)
         published = appearance.terminal_events(list(events))

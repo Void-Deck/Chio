@@ -26,6 +26,13 @@ Most accept `--theme default`, `light` or `btop`; appearance uses its own
 `--treatment` and `--density` options. `--files --directory PATH` reads the real
 filesystem. The other examples use local fixtures and application-owned state.
 
+Instruments and Metrics animate gauge bars and needles between known readings
+over 330 ms. Numbers, labels and accessibility values update immediately.
+Missing readings, target bands and reference marks also change immediately.
+Use `--reduce-motion` or set `SWIFTTUI_REDUCE_MOTION=1` to show the final gauge
+position immediately. SwiftTUI honors its `accessibilityReduceMotion` preference
+and stable output as well.
+
 A deterministic text frame is useful for quick inspection:
 
 ```sh

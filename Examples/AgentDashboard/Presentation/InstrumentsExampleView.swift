@@ -82,9 +82,8 @@ struct InstrumentsExampleView {
 
     private var gauge: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MeasurementGauge(position: position,
-                             referenceMarks: isExpanded ? fixture.references : fixture.noReferences,
-                             targetBand: hasTarget ? fixture.target : nil)
+            TravelingGauge(position: position, targetBand: hasTarget ? fixture.target : nil,
+                           referenceMarks: isExpanded ? fixture.references : fixture.noReferences)
                 .frame(height: gaugeHeight)
                 .accessibilityLabel("Temperature: \(reading). Scale: zero to forty degrees Celsius."
                     + (hasTarget ? " Desired range: eighteen to twenty-four degrees." : " No desired range.")

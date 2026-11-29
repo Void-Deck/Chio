@@ -29,4 +29,20 @@ struct NightWindowTests {
         #expect(night.zoomed(-1).length == .night)
         #expect(NightWindow(start: 0, length: .thirtySeconds).zoomed(1).length == .thirtySeconds)
     }
+
+    @Test func displayedIntervalRetainsSubsecondPositionAndLength() throws {
+        let interval = try NightWindow.displayInterval(start: 600.125, length: 65.0625)
+        #expect(interval.range.lowerBound == .microseconds(600_125_000))
+        #expect(interval.range.upperBound == .microseconds(665_187_500))
+    }
+
+    @Test func displayedIntervalFitsBothNightEdges() throws {
+        let night = try NightWindow.displayInterval(start: -0.5, length: 28_801)
+        #expect(night.range.lowerBound == .zero)
+        #expect(night.range.upperBound == .seconds(28_800))
+
+        let end = try NightWindow.displayInterval(start: 28_799.5, length: 30.5)
+        #expect(end.range.lowerBound == .milliseconds(28_769_500))
+        #expect(end.range.upperBound == .seconds(28_800))
+    }
 }

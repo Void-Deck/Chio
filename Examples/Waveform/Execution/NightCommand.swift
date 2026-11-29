@@ -76,7 +76,7 @@ extension NightCommand: AsyncParsableCommand {
             visible = NightWindow(start: offset, length: window)
         }
         let view = NightExampleView(night: night, window: visible, appearance: theme, compare: compare)
-        let application = NightApplication(content: view)
+        let application = NightApplication(content: view, capturesKeyFrames: capture)
         if capture {
             try await NightCapture.export(application, width: width, height: height, style: theme.style,
                                                   sequence: captureSequence, initialWindow: visible,

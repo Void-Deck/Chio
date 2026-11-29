@@ -194,7 +194,10 @@ private struct MetricsTestApp {
 
 extension MetricsTestApp: App {
     var body: some Scene {
-        WindowGroup(id: "metrics-tests") { MetricsExampleView() }.exitOnKeys([])
+        WindowGroup(id: "metrics-tests") {
+            // The palette round trip compares complete rasters at the same reading.
+            MetricsExampleView().environment(\.accessibilityReduceMotion, true)
+        }.exitOnKeys([])
     }
 }
 

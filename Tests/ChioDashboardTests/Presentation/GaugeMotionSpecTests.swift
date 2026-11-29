@@ -1,0 +1,398 @@
+@testable import ChioDashboard
+import Chio
+import Foundation
+import SwiftTUIRuntime
+@_spi(Testing) import SwiftTUITestSupport
+import Testing
+
+// Spec-derived tests for gauge travel in the Instruments and Metrics examples
+// (EXAMPLE-MOTION-SPEC.md, "Gauges in the AgentDashboard examples" and
+// observable checks 3–6). Real keys drive the examples on the run-loop
+// harness's virtual clock. The needle or bar position is read back from the
+// presented bar glyphs or the dial's braille dots; the readout is read as text.
+
+/// One presented frame and its instant after the key press.
+private struct GaugeFrame {
+    let offset: Duration
+    let lines: [String]
+    let cells: [[RasterCell]]
+}
+
+/// The frames of one key-driven change, from the key frame to rest.
+private struct GaugeRecording {
+    let before: GaugeFrame
+    /// The key frame first, then every further frame the harness presented.
+    let frames: [GaugeFrame]
+    let restedBeforeKey: Bool
+    let cameToRest: Bool
+    let nextWakeAfterRest: MonotonicInstant?
+    let idleFrames: Int
+
+    var keyFrame: GaugeFrame { frames[0] }
+    var final: GaugeFrame { frames[frames.count - 1] }
+    var furtherFrames: ArraySlice<GaugeFrame> { frames.dropFirst() }
+}
+
+/// One example scene and the key sequence that changes its reading.
+private struct GaugeScenario: Sendable, CustomTestStringConvertible {
+    let name: String
+    let size: CellSize
+    let setupKeys: [KeyPress]
+    let key: KeyPress
+    let scene: @MainActor @Sendable () -> AnyView
+
+    var testDescription: String { name }
+}
+
+@MainActor
+private enum GaugeMotion {
+    static let travel = Duration.milliseconds(330)
+    static let tolerance = Duration.milliseconds(33)
+    static let stepBound = 120
+    nonisolated static let expanded = CellSize(width: 100, height: 30)
+
+    static func root(_ view: some View, size: CellSize, reduceMotion: Bool) -> AnyView {
+        let sized = view.environment(\.terminalSize, size)
+        return reduceMotion ? AnyView(sized.environment(\.accessibilityReduceMotion, true)) : AnyView(sized)
+    }
+
+    static func runToRest<Content: View>(_ harness: RunLoopTestHarness<Content>) throws {
+        for _ in 0..<stepBound {
+            guard try harness.advanceToNextWake() else { return }
+        }
+        Issue.record("The scene did not come to rest within \(stepBound) frames")
+    }
+
+    static func frame<Content: View>(_ harness: RunLoopTestHarness<Content>, since start: MonotonicInstant) -> GaugeFrame {
+        GaugeFrame(offset: start.duration(to: harness.now), lines: harness.lines, cells: harness.frame.cells)
+    }
+
+    static func record(_ scenario: GaugeScenario, reduceMotion: Bool = false) throws -> GaugeRecording {
+        let harness = try RunLoopTestHarness(size: scenario.size) {
+            root(scenario.scene(), size: scenario.size, reduceMotion: reduceMotion)
+        }
+        defer { harness.shutdown() }
+        try runToRest(harness)
+        for key in scenario.setupKeys {
+            try harness.press(key)
+            try runToRest(harness)
+        }
+        let restedBeforeKey = harness.nextWake == nil
+        let before = frame(harness, since: harness.now)
+        try harness.press(scenario.key)
+        let start = harness.now
+        var frames = [frame(harness, since: start)]
+        var cameToRest = false
+        for _ in 0..<stepBound {
+            guard try harness.advanceToNextWake() else {
+                cameToRest = true
+                break
+            }
+            frames.append(frame(harness, since: start))
+        }
+        let nextWake = harness.nextWake
+        let idleFrames = cameToRest ? try harness.advance(by: .seconds(2)) : -1
+        return GaugeRecording(before: before, frames: frames, restedBeforeKey: restedBeforeKey, cameToRest: cameToRest,
+                              nextWakeAfterRest: nextWake, idleFrames: idleFrames)
+    }
+
+    // MARK: Reading bars
+
+    /// The first row that draws a bar gauge.
+    static func barRow(_ lines: [String]) -> Int? {
+        lines.firstIndex { $0.contains("▰") || $0.contains("▱") || $0.contains("····") }
+    }
+
+    /// Each contiguous bar in `line`, as its glyphs, left to right.
+    static func bars(_ line: String) -> [String] {
+        var runs: [String] = []
+        var current = ""
+        for character in line {
+            if character == "▰" || character == "▱" || character == "·" {
+                current.append(character)
+            } else if !current.isEmpty {
+                runs.append(current)
+                current = ""
+            }
+        }
+        if !current.isEmpty { runs.append(current) }
+        return runs.filter { $0.count > 3 }
+    }
+
+    /// The filled cells of each bar in the frame's bar row.
+    static func fills(_ frame: GaugeFrame, row: Int) -> [Int] {
+        guard row < frame.lines.count else { return [] }
+        return bars(frame.lines[row]).map { bar in bar.filter { $0 == "▰" }.count }
+    }
+
+    /// Today's static rendering of a bar gauge's reading row at `width`.
+    static func staticBar(position: Double?, width: Int) -> String {
+        let rendered = DefaultRenderer().render(MeasurementGauge(position: position).style(.btop),
+                                                proposal: ProposedSize(width: width, height: 1))
+        return String((rendered.rasterSurface.lines.first ?? "").prefix(width))
+    }
+
+    // MARK: Reading the dial
+
+    /// The braille dots of a dial plot, in plot pixels (two across and four down per cell).
+    static func dialPixels(_ lines: [String], originRow: Int, originColumn: Int) -> [(x: Int, y: Int)] {
+        var pixels: [(x: Int, y: Int)] = []
+        // Braille bit order: dots 1–3 and 7 in the left column, 4–6 and 8 in the right.
+        let bits: [(dx: Int, dy: Int)] = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (0, 3), (1, 3)]
+        for cellY in 0..<5 {
+            let row = originRow + cellY
+            guard row < lines.count else { continue }
+            let characters = Array(lines[row])
+            for cellX in 0..<20 {
+                let column = originColumn + cellX
+                guard column < characters.count,
+                      let scalar = characters[column].unicodeScalars.first,
+                      (0x2800...0x28FF).contains(scalar.value) else { continue }
+                let pattern = scalar.value - 0x2800
+                for (bit, dot) in bits.enumerated() where pattern & (1 << UInt32(bit)) != 0 {
+                    pixels.append((cellX * 2 + dot.dx, cellY * 4 + dot.dy))
+                }
+            }
+        }
+        return pixels
+    }
+
+    /// The needle's reading on a 20 × 5 dial, from the angle of its dots.
+    ///
+    /// The dial's semicircle is centred at the bottom middle of the plot. Dots well
+    /// inside the arc belong to the needle; their mean angle gives its position.
+    static func needlePosition(_ lines: [String], originRow: Int, originColumn: Int) -> Double? {
+        let centre = (x: 20.0, y: 19.5)
+        let radius = (x: 19.5, y: 19.0)
+        let angles = dialPixels(lines, originRow: originRow, originColumn: originColumn).compactMap { pixel -> Double? in
+            let dx = (Double(pixel.x) + 0.5 - centre.x)
+            let dy = centre.y - (Double(pixel.y) + 0.5)
+            let distance = ((dx / radius.x) * (dx / radius.x) + (dy / radius.y) * (dy / radius.y)).squareRoot()
+            guard distance > 0.3, distance < 0.88 else { return nil }
+            return atan2(dy, dx)
+        }
+        guard !angles.isEmpty else { return nil }
+        let mean = angles.reduce(0, +) / Double(angles.count)
+        return 1 - mean / Double.pi
+    }
+
+    /// The CPU dial's origin: the row under the "CPU current" label and the
+    /// leftmost braille column of the left panel's dial rows.
+    static func cpuDialOrigin(_ lines: [String]) -> (row: Int, column: Int)? {
+        guard let label = lines.firstIndex(where: { $0.contains("CPU current") }) else { return nil }
+        let rows = (label + 1)...(label + 5)
+        var leftmost: Int?
+        for row in rows where row < lines.count {
+            for (column, character) in lines[row].enumerated() where column < 50 {
+                if let scalar = character.unicodeScalars.first, (0x2801...0x28FF).contains(scalar.value) {
+                    leftmost = min(leftmost ?? column, column)
+                }
+            }
+        }
+        return leftmost.map { (label + 1, $0) }
+    }
+
+    /// Today's static rendering of a target dial, as five rows of text.
+    static func staticDial(position: Double, targetBand: MeasurementGauge.TargetBand) -> [String] {
+        let rendered = DefaultRenderer().render(
+            MeasurementGauge(position: position, targetBand: targetBand, style: .dial).style(.btop),
+            proposal: ProposedSize(width: 20, height: 5))
+        return rendered.rasterSurface.lines.prefix(5).map { String($0.prefix(20)) }
+    }
+
+    static func dialRows(_ lines: [String], origin: (row: Int, column: Int)) -> [String] {
+        (origin.row..<(origin.row + 5)).map { row in
+            guard row < lines.count else { return "" }
+            return String(Array(lines[row]).dropFirst(origin.column).prefix(20))
+        }
+    }
+
+    static func within(_ offset: Duration, of duration: Duration) -> Bool {
+        offset >= duration - tolerance && offset <= duration + tolerance
+    }
+}
+
+// MARK: Scenarios
+
+private let next = KeyPress(.character("n"))
+private let instrumentTemperatures = InstrumentFixture.example.temperatures
+
+/// Instruments, expanded: two `n` presses reach 19.6 °C, and the key moves to 24.8 °C.
+private let instruments = GaugeScenario(name: "Instruments bar 19.6 → 24.8 °C", size: GaugeMotion.expanded,
+                                        setupKeys: [next, next], key: next) { AnyView(InstrumentsExampleView()) }
+/// Metrics bars: `n` moves CPU from 62% to 22% and RAM from 71% to 48%.
+private let metricsBars = GaugeScenario(name: "Metrics bars CPU 62 → 22%", size: GaugeMotion.expanded,
+                                        setupKeys: [], key: next) { AnyView(MetricsExampleView()) }
+/// Metrics dials: the same reading change on target dials.
+private let metricsDials = GaugeScenario(name: "Metrics dials CPU 62 → 22%", size: GaugeMotion.expanded,
+                                         setupKeys: [], key: next) { AnyView(MetricsExampleView(gaugeStyle: .dial)) }
+
+@MainActor
+@Suite(.serialized)
+struct GaugeMotionSpecTests {
+    // MARK: Check 3: travel
+
+    @Test("The bar travels through a fill strictly between the old and new readings and settles in 330 ms",
+          arguments: [instruments, metricsBars])
+    fileprivate func barTravels(_ scenario: GaugeScenario) throws {
+        let recording = try GaugeMotion.record(scenario)
+        let row = try #require(GaugeMotion.barRow(recording.final.lines))
+        let old = GaugeMotion.fills(recording.before, row: row)
+        let new = GaugeMotion.fills(recording.final, row: row)
+        let first = try #require(old.first)
+        let last = try #require(new.first)
+        #expect(abs(last - first) >= 2, "\(scenario.name): the scenario must move the bar by two cells (\(old) to \(new))")
+        let passes = recording.frames.compactMap { GaugeMotion.fills($0, row: row).first }
+        #expect(passes.contains { $0 > min(first, last) && $0 < max(first, last) },
+                "\(scenario.name): no frame drew a fill strictly between \(first) and \(last): \(passes)")
+        #expect(recording.cameToRest, "\(scenario.name): the travel never came to rest")
+        // A bar moves in whole cells, so with ease-out its last visible change can
+        // come before the travel ends (spec check 3). The visible settle is the
+        // frame after the last one that differs from the end fill: it must follow
+        // the key frame and come no later than 363 ms.
+        let lastChange = recording.frames.lastIndex { GaugeMotion.fills($0, row: row) != new }
+            .flatMap { index in index + 1 < recording.frames.count ? recording.frames[index + 1].offset : nil }
+        let settledAt = lastChange ?? .zero
+        #expect(settledAt > .zero && settledAt <= GaugeMotion.travel + GaugeMotion.tolerance,
+                "\(scenario.name): the bar settled visibly at \(settledAt), not after the key frame and by 363 ms")
+        // The travel's end is measured from the scheduled frames.
+        #expect(GaugeMotion.within(recording.final.offset, of: GaugeMotion.travel),
+                "\(scenario.name): the last frame is at \(recording.final.offset), not 330 ms ± 33 ms")
+    }
+
+    @Test("The dial needle travels through an angle strictly between the old and new readings and settles in 330 ms")
+    func needleTravels() throws {
+        let recording = try GaugeMotion.record(metricsDials)
+        let origin = try #require(GaugeMotion.cpuDialOrigin(recording.final.lines))
+        let old = try #require(GaugeMotion.needlePosition(recording.before.lines, originRow: origin.row, originColumn: origin.column))
+        let new = try #require(GaugeMotion.needlePosition(recording.final.lines, originRow: origin.row, originColumn: origin.column))
+        // The reader itself: the endpoints are 0.62 and 0.22 of the scale.
+        #expect(abs(old - 0.62) < 0.06, "the needle reader found \(old) for the 62% reading")
+        #expect(abs(new - 0.22) < 0.06, "the needle reader found \(new) for the 22% reading")
+        let margin = 0.05
+        let passes = recording.frames.compactMap {
+            GaugeMotion.needlePosition($0.lines, originRow: origin.row, originColumn: origin.column)
+        }
+        #expect(passes.contains { $0 > new + margin && $0 < old - margin },
+                "no frame drew the needle strictly between \(old) and \(new): \(passes)")
+        let endRows = GaugeMotion.dialRows(recording.final.lines, origin: origin)
+        let lastChange = recording.frames.lastIndex { GaugeMotion.dialRows($0.lines, origin: origin) != endRows }
+            .flatMap { index in index + 1 < recording.frames.count ? recording.frames[index + 1].offset : nil }
+        let settledAt = lastChange ?? .zero
+        #expect(GaugeMotion.within(settledAt, of: GaugeMotion.travel),
+                "the needle settled at \(settledAt), not 330 ms ± 33 ms")
+    }
+
+    @Test("The readout, labels and history show the new reading on the key frame and never an intermediate one",
+          arguments: [instruments, metricsBars, metricsDials])
+    fileprivate func numbersChangeAtOnce(_ scenario: GaugeScenario) throws {
+        let recording = try GaugeMotion.record(scenario)
+        // Everything except the gauge plot itself must already be the end state.
+        var plotRows: Set<Int> = []
+        if let origin = GaugeMotion.cpuDialOrigin(recording.final.lines), scenario.name.contains("dials") {
+            plotRows = Set(origin.row..<(origin.row + 5))
+        } else if let row = GaugeMotion.barRow(recording.final.lines) {
+            plotRows = [row]
+        }
+        #expect(!plotRows.isEmpty, "\(scenario.name): no gauge found")
+        for frame in recording.frames {
+            let differing = recording.final.lines.indices.filter { row in
+                !plotRows.contains(row) && (row >= frame.lines.count || frame.lines[row] != recording.final.lines[row])
+            }
+            #expect(differing.isEmpty,
+                    "\(scenario.name): at \(frame.offset) rows \(differing) differ from the end state: \(differing.prefix(3).map { frame.lines[$0] })")
+        }
+        let text = recording.keyFrame.lines.joined(separator: "\n")
+        if scenario.name.hasPrefix("Instruments") {
+            #expect(text.contains("24.8 °C") && !text.contains("19.6 °C"), "the key frame does not read 24.8 °C")
+        } else {
+            #expect(text.contains("22%") && text.contains("48%"), "the key frame does not read 22% and 48%")
+            #expect(!text.contains("62%") && !text.contains("71%"), "the key frame still shows the old readings")
+        }
+    }
+
+    // MARK: Switches at once
+
+    @Test("A reading that becomes or stops being missing, and a target band change, switch at once")
+    func missingAndBandSwitchAtOnce() throws {
+        let cases: [(String, [KeyPress], KeyPress)] = [
+            ("reading becomes missing", [], KeyPress(.character("m"))),
+            ("reading appears from missing", [KeyPress(.character("m"))], KeyPress(.character("m"))),
+            ("target band removed", [], KeyPress(.character("b"))),
+        ]
+        for (name, setup, key) in cases {
+            let scenario = GaugeScenario(name: name, size: GaugeMotion.expanded, setupKeys: setup, key: key) {
+                AnyView(InstrumentsExampleView())
+            }
+            let recording = try GaugeMotion.record(scenario)
+            let row = try #require(GaugeMotion.barRow(recording.final.lines))
+            // The reading row and the target row beneath it.
+            let gaugeRows = [row, row + 1].filter { $0 < recording.final.lines.count }
+            #expect(gaugeRows.map { recording.before.lines[$0] } != gaugeRows.map { recording.final.lines[$0] },
+                    "\(name): the key changed nothing in the gauge")
+            for frame in recording.frames {
+                let rows = gaugeRows.map { $0 < frame.lines.count ? frame.lines[$0] : "" }
+                #expect(rows == gaugeRows.map { recording.final.lines[$0] },
+                        "\(name): at \(frame.offset) the gauge is not yet its end state: \(rows)")
+            }
+            #expect(recording.final.lines == recording.keyFrame.lines, "\(name): the text changed after the key frame")
+        }
+    }
+
+    // MARK: Check 4: reduced motion
+
+    @Test("Reduced motion shows the new reading on the key frame with no further frames",
+          arguments: [instruments, metricsBars, metricsDials])
+    fileprivate func reducedMotionLandsOnKeyFrame(_ scenario: GaugeScenario) throws {
+        let reduced = try GaugeMotion.record(scenario, reduceMotion: true)
+        let settled = try GaugeMotion.record(scenario)
+        #expect(reduced.furtherFrames.isEmpty,
+                "\(scenario.name): reduced motion presented \(reduced.furtherFrames.count) further frame(s)")
+        #expect(reduced.keyFrame.lines == settled.final.lines,
+                "\(scenario.name): the reduced-motion key frame is not the end state")
+        #expect(reduced.keyFrame.lines != reduced.before.lines, "\(scenario.name): the key changed nothing on screen")
+    }
+
+    // MARK: Check 5: idle
+
+    @Test("Nothing wakes once the gauge has settled", arguments: [instruments, metricsBars, metricsDials])
+    fileprivate func noIdleWake(_ scenario: GaugeScenario) throws {
+        let recording = try GaugeMotion.record(scenario)
+        #expect(recording.restedBeforeKey, "\(scenario.name): a wake was armed at rest before the key")
+        #expect(recording.cameToRest, "\(scenario.name): the change never came to rest")
+        #expect(recording.nextWakeAfterRest == nil, "\(scenario.name): a wake is still armed after settling")
+        #expect(recording.idleFrames == 0, "\(scenario.name): \(recording.idleFrames) frame(s) while idle")
+    }
+
+    // MARK: Check 6: settled frame
+
+    @Test("The settled bars equal today's static gauge rendering of the end reading", arguments: [instruments, metricsBars])
+    fileprivate func barsSettleToStaticRendering(_ scenario: GaugeScenario) throws {
+        let recording = try GaugeMotion.record(scenario)
+        let row = try #require(GaugeMotion.barRow(recording.final.lines))
+        let bars = GaugeMotion.bars(recording.final.lines[row])
+        let positions: [Double] = scenario.name.hasPrefix("Instruments")
+            ? [instrumentTemperatures[3] / 40]
+            : [0.22, 0.48]
+        #expect(bars.count == positions.count, "\(scenario.name): found \(bars.count) bar(s)")
+        for (bar, position) in zip(bars, positions) {
+            #expect(bar == GaugeMotion.staticBar(position: position, width: bar.count),
+                    "\(scenario.name): the settled bar \(bar) is not the static bar for \(position)")
+        }
+        let reduced = try GaugeMotion.record(scenario, reduceMotion: true)
+        #expect(recording.final.cells == reduced.keyFrame.cells,
+                "\(scenario.name): the settled frame differs from the end state applied at once")
+    }
+
+    @Test("The settled dial equals today's static dial rendering of the end reading")
+    func dialSettlesToStaticRendering() throws {
+        let recording = try GaugeMotion.record(metricsDials)
+        let origin = try #require(GaugeMotion.cpuDialOrigin(recording.final.lines))
+        let band = try MeasurementGauge.TargetBand(lowerBound: 0.45, upperBound: 0.60)
+        #expect(GaugeMotion.dialRows(recording.final.lines, origin: origin) == GaugeMotion.staticDial(position: 0.22, targetBand: band),
+                "the settled CPU dial differs from the static 22% dial")
+        let reduced = try GaugeMotion.record(metricsDials, reduceMotion: true)
+        #expect(recording.final.cells == reduced.keyFrame.cells,
+                "the settled frame differs from the end state applied at once")
+    }
+}

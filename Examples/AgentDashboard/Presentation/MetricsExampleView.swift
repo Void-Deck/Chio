@@ -151,9 +151,9 @@ struct MetricsExampleView {
                         .foregroundStyle(theme.colors.accent)
                         .accessibilityLabel(valueSummary)
                 }
-                MeasurementGauge(position: current.map { $0 / 100 },
-                                 targetBand: isDisplayingDials ? Self.targetBand : nil,
-                                 style: displayedGaugeStyle)
+                TravelingGauge(position: current.map { $0 / 100 },
+                               targetBand: isDisplayingDials ? Self.targetBand : nil,
+                               style: displayedGaugeStyle)
                     .frame(width: meterWidth)
                     .accessibilityLabel(gaugeSummary)
                 Sparkline(history.displaying(samples), scale: .fixed(0...100))

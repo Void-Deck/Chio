@@ -26,6 +26,8 @@ never substituted zeroes. No file, network, device or private recording is read.
   would exceed session end moves back to fit; the header shows the actual range.
   Windows shorter than ten minutes show seconds in both clock labels.
 - `--compare` draws the same visible flow window beside public `HistoryChart`.
+- `--reduce-motion` or `SWIFTTUI_REDUCE_MOTION=1` applies each new window
+  immediately. SwiftTUI also honors `accessibilityReduceMotion` and stable output.
 - `--capture --width N --height N` exports actual hosted raster pixels as JSON:
   rows of `{character, foreground, background}`. Colors use SwiftTUI's Color
   encoding. Capture dimensions are bounded to 60–240 columns and 24–100 rows;
@@ -38,6 +40,13 @@ these five windows, retaining the center when possible. `t` cycles themes, `c`
 toggles comparison, `e` steps through the event windows, and `q` quits. SwiftTUI owns the terminal and input lifecycle.
 The example owns all window/theme state. Use at least 80×24 for interactive use;
 compare is easiest at 120×34 or wider.
+
+Pan, zoom and event jumps ease the flow and pressure viewports and the overview
+highlight over 264 ms. A second move starts from the currently displayed
+window. The plots use supplied samples throughout. The header, axis labels,
+event counts, accessibility text and optional HistoryChart comparison show
+the destination on the first frame. Theme changes and comparison toggles
+apply immediately.
 
 ## Showcase recording
 
@@ -84,6 +93,7 @@ The same real hosted `e` key used interactively advances the views. `--start`,
 `--window` and `--frames` do not select event windows. No event is inferred
 from flow or pressure.
 
+`--capture` uses reduced motion so the exported frames show each destination.
 `--delay-ms N` sets the exported delay on each frame (default 250, range
 1–60000 ms). Capture runs at hosted rendering speed; the delay controls playback,
 not sleeps between keys. Each changed window must deliver a newer frame with

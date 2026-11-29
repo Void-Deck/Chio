@@ -1,3 +1,5 @@
+import Chio
+
 struct NightWindow {
     enum Length: String {
         case night = "8h", hour = "1h", tenMinutes = "10m", twoMinutes = "2m", thirtySeconds = "30s"
@@ -29,6 +31,16 @@ struct NightWindow {
         return "\(SyntheticNight.clock(start, includesSeconds: includesSeconds))–\(SyntheticNight.clock(end, includesSeconds: includesSeconds))"
     }
     var indices: Range<Int> { (start * SyntheticNight.sampleRate)..<(end * SyntheticNight.sampleRate) }
+
+    static func displayInterval(start: Double, length: Double) throws(HistoryInterval.ValidationError) -> HistoryInterval {
+        let night = SyntheticNight.seconds * 1_000_000
+        let fittedLength = Int(min(Double(night), max(1, length * 1_000_000)).rounded())
+        let fittedStart = Int(min(Double(night - fittedLength), max(0, start * 1_000_000)).rounded())
+        let begin = Duration.microseconds(fittedStart)
+        let end = Duration.microseconds(fittedStart + fittedLength)
+        return try HistoryInterval(start: begin, end: end)
+    }
+
     func panned(_ direction: Int) -> Self { Self(start: start + direction * length.seconds / 4, length: length) }
     func zoomed(_ direction: Int) -> Self {
         guard let index = Length.ordered.firstIndex(of: length) else { return self }

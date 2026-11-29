@@ -72,7 +72,11 @@ let package = Package(
         ),
         .testTarget(
             name: "ChioWaveformTests",
-            dependencies: ["Chio", "WaveformExample"]
+            dependencies: [
+                "Chio",
+                "WaveformExample",
+                .product(name: "SwiftTUITestSupport", package: "swift-tui"),
+            ]
         ),
         // Private POSIX bridge; no additional public library product.
         .target(name: "ChioFileSystem"),
@@ -147,6 +151,7 @@ let package = Package(
             dependencies: [
                 "ChioDashboard",
                 .product(name: "SwiftTUIRuntime", package: "swift-tui"),
+                .product(name: "SwiftTUITestSupport", package: "swift-tui"),
             ]
         ),
     ]
