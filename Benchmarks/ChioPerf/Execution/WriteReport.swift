@@ -11,24 +11,27 @@ func writeReport(_ report: PerfReport, to output: URL) throws {
 }
 
 private func summary(_ report: PerfReport) -> String {
+    let build = report.build
     let environment = report.environment
     var lines = [
         "# Chio performance", "",
-        "Revision `\(environment.revision)` with SwiftTUI `\(environment.swiftTUIRevision)`.",
-        "\(environment.machineModel), macOS \(environment.osVersion), \(environment.logicalCores) logical cores.",
+        "Chio `\(build.chioRevision)` with SwiftTUI `\(build.swiftTUIRevision)`.",
+        "Harness `\(build.harnessRevision)` (source SHA-256 `\(build.harnessSourceSHA256)`).",
+        "\(environment.machineModel), \(environment.osVersion), \(environment.logicalCores) logical cores.",
         "Load averages over 1, 5 and 15 minutes: \(environment.loadAverage.map(format).joined(separator: ", ")).",
-        environment.swiftVersion.components(separatedBy: .newlines).joined(separator: " · "),
+        build.swiftVersion.components(separatedBy: .newlines).joined(separator: " · "),
         "One warm-up and \(report.measuredRuns) measured runs per scenario. Elapsed \(format(report.elapsedSeconds)) s.",
     ]
+    if build.harnessHasLocalChanges { lines.append("The harness or its source manifest had local changes.") }
     if environment.loadWarning { lines.append("**High load** (over 1.5 per core).") }
     lines += [
-        "", "Latency columns show median / p95 in milliseconds. Cost is the largest median among initial, ready and interaction.",
-        "", "| Scenario | Cost | Initial | Ready | Interaction | Frame step | Interaction frames | Findings |",
+        "", "Latency columns show median / p95 in milliseconds. Cost is the largest median among initialization, ready and interaction.",
+        "", "| Scenario | Cost | Harness initialization | Ready | Interaction | Frame step | Interaction frames | Findings |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for result in report.scenarios.sorted(by: costlier) {
         let frames = Set(result.interactionFrames).sorted().map(String.init).joined(separator: ", ")
-        lines.append("| \(result.workload.id) | \(format(result.cost)) | \(pair(result.firstFrame)) | \(pair(result.ready)) | "
+        lines.append("| \(result.workload.id) | \(format(result.cost)) | \(pair(result.harnessInitialization)) | \(pair(result.ready)) | "
             + "\(pair(result.interaction)) | \(pair(result.renderedFrameStep)) | \(frames) | \(result.flags.joined(separator: ", ")) |")
     }
     if !report.skipped.isEmpty {
@@ -40,9 +43,24 @@ private func summary(_ report: PerfReport) -> String {
         lines += report.failures.map { "- \($0.reason)" }
     }
     if let comparison = report.comparison {
-        lines += ["", "## Comparison", "", "Baseline revision `\(comparison.baselineRevision)`.", ""]
-        lines += comparison.findings.isEmpty ? ["No median regressions above 20% or frame-count changes."] :
-            comparison.findings.map { "- \($0)" }
+        lines += ["", "## Comparison", "",
+                  "Baseline Chio revision `\(comparison.baselineBuild.chioRevision)`. Matched workloads: \(comparison.matchedWorkloads)."]
+        if build.swiftVersion != comparison.baselineBuild.swiftVersion {
+            lines.append("The baseline used a different Swift compiler version.")
+        }
+        if !comparison.differentWorkloads.isEmpty {
+            lines += ["", "### Different workloads", ""]
+            lines += comparison.differentWorkloads.map { "- \($0)" }
+        }
+        if !comparison.missingResults.isEmpty {
+            lines += ["", "### Missing results", ""]
+            lines += comparison.missingResults.map { "- \($0)" }
+        }
+        if comparison.matchedWorkloads > 0 {
+            lines += ["", "### Matched workload findings", ""]
+            lines += comparison.findings.isEmpty ? ["No median regressions above 20% or frame or wake count changes."] :
+                comparison.findings.map { "- \($0)" }
+        }
     }
     return lines.joined(separator: "\n") + "\n"
 }

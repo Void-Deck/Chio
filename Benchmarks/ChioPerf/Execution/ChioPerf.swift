@@ -24,6 +24,7 @@ enum ChioPerf {
             return
         }
         let options = try PerfOptions(arguments)
+        let build = try readBuild()
         let baseline = try options.baseline.map { try readBaseline($0) }
         let environment = try captureEnvironment()
         if environment.loadWarning {
@@ -43,7 +44,7 @@ enum ChioPerf {
         var failures: [PerfFailure] = []
         for scenario in selected {
             FileHandle.standardError.write(Data("Measuring \(scenario.workload.id)\n".utf8))
-            do { measurements.append(try await scenario.measure(runs: options.runs)) }
+            do { measurements.append(try await scenario.measure(runs: options.runs, fingerprint: build.workloadFingerprint)) }
             catch {
                 let reason = String(describing: error)
                 FileHandle.standardError.write(Data("\(reason)\n".utf8))
@@ -51,7 +52,7 @@ enum ChioPerf {
             }
         }
         let report = PerfReport(
-            schema: PerfReport.currentSchema, environment: environment, measuredRuns: options.runs,
+            schema: PerfReport.currentSchema, build: build, environment: environment, measuredRuns: options.runs,
             elapsedSeconds: began.duration(to: .now).milliseconds / 1000,
             skipped: catalog.skipped, failures: failures, scenarios: measurements,
             comparison: baseline.map { PerfComparison(baseline: $0, current: measurements) }
@@ -63,11 +64,25 @@ enum ChioPerf {
         #endif
     }
 
+    private static func readBuild() throws -> PerfBuild {
+        #if CHIO_PERF_STAMPED
+        guard let data = Data(base64Encoded: PerfBuildStamp.base64) else {
+            throw PerfError.invalidBuildProvenance
+        }
+        return try JSONDecoder().decode(PerfBuild.self, from: data)
+        #else
+        throw PerfError.missingBuildProvenance
+        #endif
+    }
+
     private static func readBaseline(_ url: URL) throws -> PerfReport {
         let data = try Data(contentsOf: url)
-        let baseline = try JSONDecoder().decode(PerfReport.self, from: data)
+        let decoder = JSONDecoder()
+        let header = try decoder.decode(ReportSchema.self, from: data)
+        guard header.schema == PerfReport.currentSchema else { throw PerfError.invalidBaseline }
+        let baseline = try decoder.decode(PerfReport.self, from: data)
         let ids = baseline.scenarios.map(\.workload.id)
-        guard baseline.schema == PerfReport.currentSchema, Set(ids).count == ids.count else {
+        guard Set(ids).count == ids.count else {
             throw PerfError.invalidBaseline
         }
         return baseline
@@ -88,19 +103,11 @@ enum ChioPerf {
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? "Unavailable"
         let os = ProcessInfo.processInfo.operatingSystemVersionString
         #endif
-        let swift = try command("/usr/bin/env", ["swift", "--version"])
-        let revision = try command("/usr/bin/env", ["git", "rev-parse", "HEAD"])
-        let lock = try Data(contentsOf: URL(fileURLWithPath: "Package.resolved"))
-        let pins = try JSONDecoder().decode(ResolvedPins.self, from: lock)
-        guard let swiftTUI = pins.pins.first(where: { $0.identity == "swift-tui" }) else {
-            throw EnvironmentError.missingSwiftTUIRevision
-        }
         let cores = ProcessInfo.processInfo.activeProcessorCount
         var load = Array(repeating: 0.0, count: 3)
         guard getloadavg(&load, 3) == 3 else { throw EnvironmentError.loadUnavailable }
         return PerfEnvironment(
-            revision: revision, swiftTUIRevision: swiftTUI.state.revision,
-            machineModel: model, osVersion: os, swiftVersion: swift, logicalCores: cores,
+            machineModel: model, osVersion: os, logicalCores: cores,
             loadAverage: load, loadWarning: load[0] > 1.5 * Double(cores)
         )
     }
@@ -121,18 +128,12 @@ enum ChioPerf {
 
 private enum EnvironmentError: Error {
     case machineModelUnavailable
-    case missingSwiftTUIRevision
     case loadUnavailable
     case commandFailed(String, [String])
 }
 
-private struct ResolvedPins: Decodable {
-    struct Pin: Decodable {
-        struct State: Decodable { let revision: String }
-        let identity: String
-        let state: State
-    }
-    let pins: [Pin]
+private struct ReportSchema: Decodable {
+    let schema: Int
 }
 
 private struct PerfOptions {

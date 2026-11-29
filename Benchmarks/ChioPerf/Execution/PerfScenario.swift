@@ -4,6 +4,8 @@ import SwiftTUI
 enum PerfError: Error, CustomStringConvertible {
     case invalidArguments
     case releaseRequired
+    case missingBuildProvenance
+    case invalidBuildProvenance
     case unknownScenario(String)
     case invalidBaseline
     case noMeasurements(String)
@@ -15,6 +17,8 @@ enum PerfError: Error, CustomStringConvertible {
         switch self {
         case .invalidArguments: "Usage: ChioPerf --output RESULTS.json [--runs N] [--scenario PREFIX] [--compare BASELINE.json]"
         case .releaseRequired: "ChioPerf requires a release build (-c release)."
+        case .missingBuildProvenance: "Use Scripts/perf/run-baseline.sh to build ChioPerf with provenance."
+        case .invalidBuildProvenance: "Embedded build provenance is invalid."
         case .unknownScenario(let prefix): "No scenario starts with \(prefix)."
         case .invalidBaseline: "Baseline has an unsupported schema or duplicate scenario IDs."
         case .noMeasurements(let id): "\(id) recorded no initial render measurements."
@@ -43,7 +47,7 @@ struct PerfScenario {
             let size = CellSize(width: width, height: height)
             let started = ContinuousClock.now
             let harness = try RunLoopTestHarness(size: size, content: content)
-            let initial = started.duration(to: .now).milliseconds
+            let initialization = started.duration(to: .now).milliseconds
             defer { harness.shutdown() }
             var probe = FrameProbe()
             try probe.settle(harness)
@@ -76,7 +80,7 @@ struct PerfScenario {
                 if !changed || !matches { throw PerfError.missingContent(id, rasterExcerpt(harness.lines)) }
             }
             return PerfSample(
-                firstFrame: initial, ready: ready, interaction: update, frameSteps: probe.frameSteps,
+                harnessInitialization: initialization, ready: ready, interaction: update, frameSteps: probe.frameSteps,
                 initialFrames: initialFrames, interactionFrames: harness.frameCount - initialFrames,
                 wakeSteps: probe.wakeSteps, multipleFrameSteps: probe.multipleFrameSteps,
                 idleWake: initialIdleWake || harness.nextWake != nil
@@ -84,13 +88,13 @@ struct PerfScenario {
         }
     }
 
-    func measure(runs: Int) async throws -> PerfMeasurement {
+    func measure(runs: Int, fingerprint: String) async throws -> PerfMeasurement {
         _ = try await sample()
         var samples: [PerfSample] = []
         for _ in 0..<runs { samples.append(try await sample()) }
-        guard let firstFrame = Latency(samples.map(\.firstFrame)) else { throw PerfError.noMeasurements(workload.id) }
+        guard let harnessInitialization = Latency(samples.map(\.harnessInitialization)) else { throw PerfError.noMeasurements(workload.id) }
         return PerfMeasurement(
-            workload: workload, firstFrame: firstFrame, ready: Latency(samples.compactMap(\.ready)),
+            workload: workload, workloadFingerprint: fingerprint, harnessInitialization: harnessInitialization, ready: Latency(samples.compactMap(\.ready)),
             interaction: Latency(samples.compactMap(\.interaction)),
             renderedFrameStep: Latency(samples.flatMap(\.frameSteps)), initialFrames: samples.map(\.initialFrames),
             interactionFrames: samples.map(\.interactionFrames), interactionWakeSteps: samples.map(\.wakeSteps),
@@ -101,7 +105,7 @@ struct PerfScenario {
 }
 
 private struct PerfSample {
-    let firstFrame: Double
+    let harnessInitialization: Double
     let ready: Double?
     let interaction: Double?
     let frameSteps: [Double]

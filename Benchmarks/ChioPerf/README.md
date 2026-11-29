@@ -1,20 +1,16 @@
 # ChioPerf
 
 ChioPerf measures synthetic Chio scenes in a release executable target. Run it on
-a quiet Mac from the repository root with the pinned Swift toolchain:
+a quiet Mac with the pinned Swift toolchain.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-export DYLD_FRAMEWORK_PATH="$DEVELOPER_DIR/Platforms/MacOSX.platform/Developer/Library/Frameworks"
-swift build --disable-sandbox --build-system native --force-resolved-versions -c release --product ChioPerf
-.build/release/ChioPerf --output .build/chio-perf/main.json
+bash Scripts/perf/run-baseline.sh HEAD .build/chio-perf/current.json
 ```
 
-The framework path lets the executable load Xcode's Swift Testing framework,
-which SwiftTUITestSupport links. ChioPerf writes JSON and a Markdown summary next
-to it. To do a smoke run, add `--runs 1` or `--scenario searchable-list` (an ID prefix).
-Record the source revision separately if there are local changes to Chio,
-SwiftTUI or the workloads. The JSON records the checkout's HEAD and SwiftTUI pin.
+The script supplies the framework path for SwiftTUITestSupport's Swift Testing
+dependency. ChioPerf writes JSON and an adjacent Markdown summary. For a smoke
+run, append `--runs 1 --scenario theme-default`. Scenario selectors match ID prefixes.
 
 ## Coverage
 
@@ -55,8 +51,8 @@ outside the virtual scheduler measurement.
 One warm-up precedes seven measured runs per scenario by default. Every run
 mounts a fresh SwiftTUI `RunLoopTestHarness`. The workload's immutable input
 generation, Markdown parsing, and synthetic directory creation happen before
-timing. The initial measurement covers construction through the return of the
-harness initializer, including any presentation work due at the initial instant.
+timing. The harness initialization measurement covers construction through the
+return of the initializer, including any presentation work due at the initial instant.
 The interaction measurement covers the complete scripted sequence and its
 scheduled frames. Key dispatch and each due wake go through the native run loop.
 The runner checks the resulting raster for the intended response.
@@ -65,8 +61,10 @@ SwiftTUI supplies the virtual clock, scheduler, and presentation count. ChioPerf
 uses `ContinuousClock` around harness operations, the same monotonic clock used by
 upstream's TermUIPerf driver. The upstream harness can drain multiple frames in
 a single call and does not attach the hosted profiler's per-frame sink. The
-frame-step measurement is the elapsed time of every harness call that actually
-presented a frame, including dispatch for key calls. JSON reports how many calls
+frame-step population contains interaction-phase harness calls that presented at
+least one frame, including key dispatch, due wakes and asynchronous update polls.
+The probe resets after initial settling and readiness. Static scenarios have no
+frame-step latency. `multipleFrameSteps` counts only interaction calls that
 presented multiple frames. Presented frames and consumed virtual wake steps are
 counted separately. The virtual settling bound is two seconds or 240 wake steps.
 A wake still pending at the bound is recorded as an idle finding.
@@ -83,10 +81,10 @@ pan wall latency include that polling delay. Asynchronous task interleaving can
 vary the number of intermediate frames between samples even though each count
 is exact. Map work allowances do not represent latency.
 
-JSON schema 1 reports raw frame and wake counts per measured run. Latency
+JSON schema 2 reports raw frame and wake counts per measured run. Latency
 summaries report median and nearest-rank p95. Markdown sorts by the largest median
-of initial, ready and interaction latency. Findings are advisory. The thresholds
-are initial and ready p95 above 100 ms, interaction p95 above 16 ms, frame-step
+of harness initialization, ready and interaction latency. Findings are advisory.
+The thresholds are initialization and ready p95 above 100 ms, interaction p95 above 16 ms, frame-step
 p95 above 8 ms, and any pending idle wake. These are local raster measurements.
 They exclude terminal writes, SSH, input decoding and emulator latency.
 
@@ -94,18 +92,40 @@ They exclude terminal writes, SSH, input decoding and emulator latency.
 
 ```sh
 bash Scripts/perf/run-baseline.sh BASELINE_COMMIT .build/chio-perf/baseline.json
-.build/release/ChioPerf --output .build/chio-perf/current.json --compare .build/chio-perf/baseline.json
+bash Scripts/perf/run-baseline.sh HEAD .build/chio-perf/current.json \
+  --compare .build/chio-perf/baseline.json
 ```
 
-The script copies this harness into a temporary detached worktree under
+The script replaces any previous copy of the harness in a temporary detached worktree under
 `.build/perf-baseline`, using a disposable repository that shares source objects
-read-only. Cleanup removes the temporary checkout and its registration. The
-baseline needs the SwiftTUI run-loop Testing SPI and compatible public Chio APIs
+read-only. Cleanup removes the temporary checkout and its registration. The script
+uses the requested commit's Chio sources and lockfile. Local Chio source edits are
+outside that snapshot, including when the requested commit is `HEAD`. It copies
+the working harness and its manifest target block so both revisions can use the
+same benchmark. The report marks local harness or manifest edits and identifies
+the exact copied Swift sources and effective manifest by SHA-256.
+
+The runner embeds the Chio commit and source tree, lockfile digest, SwiftTUI
+revision, selected compiler version, and harness identity in the binary at
+build time. SwiftPM uses the selected compiler and the committed lockfile.
+The script checks the built SwiftTUI checkout against its pin and rejects changes
+to the disposable Chio sources or lockfile before measuring. A standalone SwiftPM
+build without embedded provenance exits with a diagnostic when asked to measure.
+Launching a stamped binary from a different directory preserves its build identity.
+
+The baseline needs the SwiftTUI run-loop Testing SPI and compatible public Chio APIs
 for the components it has. A guarded component with no matching source file is
 skipped and listed by name in both outputs. API incompatibilities in remaining
 components surface as build errors, preserving the baseline's dependency pin.
 
-Comparison reports every increase above 20% in matched medians and all observed
-count-set changes. It reports missing or changed workloads separately. Run both
-revisions on the same machine with comparable load. One-minute load above 1.5 per
-logical core produces a warning in the report.
+Comparison requires schema 2. Each result carries a shared SHA-256 fingerprint of
+the catalog and sample runner sources, which define the fixture data, keys,
+options and timing procedure. Any edit in that set invalidates comparisons for
+all scenarios, even if it affects just one. Matched workloads must also agree on
+ID, coverage, dimensions and interaction description. The report lists different
+workloads and missing results separately from the timing and count findings.
+
+Comparison flags increases above 20% in matched medians and changes in the sets
+of observed counts. Run both revisions with the same compiler, machine, run
+count and comparable load. The summary identifies a compiler version difference
+and warns about one-minute load above 1.5 per logical core.

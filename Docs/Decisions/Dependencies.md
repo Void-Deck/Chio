@@ -11,6 +11,10 @@ use public `SwiftTUIRuntime` raster and hosted APIs. `ChioTests` also uses
 the pinned SwiftTUI 0.25.2 `SwiftTUITestSupport` product as a test-only
 dependency. Its `@_spi(Testing)` `RunLoopTestHarness` exercises motion through
 native input and a virtual clock.
+The repository's `ChioPerf` benchmark executable also uses this Testing SPI for
+release-mode virtual-clock measurements. It records the SwiftTUI revision in its
+build provenance. SwiftTUITestSupport is scoped to the test and benchmark
+targets. See the [benchmark guide](../../Benchmarks/ChioPerf/README.md).
 SwiftTUI uses an exact release requirement. The other three direct dependencies
 retain their revision requirements:
 
