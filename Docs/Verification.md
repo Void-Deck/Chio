@@ -284,9 +284,10 @@ Swift 6.4 warns that the native backend is deprecated. This pinned exporter
 requires its build description; support for a different backend belongs in the
 shared tool rather than a guessed set of compiler flags in Chio.
 
-The gate scans all retained Swift files in `Sources`, `Examples`, `Tests` and `Spikes`,
-with no path exclusions and explicit target import allowlists. Its production
-layout and file-scope checks apply to `Sources`. The explicit
+The gate scans all retained Swift files in `Sources`, `Examples`, `Tests`, `Spikes`
+and `Benchmarks`, with no path exclusions and explicit target import allowlists.
+Its production layout and file-scope checks apply to `Sources` only; `Benchmarks`
+receives the scan and its own import allowlist, not the production rules. The explicit
 `componentFirstTargets: ["Chio"]` setting checks component/responsibility order
 and selects the nested `Domain` groups for immutability and direct-effect checks.
 Other targets retain the default responsibility-first layout. Moving files only
