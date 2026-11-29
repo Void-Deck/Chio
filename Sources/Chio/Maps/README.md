@@ -32,10 +32,18 @@ Bindings remain authoritative, including rejected writes and unknown selected ID
 External selection changes do not implicitly move the camera.
 
 The view owns a serial geometry preparation worker and native task cancellation.
-Results must match the current request before painting. Loading tiles, geocoding
-and route calculation require explicit application calls; the view does not
-invoke them. `MapTileLoader`, `MapTileCache`, `MapTilePack`, Photon adapters and
-`OSRMRouter` are supporting public APIs, not additional view deliverables.
+With a source and enough room, “Preparing map…” appears before the first
+completion, and again after the source changes to one with different
+`MapSourceMetadata`. New snapshots from the same source metadata, such as tile
+loads after a pan, keep the last accepted drawing and its accessible camera value
+visible while preparation runs. Superseded results are discarded. A preparation
+failure replaces the drawing with recovery guidance until a preparation for the
+same source succeeds. Theme changes repaint the visible drawing.
+
+Loading tiles, geocoding and route calculation require explicit application
+calls; the view does not invoke them. `MapTileLoader`, `MapTileCache`,
+`MapTilePack`, Photon adapters and `OSRMRouter` are supporting public APIs, not
+additional view deliverables.
 
 The component uses its assigned allocation and inherited style. Small allocations
 retain controls with summary/resize guidance; excessive preparation or drawing
