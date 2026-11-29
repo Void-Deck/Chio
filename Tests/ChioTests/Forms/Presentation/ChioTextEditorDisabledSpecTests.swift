@@ -1,11 +1,15 @@
 import Chio
 import Foundation
 import SwiftTUIRuntime
+@_spi(Testing) import SwiftTUITestSupport
 import Testing
 
-// Spec-derived tests for PRESSED-DISABLED-SPEC.md, observable checks 3, 4 and 5 (editor).
-// Static states render through DefaultRenderer on public views; the focused and reduced-motion
-// cases run through HostedSceneSession. Translucent colours resolve with SpecColor (OKLab mix).
+// Spec-derived tests for the disabled text editor treatment. Contracts: Docs/Decisions/Forms.md
+// (disabled text keeps native paint, no extra opacity layer; the frame is Chio's), Docs/Decisions/Themes.md
+// (disabled controls dim at 60%) and Docs/Decisions/Motion.md "Delivered style motion" (enabled changes
+// ease over 165 ms; reduced motion applies end states on the key frame). Static states render through
+// DefaultRenderer; the focused case runs through HostedSceneSession; enable-change motion runs on
+// RunLoopTestHarness's virtual clock. Translucent colours resolve with SpecColor (OKLab mix).
 
 private let backdrop = Color(hexRGB: 0x2E5E3A)
 private let disabledOpacity = 0.6
@@ -48,7 +52,7 @@ struct ChioTextEditorDisabledSpecTests {
                 "border glyphs are unchanged")
 
         // Cells outside the frame (the backdrop padding) are untouched.
-        #expect(disabled.cell(Point2(x: 0, y: 0)) == enabled.cell(Point2(x: 0, y: 0)))
+        #expect(disabled.cell(CellPoint(x: 0, y: 0)) == enabled.cell(CellPoint(x: 0, y: 0)))
     }
 
     @Test("Check 3: the disabled editor content keeps native disabled paint with no extra dimming",
@@ -118,7 +122,7 @@ struct ChioTextEditorDisabledSpecTests {
           arguments: SpecTheme.allCases)
     func enabledFocusedUnchanged(theme: SpecTheme) async throws {
         let style = theme.style
-        try await withSession(theme: theme, reduceMotion: false, toggle: false) { _, recorder in
+        try await withSession(theme: theme) { _, recorder in
             let frame = try await recorder.wait(description: "editor focused with settled accent border") { frame in
                 guard Self.editorFocused(frame), let editor = Self.editorFrame(frame) else { return false }
                 return Self.borderIsOpaque(frame.raster.cells, editor.border, color: style.colors.accent)
@@ -129,42 +133,101 @@ struct ChioTextEditorDisabledSpecTests {
         }
     }
 
-    // MARK: Check 5
+    // MARK: Enabled-state motion (Motion.md "Delivered style motion")
 
-    @Test("Check 5: under reduced motion the disabled frame is complete on the key frame",
+    @Test("The enabled-state change eases the frame through intermediate paint and ends at 60% at 165 ms",
           arguments: SpecTheme.allCases)
-    func reducedMotionDisabledOnKeyFrame(theme: SpecTheme) async throws {
+    func enableChangeEases(theme: SpecTheme) throws {
         let style = theme.style
-        try await withSession(theme: theme, reduceMotion: true, toggle: true) { session, recorder in
-            let initial = try await recorder.wait(description: "toggle focused, editor enabled and settled") { frame in
-                guard frame.semantics.accessibilityNodes.contains(where: { $0.identity == frame.focusedIdentity && $0.role == .button }),
-                      let editor = Self.editorFrame(frame) else { return false }
-                return Self.borderIsOpaque(frame.raster.cells, editor.border, color: style.colors.border)
-            }
-            let before = try #require(Self.editorFrame(initial))
-            #expect(Self.surfaceIsOpaque(initial.raster.cells, before.interior, surface: style.colors.surface))
-            session.send(.key(.return))
-            let disabled = try await recorder.wait(after: initial.sequence, description: "first frame after toggle") { _ in true }
-            let editor = try #require(Self.editorFrame(disabled))
-            let expectedSurface = SpecColor.mixed(style.colors.surface, over: backdrop, opacity: disabledOpacity)
-            let cells = disabled.raster.cells
-            #expect(Self.surfaceIsDimmed(cells, editor.interior, surface: style.colors.surface),
-                    "interior already at its dimmed end state on the key frame")
-            #expect(Self.borderIsDimmed(cells, editor.border, border: style.colors.border),
-                    "border already at its dimmed end state on the key frame")
+        let harness = try makeHarness(theme: theme, reduceMotion: false)
+        defer { harness.shutdown() }
+        try StyleMotionDriver.runToRest(harness)
+        let editor = EditorGeometry.inHarness
+        let rest = harness.frame.cells
+        #expect(Self.surfaceIsOpaque(rest, editor.interior, surface: style.colors.surface), "control: enabled and at rest")
+        #expect(Self.borderIsOpaque(rest, editor.border, color: style.colors.border))
+
+        try harness.press(KeyPress(.return))
+        let start = harness.now
+        var frames: [(offset: Duration, cells: [[RasterCell]])] = [(.zero, harness.frame.cells)]
+        for _ in 0..<StyleMotionDriver.stepBound {
+            guard try harness.advanceToNextWake() else { break }
+            frames.append((start.duration(to: harness.now), harness.frame.cells))
         }
+        let last = try #require(frames.last)
+        #expect(frames.count > 1, "the change was scheduled over further frames, not snapped")
+        #expect(last.offset == StyleMotionRules.duration || last.offset == StyleMotionRules.duration + StyleMotionRules.cadence,
+                "the last frame is at \(last.offset), not 165 ms (or one settled frame after)")
+        #expect(Self.surfaceIsDimmed(last.cells, editor.interior, surface: style.colors.surface), "end state: surface at 60%")
+        #expect(Self.borderIsDimmed(last.cells, editor.border, border: style.colors.border), "end state: border at 60%")
+        if let atDuration = frames.last(where: { $0.offset == StyleMotionRules.duration }) {
+            #expect(Self.surfaceIsDimmed(atDuration.cells, editor.interior, surface: style.colors.surface))
+        } else {
+            Issue.record("no frame was presented at 165 ms")
+        }
+        #expect(!Self.surfaceIsDimmed(frames[0].cells, editor.interior, surface: style.colors.surface),
+                "the key frame is not yet the end state")
+
+        let surfaceStart = Self.blended(style.colors.surface)
+        let surfaceEnd = Self.blended(SpecColor.mixed(style.colors.surface, over: backdrop, opacity: disabledOpacity))
+        let surfacePoint = editor.interior[0]
+        #expect(frames.contains { Self.resolvedBackground($0.cells, surfacePoint).isStrictlyBetween(surfaceStart, surfaceEnd) },
+                "some frame paints the surface strictly between enabled and dimmed")
+        let borderPoint = editor.border[0]
+        let borderStart = Self.blended(style.colors.border)
+        let borderEnd = Self.blended(SpecColor.mixed(style.colors.border, over: backdrop, opacity: disabledOpacity))
+        #expect(frames.contains { Self.resolvedForeground($0.cells, borderPoint).isStrictlyBetween(borderStart, borderEnd) },
+                "some frame paints the border strictly between enabled and dimmed")
+    }
+
+    @Test("Under reduced motion the disabled frame is complete on the key frame and nothing follows",
+          arguments: SpecTheme.allCases)
+    func reducedMotionDisabledOnKeyFrame(theme: SpecTheme) throws {
+        let style = theme.style
+        let harness = try makeHarness(theme: theme, reduceMotion: true)
+        defer { harness.shutdown() }
+        try StyleMotionDriver.runToRest(harness)
+        let editor = EditorGeometry.inHarness
+        #expect(Self.surfaceIsOpaque(harness.frame.cells, editor.interior, surface: style.colors.surface), "control: enabled")
+        try harness.press(KeyPress(.return))
+        let cells = harness.frame.cells
+        #expect(Self.surfaceIsDimmed(cells, editor.interior, surface: style.colors.surface),
+                "interior at its dimmed end state on the key frame")
+        #expect(Self.borderIsDimmed(cells, editor.border, border: style.colors.border),
+                "border at its dimmed end state on the key frame")
+        #expect(harness.nextWake == nil, "reduced motion schedules no further frame")
+    }
+
+    private func makeHarness(theme: SpecTheme, reduceMotion: Bool) throws -> RunLoopTestHarness<EditorEnableSpecView> {
+        try RunLoopTestHarness(size: CellSize(width: 36, height: 12)) {
+            EditorEnableSpecView(theme: theme, reduceMotion: reduceMotion)
+        }
+    }
+
+    private static func blended(_ color: Color) -> BlendedColor {
+        BlendedColor(red: color.red, green: color.green, blue: color.blue)
+    }
+
+    private static func resolvedBackground(_ cells: [[RasterCell]], _ point: CellPoint) -> BlendedColor {
+        blended(SpecColor.resolved(cells[point.y][point.x].style?.backgroundColor ?? backdrop, over: backdrop))
+    }
+
+    private static func resolvedForeground(_ cells: [[RasterCell]], _ point: CellPoint) -> BlendedColor {
+        let background = SpecColor.resolved(cells[point.y][point.x].style?.backgroundColor ?? backdrop, over: backdrop)
+        guard let foreground = cells[point.y][point.x].style?.foregroundColor else { return blended(background) }
+        return blended(SpecColor.resolved(foreground, over: background))
     }
 
     // MARK: Rendering helpers
 
-    private static func surfaceIsDimmed(_ cells: [[RasterCell]], _ points: [Point2], surface: Color) -> Bool {
+    private static func surfaceIsDimmed(_ cells: [[RasterCell]], _ points: [CellPoint], surface: Color) -> Bool {
         let expected = SpecColor.mixed(surface, over: backdrop, opacity: disabledOpacity)
         return points.allSatisfy {
             SpecColor.isClose(SpecColor.resolved(cells[$0.y][$0.x].style?.backgroundColor ?? backdrop, over: backdrop), expected)
         }
     }
 
-    private static func borderIsDimmed(_ cells: [[RasterCell]], _ points: [Point2], border: Color) -> Bool {
+    private static func borderIsDimmed(_ cells: [[RasterCell]], _ points: [CellPoint], border: Color) -> Bool {
         points.allSatisfy { point in
             let cell = cells[point.y][point.x]
             let background = SpecColor.resolved(cell.style?.backgroundColor ?? backdrop, over: backdrop)
@@ -174,11 +237,11 @@ struct ChioTextEditorDisabledSpecTests {
         }
     }
 
-    private static func surfaceIsOpaque(_ cells: [[RasterCell]], _ points: [Point2], surface: Color) -> Bool {
+    private static func surfaceIsOpaque(_ cells: [[RasterCell]], _ points: [CellPoint], surface: Color) -> Bool {
         points.allSatisfy { cells[$0.y][$0.x].style?.backgroundColor == surface }
     }
 
-    private static func borderIsOpaque(_ cells: [[RasterCell]], _ points: [Point2], color: Color) -> Bool {
+    private static func borderIsOpaque(_ cells: [[RasterCell]], _ points: [CellPoint], color: Color) -> Bool {
         points.allSatisfy { cells[$0.y][$0.x].style?.foregroundColor == color }
     }
 
@@ -207,13 +270,13 @@ struct ChioTextEditorDisabledSpecTests {
     }
 
     private func withSession(
-        theme: SpecTheme, reduceMotion: Bool, toggle: Bool,
+        theme: SpecTheme,
         _ body: (HostedSceneSession, HostedFrameRecorder) async throws -> Void
     ) async throws {
         let recorder = HostedFrameRecorder()
         let surface = HostedRasterSurface(surfaceSize: CellSize(width: 36, height: 12), appearance: .fallback,
                                           onFrame: { recorder.receive($0) })
-        let session = try HostedSceneSession(for: EditorSpecApp(theme: theme, reduceMotion: reduceMotion, toggle: toggle),
+        let session = try HostedSceneSession(for: EditorSpecApp(theme: theme),
                                              sceneID: "editor-disabled-spec", surface: surface)
         let run = Task { try await session.start() }
         do {
@@ -228,60 +291,75 @@ struct ChioTextEditorDisabledSpecTests {
     }
 }
 
-private struct Point2: Hashable, CustomStringConvertible {
-    let x: Int
-    let y: Int
-    var description: String { "(\(x),\(y))" }
-}
-
 private struct EditorGeometry {
-    let rect: CellRect
-    var interior: [Point2] {
-        ((rect.origin.y + 1)..<(rect.maxY - 1)).flatMap { y in ((rect.origin.x + 1)..<(rect.maxX - 1)).map { Point2(x: $0, y: y) } }
+    let minX: Int
+    let minY: Int
+    let maxX: Int
+    let maxY: Int
+
+    init(rect: CellRect) { self.init(minX: rect.origin.x, minY: rect.origin.y, maxX: rect.maxX, maxY: rect.maxY) }
+    init(minX: Int, minY: Int, maxX: Int, maxY: Int) {
+        self.minX = minX; self.minY = minY; self.maxX = maxX; self.maxY = maxY
     }
-    var border: [Point2] {
-        (rect.origin.y..<rect.maxY).flatMap { y in (rect.origin.x..<rect.maxX).map { Point2(x: $0, y: y) } }
-            .filter { $0.y == rect.origin.y || $0.y == rect.maxY - 1 || $0.x == rect.origin.x || $0.x == rect.maxX - 1 }
+
+    /// Where the 24x5 editor sits in `EditorEnableSpecView`: one cell of padding, below the 3-row button.
+    static let inHarness = EditorGeometry(minX: 1, minY: 4, maxX: 25, maxY: 9)
+
+    var interior: [CellPoint] {
+        ((minY + 1)..<(maxY - 1)).flatMap { y in ((minX + 1)..<(maxX - 1)).map { CellPoint(x: $0, y: y) } }
+    }
+    var border: [CellPoint] {
+        (minY..<maxY).flatMap { y in (minX..<maxX).map { CellPoint(x: $0, y: y) } }
+            .filter { $0.y == minY || $0.y == maxY - 1 || $0.x == minX || $0.x == maxX - 1 }
     }
 }
 
 private struct RenderedEditor {
     let surface: RasterSurface
     let rect: CellRect
-    var interior: [Point2] { EditorGeometry(rect: rect).interior }
-    var border: [Point2] { EditorGeometry(rect: rect).border }
-    func cell(_ point: Point2) -> RasterCell { surface.cells[point.y][point.x] }
+    var interior: [CellPoint] { EditorGeometry(rect: rect).interior }
+    var border: [CellPoint] { EditorGeometry(rect: rect).border }
+    func cell(_ point: CellPoint) -> RasterCell { surface.cells[point.y][point.x] }
 }
 
 private struct EditorSpecApp {
     let theme: SpecTheme
-    let reduceMotion: Bool
-    let toggle: Bool
-    nonisolated init() { theme = .standard; reduceMotion = false; toggle = false }
-    nonisolated init(theme: SpecTheme, reduceMotion: Bool, toggle: Bool) {
-        self.theme = theme; self.reduceMotion = reduceMotion; self.toggle = toggle
-    }
+    nonisolated init() { theme = .standard }
+    nonisolated init(theme: SpecTheme) { self.theme = theme }
 }
 
 extension EditorSpecApp: App {
     var body: some Scene {
-        WindowGroup(id: "editor-disabled-spec") {
-            EditorSpecView(theme: theme, reduceMotion: reduceMotion, toggle: toggle)
-        }.exitOnKeys([])
+        WindowGroup(id: "editor-disabled-spec") { EditorFocusSpecView(theme: theme) }.exitOnKeys([])
     }
 }
 
 @MainActor
-private struct EditorSpecView: View {
+private struct EditorFocusSpecView: View {
+    let theme: SpecTheme
+    @State private var text = ""
+
+    var body: some View {
+        TextEditor(text: $text)
+            .textEditorStyle(ChioTextEditorStyle(theme: theme.style))
+            .frame(width: 24, height: 5)
+            .foregroundStyle(theme.style.colors.foreground)
+            .padding(1)
+            .background(backdrop)
+    }
+}
+
+/// A Disable button above the editor; Return on the focused button disables the editor.
+@MainActor
+private struct EditorEnableSpecView: View {
     let theme: SpecTheme
     let reduceMotion: Bool
-    let toggle: Bool
     @State private var enabled = true
     @State private var text = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if toggle { Button("Disable") { enabled = false }.buttonStyle(ChioButtonStyle(theme: theme.style)) }
+            Button("Disable") { enabled = false }.buttonStyle(ChioButtonStyle(theme: theme.style))
             TextEditor(text: $text)
                 .textEditorStyle(ChioTextEditorStyle(theme: theme.style))
                 .disabled(!enabled)

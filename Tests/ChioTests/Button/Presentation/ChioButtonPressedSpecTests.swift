@@ -1,11 +1,15 @@
 import Chio
 import Foundation
 import SwiftTUIRuntime
+@_spi(Testing) import SwiftTUITestSupport
 import Testing
 
-// Spec-derived tests for PRESSED-DISABLED-SPEC.md, observable checks 1, 2 and 5 (button).
-// Pressed state: a real pointer press through HostedSceneSession.send(.mouse(.down)); the
-// pointer is held (no .up) so the button stays pressed while the frame is read.
+// Spec-derived tests for the pressed button treatment. Contracts: Docs/Decisions/Themes.md (button
+// paint, disabled dimming) and Docs/Decisions/Motion.md "Delivered style motion" (focus and enabled
+// changes ease over 165 ms; a press switches at once; reduced motion applies end states on the key
+// frame). Pressed state: a real pointer press, MouseEvent(.down) sent through RunLoopTestHarness.send.
+// The harness renders synchronously on its virtual clock, so "the first frame after the press" is the
+// frame it presents when send returns. The pointer stays down until the test sends .up.
 
 /// Themes named by the spec.
 enum SpecTheme: String, CaseIterable, Sendable {
@@ -79,194 +83,160 @@ enum SpecColor {
 @MainActor
 @Suite(.serialized)
 struct ChioButtonPressedSpecTests {
-    @Test("Check 1: a held pointer press fills the label area with selectedSurface and keeps the tone border",
-          arguments: SpecTheme.allCases, [false, true])
-    func pressedFill(theme: SpecTheme, destructive: Bool) async throws {
+    @Test("A pointer press fills the label area with selectedSurface on the first frame and keeps the tone border",
+          arguments: SpecTheme.allCases, ["Publish", "Remove"])
+    func pressedFillOnFirstFrame(theme: SpecTheme, label: String) throws {
         let style = theme.style
-        let label = destructive ? "Remove" : "Publish"
-        let tone = destructive ? style.colors.error : style.colors.accent
-        try await withSession(theme: theme) { session, recorder, _ in
-            let node = try buttonNode(label, in: try #require(recorder.latest))
-            session.send(.mouse(MouseEvent(kind: .down(.primary), location: center(of: node.rect))))
-            // The fill is instant; the border change (focus moves to a pressed button) eases, so wait for it to settle.
-            let pressed = try await recorder.wait(description: "\(label) shows the pressed fill and settled tone border") {
-                Self.interior(of: label, in: $0).allSatisfy { Self.isSelectedSurface($0, style: style) }
-                    && Self.border(label, is: tone, in: $0)
-            }
-            expectPressed(pressed, label: label, style: style, tone: tone)
-        }
+        let box = ButtonBox.named(label, style: style)
+        let tone = label == "Remove" ? style.colors.error : style.colors.accent
+        let harness = try makeHarness(theme: theme)
+        defer { harness.shutdown() }
+        try StyleMotionDriver.runToRest(harness)
+        // Control: before the press the label area shows the enclosing surface.
+        #expect(box.interior(in: harness.frame).allSatisfy { Self.isColor($0.background, style.colors.surface) })
+
+        try harness.send(MouseEvent(kind: .down(.primary), location: box.center))
+        // The pressed fill is instant: it must be on the very first frame after the press,
+        // including when the press also moves focus onto the button (Remove).
+        let first = box.interior(in: harness.frame)
+        #expect(!first.isEmpty)
+        #expect(first.allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) },
+                "\(label): fill missing on the first frame after the press")
+
+        // Settled: the fill is held and the border is the tone.
+        try StyleMotionDriver.runToRest(harness)
+        let settled = TerminalBlend.resolve(harness.frame)
+        #expect(box.interior(in: settled).allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) })
+        #expect(Self.isColor(box.corner(in: settled).foreground, tone), "\(label) keeps its tone border")
+        let glyph = box.interior(in: settled).first { $0.character == label.first }
+        #expect(glyph.map { Self.isColor($0.foreground, style.colors.foreground) } == true, "label foreground is kept")
     }
 
-    @Test("Check 1: released and focused paint is unchanged, with the tone border over the enclosing surface",
-          arguments: SpecTheme.allCases)
-    func releasedFocused(theme: SpecTheme) async throws {
+    @Test("Releasing the pointer removes the fill on the first frame after the release",
+          arguments: SpecTheme.allCases, ["Publish", "Remove"])
+    func releaseRemovesFillOnFirstFrame(theme: SpecTheme, label: String) throws {
         let style = theme.style
-        try await withSession(theme: theme) { _, recorder, _ in
-            let frame = try await recorder.wait(description: "Publish focused with settled borders") {
-                $0.isFocused("Publish") && Self.border("Publish", is: style.colors.accent, in: $0)
-                    && Self.border("Remove", is: style.colors.border, in: $0)
-            }
-            let interior = Self.interior(of: "Publish", in: frame)
-            #expect(!interior.isEmpty)
-            #expect(interior.allSatisfy { $0.style?.backgroundColor == style.colors.surface },
-                    "focused, released button shows the enclosing surface")
-            #expect(Self.corner(of: "Publish", in: frame).style?.foregroundColor == style.colors.accent)
-            // Unfocused neighbour keeps the neutral border and the surface.
-            #expect(Self.interior(of: "Remove", in: frame).allSatisfy { $0.style?.backgroundColor == style.colors.surface })
-            #expect(Self.corner(of: "Remove", in: frame).style?.foregroundColor == style.colors.border)
-        }
+        let box = ButtonBox.named(label, style: style)
+        let tone = label == "Remove" ? style.colors.error : style.colors.accent
+        let harness = try makeHarness(theme: theme)
+        defer { harness.shutdown() }
+        try StyleMotionDriver.runToRest(harness)
+        try harness.send(MouseEvent(kind: .down(.primary), location: box.center))
+        try StyleMotionDriver.runToRest(harness)
+        #expect(box.interior(in: harness.frame).allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) })
+
+        try harness.send(MouseEvent(kind: .up(.primary), location: box.center))
+        let first = box.interior(in: harness.frame)
+        #expect(first.allSatisfy { Self.isColor($0.background, style.colors.surface) },
+                "\(label): fill still present on the first frame after the release")
+        try StyleMotionDriver.runToRest(harness)
+        let settled = TerminalBlend.resolve(harness.frame)
+        #expect(box.interior(in: settled).allSatisfy { Self.isColor($0.background, style.colors.surface) })
+        #expect(Self.isColor(box.corner(in: settled).foreground, tone),
+                "released and focused: tone border over the surface, as today")
     }
 
-    @Test("Check 1: releasing the pointer removes the pressed fill",
+    @Test("Released paint is unchanged: the focused button shows the tone border over the surface",
           arguments: SpecTheme.allCases)
-    func releaseRestoresPaint(theme: SpecTheme) async throws {
+    func releasedFocused(theme: SpecTheme) throws {
         let style = theme.style
-        try await withSession(theme: theme) { session, recorder, _ in
-            let node = try buttonNode("Remove", in: try #require(recorder.latest))
-            let point = center(of: node.rect)
-            session.send(.mouse(MouseEvent(kind: .down(.primary), location: point)))
-            let pressed = try await recorder.wait(description: "pressed") {
-                Self.interior(of: "Remove", in: $0).allSatisfy { Self.isSelectedSurface($0, style: style) }
-            }
-            session.send(.mouse(MouseEvent(kind: .up(.primary), location: point)))
-            let released = try await recorder.wait(after: pressed.sequence, description: "pressed fill removed, settled") {
-                Self.interior(of: "Remove", in: $0).allSatisfy { $0.style?.backgroundColor == style.colors.surface }
-                    && Self.border("Remove", is: style.colors.error, in: $0)
-            }
-            #expect(released.isFocused("Remove"))
-            #expect(Self.corner(of: "Remove", in: released).style?.foregroundColor == style.colors.error,
-                    "released and focused: tone border over the surface, as today")
-        }
+        let harness = try makeHarness(theme: theme)
+        defer { harness.shutdown() }
+        try StyleMotionDriver.runToRest(harness)
+        let frame = TerminalBlend.resolve(harness.frame)
+        let publish = ButtonBox.named("Publish", style: style), remove = ButtonBox.named("Remove", style: style)
+        #expect(publish.interior(in: frame).allSatisfy { Self.isColor($0.background, style.colors.surface) })
+        #expect(Self.isColor(publish.corner(in: frame).foreground, style.colors.accent))
+        #expect(remove.interior(in: frame).allSatisfy { Self.isColor($0.background, style.colors.surface) })
+        #expect(Self.isColor(remove.corner(in: frame).foreground, style.colors.border))
     }
 
-    @Test("Check 2: a pointer press on a disabled button changes nothing visible",
+    @Test("A pointer press on a disabled button changes nothing, proven against a pressed enabled control",
           arguments: SpecTheme.allCases)
-    func disabledPressedEqualsDisabled(theme: SpecTheme) async throws {
+    func disabledPressedEqualsDisabled(theme: SpecTheme) throws {
         let style = theme.style
-        try await withSession(theme: theme) { session, recorder, _ in
-            let initial = try #require(recorder.latest)
-            let node = try buttonNode("Unavailable", in: initial)
-            let before = Self.cells(of: node.rect, in: initial)
-            session.send(.mouse(MouseEvent(kind: .down(.primary), location: center(of: node.rect))))
-            // Let the runtime process the press; a disabled button must not repaint differently.
-            try await Task.sleep(for: .milliseconds(400))
-            let after = Self.cells(of: node.rect, in: try #require(recorder.latest))
-            #expect(after == before, "disabled and pressed paints identically to disabled")
-            #expect(!after.contains { $0.style?.backgroundColor == style.colors.selectedSurface })
-            // Dimming stays: the label foreground is translucent or dimmer than the enabled foreground.
-            let glyph = try #require(after.first { $0.character == "U" })
-            #expect(glyph.style?.foregroundColor != style.colors.foreground)
-        }
+        let disabled = ButtonBox.named("Unavailable", style: style)
+        let control = ButtonBox.named("Remove", style: style)
+        let harness = try makeHarness(theme: theme)
+        defer { harness.shutdown() }
+        try StyleMotionDriver.runToRest(harness)
+        let before = disabled.cells(in: harness.frame)
+
+        try harness.send(MouseEvent(kind: .down(.primary), location: disabled.center))
+        #expect(disabled.cells(in: harness.frame) == before, "disabled and pressed paints identically on the first frame")
+        try StyleMotionDriver.runToRest(harness)
+        #expect(disabled.cells(in: harness.frame) == before, "and once settled")
+        #expect(!disabled.cells(in: harness.frame).contains { Self.isColor($0.background, style.colors.selectedSurface) })
+        try harness.send(MouseEvent(kind: .up(.primary), location: disabled.center))
+
+        // Positive control: the same route presses an enabled button in this scene, and a fresh
+        // frame after that input shows its fill while the disabled button is still unchanged.
+        let frameCount = harness.frameCount
+        try harness.send(MouseEvent(kind: .down(.primary), location: control.center))
+        #expect(harness.frameCount > frameCount, "the control press produced a post-input frame")
+        #expect(control.interior(in: harness.frame).allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) },
+                "control: the enabled button fills on its first frame")
+        #expect(disabled.cells(in: harness.frame) == before, "disabled button unchanged next to the pressed control")
+        // Dimming stays: the disabled label is not the enabled foreground.
+        let glyph = disabled.interior(in: TerminalBlend.resolve(harness.frame)).first { $0.character == "U" }
+        #expect(glyph.map { !Self.isColor($0.foreground, style.colors.foreground) } == true)
     }
 
-    @Test("Check 5: under reduced motion the pressed fill and the focus change land on their key frame",
+    @Test("Under reduced motion the focus change and the pressed fill land on their key frame",
           arguments: SpecTheme.allCases)
-    func reducedMotionEndStates(theme: SpecTheme) async throws {
+    func reducedMotionEndStates(theme: SpecTheme) throws {
         let style = theme.style
-        try await withSession(theme: theme, reduceMotion: true) { session, recorder, _ in
-            let initial = try #require(recorder.latest)
-            let node = try buttonNode("Remove", in: initial)
-            session.send(.key(.tab))
-            let focused = try await recorder.wait(after: initial.sequence, description: "first frame after Tab") { _ in true }
-            #expect(focused.isFocused("Remove"))
-            #expect(Self.corner(of: "Remove", in: focused).style?.foregroundColor == style.colors.error,
-                    "focus border reaches its end colour on the key frame")
-            #expect(Self.corner(of: "Publish", in: focused).style?.foregroundColor == style.colors.border)
-            session.send(.mouse(MouseEvent(kind: .down(.primary), location: center(of: node.rect))))
-            let pressed = try await recorder.wait(after: focused.sequence, description: "first frame after press") { _ in true }
-            expectPressed(pressed, label: "Remove", style: style, tone: style.colors.error)
-        }
+        let publish = ButtonBox.named("Publish", style: style), remove = ButtonBox.named("Remove", style: style)
+        let harness = try makeHarness(theme: theme, reduceMotion: true)
+        defer { harness.shutdown() }
+        try StyleMotionDriver.runToRest(harness)
+        try harness.press(KeyPress(.tab))
+        let focused = TerminalBlend.resolve(harness.frame)
+        #expect(Self.isColor(remove.corner(in: focused).foreground, style.colors.error),
+                "focus border reaches its end colour on the key frame")
+        #expect(Self.isColor(publish.corner(in: focused).foreground, style.colors.border))
+        #expect(harness.nextWake == nil, "reduced motion schedules no further frame")
+        try harness.send(MouseEvent(kind: .down(.primary), location: remove.center))
+        let pressed = TerminalBlend.resolve(harness.frame)
+        #expect(remove.interior(in: pressed).allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) })
+        #expect(Self.isColor(remove.corner(in: pressed).foreground, style.colors.error))
+        #expect(harness.nextWake == nil)
     }
 
     // MARK: Helpers
 
-    /// A settled frame: the button's border has finished its 165 ms focus ease and shows exactly `color`.
-    private static func border(_ label: String, is color: Color, in frame: SemanticHostFrame) -> Bool {
-        corner(of: label, in: frame).style?.foregroundColor == color
+    private static func isColor(_ resolved: BlendedColor, _ color: Color) -> Bool {
+        resolved.distance(to: TerminalBlend.blend(color, over: .black, fallback: .black)) <= 1.0 / 255
     }
 
-    private func expectPressed(_ frame: SemanticHostFrame, label: String, style: ChioStyle, tone: Color) {
-        let interior = Self.interior(of: label, in: frame)
-        #expect(!interior.isEmpty)
-        #expect(interior.allSatisfy { Self.isSelectedSurface($0, style: style) },
-                "\(label) label area is selectedSurface")
-        #expect(Self.corner(of: label, in: frame).style?.foregroundColor == tone, "\(label) keeps its tone border")
-        let glyph = interior.first { $0.character == label.first }
-        #expect(glyph?.style?.foregroundColor == style.colors.foreground, "label foreground is kept")
-    }
-
-    private static func isSelectedSurface(_ cell: RasterCell, style: ChioStyle) -> Bool {
-        guard let background = cell.style?.backgroundColor else { return false }
-        return SpecColor.isClose(SpecColor.resolved(background, over: style.colors.surface), style.colors.selectedSurface)
-    }
-
-    private func buttonNode(_ label: String, in frame: SemanticHostFrame) throws -> AccessibilityNode {
-        try #require(frame.semantics.accessibilityNodes.first { $0.role == .button && $0.label == label })
-    }
-
-    private func center(of rect: CellRect) -> Point {
-        Point(x: Double(rect.origin.x + rect.size.width / 2), y: Double(rect.origin.y + rect.size.height / 2))
-    }
-
-    /// Padded label area: the node rect without its one-cell border.
-    private static func interior(of label: String, in frame: SemanticHostFrame) -> [RasterCell] {
-        guard let node = frame.semantics.accessibilityNodes.first(where: { $0.role == .button && $0.label == label })
-        else { return [] }
-        let rect = node.rect
-        guard rect.size.height > 2, rect.size.width > 2 else { return [] }
-        return ((rect.origin.y + 1)..<(rect.maxY - 1)).flatMap { y in
-            ((rect.origin.x + 1)..<(rect.maxX - 1)).map { x in frame.raster.cells[y][x] }
-        }
-    }
-
-    private static func corner(of label: String, in frame: SemanticHostFrame) -> RasterCell {
-        guard let node = frame.semantics.accessibilityNodes.first(where: { $0.role == .button && $0.label == label })
-        else { return RasterCell(character: " ") }
-        return frame.raster.cells[node.rect.origin.y][node.rect.origin.x]
-    }
-
-    private static func cells(of rect: CellRect, in frame: SemanticHostFrame) -> [RasterCell] {
-        (rect.origin.y..<rect.maxY).flatMap { y in (rect.origin.x..<rect.maxX).map { x in frame.raster.cells[y][x] } }
-    }
-
-    private func withSession(
-        theme: SpecTheme,
-        reduceMotion: Bool = false,
-        _ body: (HostedSceneSession, HostedFrameRecorder, Task<RunLoopExitReason, any Error>) async throws -> Void
-    ) async throws {
-        let recorder = HostedFrameRecorder()
-        let surface = HostedRasterSurface(surfaceSize: CellSize(width: 36, height: 14), appearance: .fallback,
-                                          onFrame: { recorder.receive($0) })
-        let session = try HostedSceneSession(for: PressedSpecApp(theme: theme, reduceMotion: reduceMotion),
-                                             sceneID: "button-pressed-spec", surface: surface)
-        let run = Task { try await session.start() }
-        do {
-            _ = try await recorder.wait(description: "initial settled frame with Publish focused") {
-                $0.isFocused("Publish") && $0.semantics.accessibilityNodes.contains { $0.label == "Unavailable" }
-                    && Self.border("Publish", is: theme.style.colors.accent, in: $0)
-            }
-            try await body(session, recorder, run)
-            session.stop()
-            _ = try await run.value
-        } catch {
-            session.stop()
-            _ = await run.result
-            throw error
+    private func makeHarness(theme: SpecTheme, reduceMotion: Bool = false) throws -> RunLoopTestHarness<AnyView> {
+        try RunLoopTestHarness(size: CellSize(width: 36, height: 14)) {
+            PressedSpecView(theme: theme, reduceMotion: reduceMotion).erased
         }
     }
 }
 
-private struct PressedSpecApp {
-    let theme: SpecTheme
-    let reduceMotion: Bool
-    nonisolated init() { theme = .standard; reduceMotion = false }
-    nonisolated init(theme: SpecTheme, reduceMotion: Bool) { self.theme = theme; self.reduceMotion = reduceMotion }
-}
+/// Layout of the scene's three buttons: stacked at the origin, three rows tall, one blank row apart.
+private struct ButtonBox {
+    let label: String
+    let top: Int
+    let width: Int
 
-extension PressedSpecApp: App {
-    var body: some Scene {
-        WindowGroup(id: "button-pressed-spec") { PressedSpecView(theme: theme, reduceMotion: reduceMotion) }
-            .exitOnKeys([])
+    static func named(_ label: String, style: ChioStyle) -> ButtonBox {
+        let index = ["Publish", "Remove", "Unavailable"].firstIndex(of: label) ?? 0
+        return ButtonBox(label: label, top: index * 4, width: label.count + 2 * style.spacing.horizontalInset + 2)
+    }
+
+    var center: Point { Point(x: Double(width / 2), y: Double(top + 1)) }
+
+    /// Padded label area: inside the one-cell border.
+    func interior(in surface: RasterSurface) -> [ResolvedCell] { interior(in: TerminalBlend.resolve(surface)) }
+    func interior(in cells: [[ResolvedCell]]) -> [ResolvedCell] { (1..<(width - 1)).map { cells[top + 1][$0] } }
+    func corner(in cells: [[ResolvedCell]]) -> ResolvedCell { cells[top][0] }
+    /// Every cell of the button, border included.
+    func cells(in surface: RasterSurface) -> [ResolvedCell] {
+        let cells = TerminalBlend.resolve(surface)
+        return (top..<(top + 3)).flatMap { y in (0..<width).map { cells[y][$0] } }
     }
 }
 
@@ -274,6 +244,8 @@ extension PressedSpecApp: App {
 private struct PressedSpecView: View {
     let theme: SpecTheme
     let reduceMotion: Bool
+
+    var erased: AnyView { AnyView(self) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -284,11 +256,5 @@ private struct PressedSpecView: View {
         .buttonStyle(ChioButtonStyle(theme: theme.style))
         .environment(\.accessibilityReduceMotion, reduceMotion)
         .background(theme.style.colors.surface)
-    }
-}
-
-extension SemanticHostFrame {
-    func isFocused(_ label: String) -> Bool {
-        semantics.accessibilityNodes.contains { $0.identity == focusedIdentity && $0.label == label }
     }
 }
