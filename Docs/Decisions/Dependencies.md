@@ -7,7 +7,10 @@ Keep dependency choices reproducible and distinguish supported execution from un
 ## Dependency choices
 
 The library uses `SwiftTUIViews`; the executable uses `SwiftTUI` and tests
-use public `SwiftTUIRuntime` raster/hosted APIs, without testing SPI or private APIs.
+use public `SwiftTUIRuntime` raster and hosted APIs. `ChioTests` also uses
+the pinned SwiftTUI 0.25.2 `SwiftTUITestSupport` product as a test-only
+dependency. Its `@_spi(Testing)` `RunLoopTestHarness` exercises motion through
+native input and a virtual clock.
 SwiftTUI uses an exact release requirement. The other three direct dependencies
 retain their revision requirements:
 
@@ -64,8 +67,9 @@ and the TabView strip. A focused DisclosureGroup header therefore keeps focus on
 unclaimed arrow; Tab and Shift-Tab move between headers. Map interaction tests now return to the map
 with Shift-Tab. Authored focus sections are now visited descendant by descendant.
 
-Upstream 0.23–0.25 add transitions, animatable views and cell effects. Chio uses none
-of them, and the hosted interaction tests needed no added settle steps.
+Upstream 0.23–0.25 add transitions, animatable views and cell effects. The pin
+upgrade itself added no motion. [Motion](Motion.md) owns Chio's subsequent
+use of these APIs.
 Upstream 0.25.1 builds with Swift 6.4.3; Chio's local qualification uses Apple Swift 6.4.2.
 
 The requirement and the three lockfile entries advance together. The other direct

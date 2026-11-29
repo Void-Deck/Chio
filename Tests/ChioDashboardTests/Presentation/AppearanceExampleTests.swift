@@ -237,8 +237,11 @@ private func focusAppearanceSearch(session: HostedSceneSession, recorder: Hosted
     var frame = try await recorder.wait(description: "native comparison focus") { $0.focusedIdentity != nil }
     for _ in 0..<12 {
         if frame.appearanceSearchFocused { return }
+        let previousFocus = frame.focusedIdentity
         session.send(.key(.tab))
-        frame = try await recorder.wait(after: frame.sequence, description: "Tab advances to native agent search") { $0.focusedIdentity != nil }
+        frame = try await recorder.wait(after: frame.sequence, description: "Tab advances to native agent search") {
+            $0.focusedIdentity != nil && $0.focusedIdentity != previousFocus
+        }
     }
     throw AppearanceFocusError.searchNotReached
 }

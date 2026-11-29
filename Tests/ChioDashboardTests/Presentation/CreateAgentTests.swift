@@ -115,6 +115,7 @@ struct CreateAgentTests {
             session.send(.key(.character("t"), modifiers: .ctrl))
             let themed = try await recorder.wait(after: before.sequence, description: "theme visibly changes") {
                 $0.raster.cells != before.raster.cells && $0.focuses(.textField, label: "Test suite")
+                    && $0.hasThemeCanvas(.light)
             }
             #expect(themed.focusedIdentity == before.focusedIdentity)
             #expect(themed.hasControl(.textField, label: "Agent name", value: .text("Verifier")))

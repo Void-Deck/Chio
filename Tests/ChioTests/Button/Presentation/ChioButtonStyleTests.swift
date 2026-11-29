@@ -21,6 +21,7 @@ struct ChioButtonStyleTests {
             session.send(.key(.tab, modifiers: .shift))
             let initial = try await recorder.wait(after: moved.sequence, description: "Publish receives native focus and its outline") {
                 $0.buttonFocused("Publish") && $0.buttonOutline("Publish", color: theme.colors.accent)
+                    && $0.buttonOutline("Remove", color: theme.colors.border)
             }
             try expectAppearance(initial, label: "Publish", background: backdrop, border: theme.colors.accent)
             try expectAppearance(initial, label: "Remove", background: backdrop, border: theme.colors.border)
@@ -32,6 +33,7 @@ struct ChioButtonStyleTests {
             session.send(.key(.tab))
             let removed = try await recorder.wait(after: initial.sequence, description: "Tab transfers focus to destructive action") {
                 $0.buttonFocused("Remove") && $0.buttonOutline("Remove", color: theme.colors.error)
+                    && $0.buttonOutline("Publish", color: theme.colors.border)
             }
             try expectAppearance(removed, label: "Publish", background: backdrop, border: theme.colors.border)
             try expectAppearance(removed, label: "Remove", background: backdrop, border: theme.colors.error)

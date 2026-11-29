@@ -216,6 +216,7 @@ struct GroupedFormExampleTests {
             let themed = try await recorder.wait(after: related.sequence, description: "theme retains values, error and native Timeout identity") {
                 $0.formFocused("Timeout") && $0.formValue("Interval", "5") && $0.formValue("Timeout", "5")
                     && $0.formContains("Timeout must be shorter") && $0.raster.cells != related.raster.cells
+                    && $0.hasThemeCanvas(.light)
             }
             #expect(themed.focusedIdentity == related.focusedIdentity)
             surface.updateSurfaceSize(CellSize(width: 36, height: 18))

@@ -119,15 +119,17 @@ struct MetricsExampleTests {
                 $0.metricsHaveTargetDials() && $0.metricsHistory("empty") && $0.metricsValue("CPU", 28)
                     && $0.metricsValue("RAM", 48) && $0.metricsFocused("Cycle history")
                     && $0.focusedIdentity == historyFocus.focusedIdentity
+                    && $0.metricsHaveActionOutlines(theme: .btop)
             }
             var paletteFrame = dials
-            for _ in 0..<3 {
+            for appearance in [ExampleTheme.default, .light, .btop] {
                 session.send(.key(.character("t"), modifiers: .ctrl))
                 let preceding = paletteFrame
                 paletteFrame = try await recorder.wait(after: preceding.sequence, description: "palette cycle retains values, history mode and native focus") {
                     $0.metricsHistory("empty") && $0.metricsValue("CPU", 28) && $0.metricsValue("RAM", 48)
                         && $0.metricsFocused("Cycle history") && $0.focusedIdentity == preceding.focusedIdentity
                         && $0.raster.cells != preceding.raster.cells && $0.metricsHaveTargetDials()
+                        && $0.hasThemeCanvas(appearance) && $0.metricsHaveActionOutlines(theme: appearance.theme)
                 }
             }
             #expect(paletteFrame.raster.cells == dials.raster.cells)
@@ -217,6 +219,18 @@ private extension SemanticHostFrame {
         semantics.accessibilityNodes.contains {
             $0.identity == focusedIdentity && $0.role == .button && $0.label == label
         }
+    }
+
+    func metricsHaveActionOutlines(theme: ChioStyle) -> Bool {
+        metricsButtonOutline("Next sample", color: theme.colors.border)
+            && metricsButtonOutline("Cycle history", color: theme.colors.accent)
+    }
+
+    private func metricsButtonOutline(_ label: String, color: Color) -> Bool {
+        guard let node = semantics.accessibilityNodes.first(where: { $0.role == .button && $0.label == label })
+        else { return false }
+        let origin = node.rect.origin
+        return raster.cells[origin.y][origin.x].style?.foregroundColor == color
     }
 
     func metricsValue(_ label: String, _ percent: Int) -> Bool {

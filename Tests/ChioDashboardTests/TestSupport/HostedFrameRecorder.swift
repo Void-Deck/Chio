@@ -1,3 +1,4 @@
+@testable import ChioDashboard
 import SwiftTUIRuntime
 
 /// Records the runtime's public host frames without reading application storage.
@@ -71,5 +72,14 @@ final class HostedFrameRecorder {
         var description: String {
             "Timed out waiting for \(expectation). Focus: \(focus). Recent observations (up to 64):\n\(observations)\nRaster:\n\(raster)"
         }
+    }
+}
+
+extension SemanticHostFrame {
+    /// Canvas paint identifies a theme change even while control paint is still moving.
+    func hasThemeCanvas(_ appearance: ExampleTheme) -> Bool {
+        let theme = appearance.theme
+        let canvas = theme.surfaces.canvas.resolve(base: theme.colors.surface)
+        return raster.cells.first?.first?.style?.backgroundColor == canvas
     }
 }
