@@ -19,7 +19,7 @@ struct SearchableChecklistSpecTests {
         let log = ChecklistSpecRowLog()
         let surface = DefaultRenderer().render(
             ChecklistSpecScene(items: ChecklistSpecItem.make(count), layout: layout, rowShape: .single,
-                               isFixedHeight: false, log: log).style(.default),
+                               usesVerticalFixedSize: false, log: log).style(.default),
             proposal: ProposedViewSize(width: Self.viewport.width, height: Self.viewport.height)
         ).rasterSurface
         let visible = ChecklistSpecItem.visibleIDs(in: surface.lines)
@@ -36,7 +36,7 @@ struct SearchableChecklistSpecTests {
         let log = ChecklistSpecRowLog()
         let items = ChecklistSpecItem.make(10_000)
         let harness = try RunLoopTestHarness(size: Self.viewport) {
-            ChecklistSpecScene(items: items, layout: layout, rowShape: .single, isFixedHeight: false, log: log)
+            ChecklistSpecScene(items: items, layout: layout, rowShape: .single, usesVerticalFixedSize: false, log: log)
                 .style(.default)
         }
         defer { harness.shutdown() }
@@ -53,7 +53,7 @@ struct SearchableChecklistSpecTests {
     func finiteViewportFills(rowShape: ChecklistSpecRowShape) throws {
         let surface = DefaultRenderer().render(
             ChecklistSpecScene(items: ChecklistSpecItem.make(1_000), layout: .stacked, rowShape: rowShape,
-                               isFixedHeight: false, log: ChecklistSpecRowLog()).style(.default),
+                               usesVerticalFixedSize: false, log: ChecklistSpecRowLog()).style(.default),
             proposal: ProposedViewSize(width: Self.viewport.width, height: Self.viewport.height)
         ).rasterSurface
         let visible = ChecklistSpecItem.visibleIDs(in: surface.lines)
@@ -69,7 +69,7 @@ struct SearchableChecklistSpecTests {
         let log = ChecklistSpecRowLog()
         let surface = DefaultRenderer().render(
             ChecklistSpecScene(items: ChecklistSpecItem.make(1_000), layout: .stacked, rowShape: rowShape,
-                               isFixedHeight: true, log: log).style(.default),
+                               usesVerticalFixedSize: true, log: log).style(.default),
             proposal: ProposedViewSize(width: Self.viewport.width, height: Self.viewport.height)
         ).rasterSurface
         let itemLines = surface.lines.filter { ChecklistSpecItem.id(in: $0) != nil }
@@ -83,18 +83,18 @@ struct SearchableChecklistSpecTests {
 
     @Test("Under vertical fixedSize search, focus and toggling still work")
     func intrinsicCompositionStaysUsable() throws {
-        try expectSearchAndToggle(isFixedHeight: true, count: 50)
+        try expectSearchAndToggle(usesVerticalFixedSize: true, count: 50)
     }
 
     @Test("Smoke: search, focus and toggling are unchanged in a finite viewport with 1,000 items")
     func behaviourUnchanged() throws {
-        try expectSearchAndToggle(isFixedHeight: false, count: 1_000)
+        try expectSearchAndToggle(usesVerticalFixedSize: false, count: 1_000)
     }
 
-    private func expectSearchAndToggle(isFixedHeight: Bool, count: Int) throws {
+    private func expectSearchAndToggle(usesVerticalFixedSize: Bool, count: Int) throws {
         let items = ChecklistSpecItem.make(count)
         let harness = try RunLoopTestHarness(size: Self.viewport) {
-            ChecklistSpecInteractiveScene(items: items, isFixedHeight: isFixedHeight).style(.default)
+            ChecklistSpecInteractiveScene(items: items, usesVerticalFixedSize: usesVerticalFixedSize).style(.default)
         }
         defer { harness.shutdown() }
         try settle(harness)
@@ -118,7 +118,7 @@ struct SearchableChecklistSpecTests {
         #expect(second.contains { $0.contains("Q=0004 C=4,40") }, "\(second.joined(separator: "\n"))")
         let shown = ChecklistSpecItem.visibleIDs(in: second)
         #expect(shown.contains(40), "the focused row is not visible")
-        if isFixedHeight {
+        if usesVerticalFixedSize {
             #expect(shown == [40])
         }
         let row = second.first { ChecklistSpecItem.id(in: $0) == 40 }
@@ -209,7 +209,7 @@ private struct ChecklistSpecScene: View {
     let items: [ChecklistSpecItem]
     let layout: ChecklistSpecLayout
     let rowShape: ChecklistSpecRowShape
-    let isFixedHeight: Bool
+    let usesVerticalFixedSize: Bool
     let log: ChecklistSpecRowLog
     @State private var selection: Set<Int> = []
 
@@ -227,7 +227,7 @@ private struct ChecklistSpecScene: View {
     }
 
     @ViewBuilder private var control: some View {
-        if isFixedHeight {
+        if usesVerticalFixedSize {
             checklist.fixedSize(horizontal: false, vertical: true)
         } else {
             checklist
@@ -268,7 +268,7 @@ private struct ChecklistSpecRow: View {
 @MainActor
 private struct ChecklistSpecInteractiveScene: View {
     let items: [ChecklistSpecItem]
-    let isFixedHeight: Bool
+    let usesVerticalFixedSize: Bool
     @State private var query = ""
     @State private var selection: Set<Int> = []
 
@@ -279,7 +279,7 @@ private struct ChecklistSpecInteractiveScene: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Spec header")
-            if isFixedHeight {
+            if usesVerticalFixedSize {
                 checklist.fixedSize(horizontal: false, vertical: true)
             } else {
                 checklist

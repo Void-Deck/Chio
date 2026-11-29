@@ -19,7 +19,7 @@ struct SearchableListSpecTests {
         let log = ListSpecRowLog()
         let surface = DefaultRenderer().render(
             ListSpecScene(items: ListSpecItem.make(count), layout: layout, rowShape: .single,
-                          isFixedHeight: false, log: log).style(.default),
+                          usesVerticalFixedSize: false, log: log).style(.default),
             proposal: ProposedViewSize(width: Self.viewport.width, height: Self.viewport.height)
         ).rasterSurface
         let visible = ListSpecItem.visibleIDs(in: surface.lines)
@@ -35,7 +35,7 @@ struct SearchableListSpecTests {
         let log = ListSpecRowLog()
         let items = ListSpecItem.make(10_000)
         let harness = try RunLoopTestHarness(size: Self.viewport) {
-            ListSpecScene(items: items, layout: layout, rowShape: .single, isFixedHeight: false, log: log)
+            ListSpecScene(items: items, layout: layout, rowShape: .single, usesVerticalFixedSize: false, log: log)
                 .style(.default)
         }
         defer { harness.shutdown() }
@@ -52,7 +52,7 @@ struct SearchableListSpecTests {
     func finiteViewportFills(rowShape: ListSpecRowShape) throws {
         let surface = DefaultRenderer().render(
             ListSpecScene(items: ListSpecItem.make(1_000), layout: .stacked, rowShape: rowShape,
-                          isFixedHeight: false, log: ListSpecRowLog()).style(.default),
+                          usesVerticalFixedSize: false, log: ListSpecRowLog()).style(.default),
             proposal: ProposedViewSize(width: Self.viewport.width, height: Self.viewport.height)
         ).rasterSurface
         let visible = ListSpecItem.visibleIDs(in: surface.lines)
@@ -68,7 +68,7 @@ struct SearchableListSpecTests {
         let log = ListSpecRowLog()
         let surface = DefaultRenderer().render(
             ListSpecScene(items: ListSpecItem.make(1_000), layout: .stacked, rowShape: rowShape,
-                          isFixedHeight: true, log: log).style(.default),
+                          usesVerticalFixedSize: true, log: log).style(.default),
             proposal: ProposedViewSize(width: Self.viewport.width, height: Self.viewport.height)
         ).rasterSurface
         let itemLines = surface.lines.filter { ListSpecItem.id(in: $0) != nil }
@@ -82,18 +82,18 @@ struct SearchableListSpecTests {
 
     @Test("Under vertical fixedSize search, selection and activation still work")
     func intrinsicCompositionStaysUsable() throws {
-        try expectSearchSelectAndActivate(isFixedHeight: true, count: 50)
+        try expectSearchSelectAndActivate(usesVerticalFixedSize: true, count: 50)
     }
 
     @Test("Smoke: search, selection and activation are unchanged in a finite viewport with 1,000 items")
     func behaviourUnchanged() throws {
-        try expectSearchSelectAndActivate(isFixedHeight: false, count: 1_000)
+        try expectSearchSelectAndActivate(usesVerticalFixedSize: false, count: 1_000)
     }
 
-    private func expectSearchSelectAndActivate(isFixedHeight: Bool, count: Int) throws {
+    private func expectSearchSelectAndActivate(usesVerticalFixedSize: Bool, count: Int) throws {
         let items = ListSpecItem.make(count)
         let harness = try RunLoopTestHarness(size: Self.viewport) {
-            ListSpecInteractiveScene(items: items, isFixedHeight: isFixedHeight).style(.default)
+            ListSpecInteractiveScene(items: items, usesVerticalFixedSize: usesVerticalFixedSize).style(.default)
         }
         defer { harness.shutdown() }
         try settle(harness)
@@ -111,7 +111,7 @@ struct SearchableListSpecTests {
         let moved = harness.lines
         #expect(moved.contains { $0.contains("Q=0004 S=40 A=-") }, "\(moved.joined(separator: "\n"))")
         #expect(ListSpecItem.visibleIDs(in: moved).contains(40), "the selected row is not visible")
-        if isFixedHeight {
+        if usesVerticalFixedSize {
             #expect(ListSpecItem.visibleIDs(in: moved) == [40])
         }
 
@@ -203,7 +203,7 @@ private struct ListSpecScene: View {
     let items: [ListSpecItem]
     let layout: ListSpecLayout
     let rowShape: ListSpecRowShape
-    let isFixedHeight: Bool
+    let usesVerticalFixedSize: Bool
     let log: ListSpecRowLog
     @State private var selection: Int? = 1
 
@@ -221,7 +221,7 @@ private struct ListSpecScene: View {
     }
 
     @ViewBuilder private var control: some View {
-        if isFixedHeight {
+        if usesVerticalFixedSize {
             list.fixedSize(horizontal: false, vertical: true)
         } else {
             list
@@ -262,7 +262,7 @@ private struct ListSpecRow: View {
 @MainActor
 private struct ListSpecInteractiveScene: View {
     let items: [ListSpecItem]
-    let isFixedHeight: Bool
+    let usesVerticalFixedSize: Bool
     @State private var query = ""
     @State private var selection: Int? = 1
     @State private var activated: Int?
@@ -270,7 +270,7 @@ private struct ListSpecInteractiveScene: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Spec header")
-            if isFixedHeight {
+            if usesVerticalFixedSize {
                 list.fixedSize(horizontal: false, vertical: true)
             } else {
                 list

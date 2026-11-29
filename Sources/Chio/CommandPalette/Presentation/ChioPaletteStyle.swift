@@ -148,8 +148,8 @@ extension ChioPaletteBody: View {
         let selectionBinding = $selection
         let startBinding = $visibleStart
         let rows = matches
-        let visibleIDs = rows.map(\.id)
-        let selectedID = SearchSelection.reconciled(selection, visibleIDs: visibleIDs)
+        let matchedIDs = rows.map(\.id)
+        let selectedID = SearchSelection.reconciled(selection, visibleIDs: matchedIDs)
         let selectedIndex = rows.firstIndex { $0.id == selectedID } ?? 0
         let start = windowStart(count: rows.count, selectedIndex: selectedIndex, preferredStart: visibleStart)
         let visible = Array(rows.dropFirst(start).prefix(maximumVisibleRows))
@@ -192,7 +192,7 @@ extension ChioPaletteBody: View {
             startBinding.wrappedValue = 0
             isSearchFocused = true
         }
-        .onChange(of: visibleIDs, initial: true) { _, ids in
+        .onChange(of: matchedIDs, initial: true) { _, ids in
             selectionBinding.wrappedValue = SearchSelection.reconciled(selectionBinding.wrappedValue, visibleIDs: ids)
             startBinding.wrappedValue = 0
         }

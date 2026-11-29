@@ -49,8 +49,9 @@ SwiftTUI retains measurement, focus, selection navigation and scrolling.
 The results pane offers a one-cell ideal height and expands to the height its
 parent provides. This bounds SwiftTUI's ideal-size probe, so the native list
 builds only about a viewport of rows. Under an explicit vertical `fixedSize`
-or another intrinsic-height composition, the pane is one cell tall and shows
-only the first line of one result row. Give the list a finite height
+or another intrinsic-height composition, the pane is one cell tall. It shows
+one cell of one result row, so row padding, a theme row inset or tall content
+can leave only blank space or clip the row label. Give the list a finite height
 instead. See [searchable collection measurement](../../../Docs/Decisions/NativeIntegration.md#searchable-collection-measurement).
 
 ## Source and verification
