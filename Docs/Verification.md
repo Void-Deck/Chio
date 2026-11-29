@@ -2058,6 +2058,11 @@ the true-color run must preserve authored RGB.
 workloads through SwiftTUI’s virtual run loop. It records initial render, input
 latency, frame counts and idle wakes, and compares reports across revisions.
 
+A performance-affecting PR must cite a `--compare` result against the
+[retained baseline](Performance/README.md) or explain why the comparison does
+not apply. Performance measurement runs locally because CI has no dedicated
+quiet runner.
+
 ### Instrumentation
 
 Instrument changes additionally verify independent current/target/reference facts,
