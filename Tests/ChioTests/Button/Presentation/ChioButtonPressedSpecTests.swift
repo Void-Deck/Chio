@@ -11,75 +11,6 @@ import Testing
 // The harness renders synchronously on its virtual clock, so "the first frame after the press" is the
 // frame it presents when send returns. The pointer stays down until the test sends .up.
 
-/// Themes named by the spec.
-enum SpecTheme: String, CaseIterable, Sendable {
-    case standard, light, btop, opencode
-
-    var style: ChioStyle {
-        switch self {
-        case .standard: .default
-        case .light: .light
-        case .btop: .btop
-        case .opencode: .opencode
-        }
-    }
-}
-
-/// Resolves colours as the terminal writer does: an OKLab mix over the backdrop weighted by alpha.
-enum SpecColor {
-    static func resolved(_ color: Color, over backdrop: Color) -> Color {
-        let alpha = color.alpha
-        if alpha >= 1 { return color }
-        if alpha <= 0 { return backdrop }
-        let under = oklab(backdrop), over = oklab(color)
-        let mixed = (under.0 + (over.0 - under.0) * alpha,
-                     under.1 + (over.1 - under.1) * alpha,
-                     under.2 + (over.2 - under.2) * alpha)
-        let rgb = fromOKLab(mixed)
-        return Color(red: rgb.0, green: rgb.1, blue: rgb.2)
-    }
-
-    /// The colour `color` would have at `opacity` over `backdrop` (both opaque).
-    static func mixed(_ color: Color, over backdrop: Color, opacity: Double) -> Color {
-        var translucent = color
-        translucent.alpha = opacity
-        return resolved(translucent, over: backdrop)
-    }
-
-    static func isClose(_ lhs: Color, _ rhs: Color, tolerance: Double = 0.012) -> Bool {
-        abs(lhs.red - rhs.red) <= tolerance && abs(lhs.green - rhs.green) <= tolerance
-            && abs(lhs.blue - rhs.blue) <= tolerance
-    }
-
-    private static func toLinear(_ value: Double) -> Double {
-        value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-    }
-
-    private static func fromLinear(_ value: Double) -> Double {
-        let clamped = max(0, min(1, value))
-        return clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * pow(clamped, 1 / 2.4) - 0.055
-    }
-
-    private static func oklab(_ color: Color) -> (Double, Double, Double) {
-        let r = toLinear(color.red), g = toLinear(color.green), b = toLinear(color.blue)
-        let l = cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
-        let m = cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
-        let s = cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
-        return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-                1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
-    }
-
-    private static func fromOKLab(_ lab: (Double, Double, Double)) -> (Double, Double, Double) {
-        let l = pow(lab.0 + 0.3963377774 * lab.1 + 0.2158037573 * lab.2, 3)
-        let m = pow(lab.0 - 0.1055613458 * lab.1 - 0.0638541728 * lab.2, 3)
-        let s = pow(lab.0 - 0.0894841775 * lab.1 - 1.2914855480 * lab.2, 3)
-        return (fromLinear(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-                fromLinear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-                fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s))
-    }
-}
-
 @MainActor
 @Suite(.serialized)
 struct ChioButtonPressedSpecTests {
@@ -95,18 +26,22 @@ struct ChioButtonPressedSpecTests {
         // Control: before the press the label area shows the enclosing surface.
         #expect(box.interior(in: harness.frame).allSatisfy { Self.isColor($0.background, style.colors.surface) })
 
-        try harness.send(MouseEvent(kind: .down(.primary), location: box.center))
+        try Self.sendOneFrame(harness, MouseEvent(kind: .down(.primary), location: box.center))
         // The pressed fill is instant: it must be on the very first frame after the press,
         // including when the press also moves focus onto the button (Remove).
-        let first = box.interior(in: harness.frame)
+        let firstFrame = TerminalBlend.resolve(harness.frame)
+        let first = box.interior(in: firstFrame)
         #expect(!first.isEmpty)
         #expect(first.allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) },
                 "\(label): fill missing on the first frame after the press")
+        #expect(box.ring(in: firstFrame).allSatisfy { Self.isColor($0.background, style.colors.surface) },
+                "\(label): the fill stays inside the border; border cells keep the enclosing background")
 
         // Settled: the fill is held and the border is the tone.
         try StyleMotionDriver.runToRest(harness)
         let settled = TerminalBlend.resolve(harness.frame)
         #expect(box.interior(in: settled).allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) })
+        #expect(box.ring(in: settled).allSatisfy { Self.isColor($0.background, style.colors.surface) })
         #expect(Self.isColor(box.corner(in: settled).foreground, tone), "\(label) keeps its tone border")
         let glyph = box.interior(in: settled).first { $0.character == label.first }
         #expect(glyph.map { Self.isColor($0.foreground, style.colors.foreground) } == true, "label foreground is kept")
@@ -125,7 +60,8 @@ struct ChioButtonPressedSpecTests {
         try StyleMotionDriver.runToRest(harness)
         #expect(box.interior(in: harness.frame).allSatisfy { Self.isColor($0.background, style.colors.selectedSurface) })
 
-        try harness.send(MouseEvent(kind: .up(.primary), location: box.center))
+        try Self.sendOneFrame(harness, MouseEvent(kind: .up(.primary), location: box.center))
+        #expect(harness.lines.contains { $0.contains("Activations=1") }, "\(label): the release activated the button")
         let first = box.interior(in: harness.frame)
         #expect(first.allSatisfy { Self.isColor($0.background, style.colors.surface) },
                 "\(label): fill still present on the first frame after the release")
@@ -163,11 +99,18 @@ struct ChioButtonPressedSpecTests {
         let before = disabled.cells(in: harness.frame)
 
         try harness.send(MouseEvent(kind: .down(.primary), location: disabled.center))
-        #expect(disabled.cells(in: harness.frame) == before, "disabled and pressed paints identically on the first frame")
+        #expect(disabled.cells(in: harness.frame) == before, "disabled and pressed: unchanged on whatever frame the press produced")
+        // The press may produce no frame, so force an independent redraw while the pointer is still
+        // down: that presentation is fresh and follows the disabled press.
+        let beforeRedraw = harness.frameCount
+        try harness.render()
+        #expect(harness.frameCount > beforeRedraw, "a fresh presentation while the pointer is still down")
+        #expect(disabled.cells(in: harness.frame) == before, "disabled and pressed paints identically while held")
         try StyleMotionDriver.runToRest(harness)
         #expect(disabled.cells(in: harness.frame) == before, "and once settled")
         #expect(!disabled.cells(in: harness.frame).contains { Self.isColor($0.background, style.colors.selectedSurface) })
         try harness.send(MouseEvent(kind: .up(.primary), location: disabled.center))
+        #expect(harness.lines.contains { $0.contains("Activations=0") }, "the disabled button did not activate")
 
         // Positive control: the same route presses an enabled button in this scene, and a fresh
         // frame after that input shows its fill while the disabled button is still unchanged.
@@ -209,6 +152,14 @@ struct ChioButtonPressedSpecTests {
         resolved.distance(to: TerminalBlend.blend(color, over: .black, fallback: .black)) <= 1.0 / 255
     }
 
+    /// Sends `event` and proves the frame read afterwards is the one presentation it caused: the harness
+    /// drains every frame due at that instant and exposes only the last, so the count must rise by one.
+    private static func sendOneFrame(_ harness: RunLoopTestHarness<AnyView>, _ event: MouseEvent) throws {
+        let before = harness.frameCount
+        try harness.send(event)
+        #expect(harness.frameCount - before == 1, "the input produced exactly one presentation")
+    }
+
     private func makeHarness(theme: SpecTheme, reduceMotion: Bool = false) throws -> RunLoopTestHarness<AnyView> {
         try RunLoopTestHarness(size: CellSize(width: 36, height: 14)) {
             PressedSpecView(theme: theme, reduceMotion: reduceMotion).erased
@@ -218,13 +169,12 @@ struct ChioButtonPressedSpecTests {
 
 /// Layout of the scene's three buttons: stacked at the origin, three rows tall, one blank row apart.
 private struct ButtonBox {
-    let label: String
     let top: Int
     let width: Int
 
     static func named(_ label: String, style: ChioStyle) -> ButtonBox {
         let index = ["Publish", "Remove", "Unavailable"].firstIndex(of: label) ?? 0
-        return ButtonBox(label: label, top: index * 4, width: label.count + 2 * style.spacing.horizontalInset + 2)
+        return ButtonBox(top: index * 4, width: label.count + 2 * style.spacing.horizontalInset + 2)
     }
 
     var center: Point { Point(x: Double(width / 2), y: Double(top + 1)) }
@@ -233,6 +183,16 @@ private struct ButtonBox {
     func interior(in surface: RasterSurface) -> [ResolvedCell] { interior(in: TerminalBlend.resolve(surface)) }
     func interior(in cells: [[ResolvedCell]]) -> [ResolvedCell] { (1..<(width - 1)).map { cells[top + 1][$0] } }
     func corner(in cells: [[ResolvedCell]]) -> ResolvedCell { cells[top][0] }
+    /// The outset border cells: the outer ring of the button's rectangle.
+    func ring(in cells: [[ResolvedCell]]) -> [ResolvedCell] {
+        var ring: [ResolvedCell] = []
+        for y in top..<(top + 3) {
+            for x in 0..<width where y == top || y == top + 2 || x == 0 || x == width - 1 {
+                ring.append(cells[y][x])
+            }
+        }
+        return ring
+    }
     /// Every cell of the button, border included.
     func cells(in surface: RasterSurface) -> [ResolvedCell] {
         let cells = TerminalBlend.resolve(surface)
@@ -244,14 +204,18 @@ private struct ButtonBox {
 private struct PressedSpecView: View {
     let theme: SpecTheme
     let reduceMotion: Bool
+    // Enabled actions write tracked state: SwiftTUI schedules an extra post-action presentation after an
+    // action that writes none, which would make "the first frame after the release" ambiguous.
+    @State private var activations = 0
 
     var erased: AnyView { AnyView(self) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Button("Publish") {}
-            Button("Remove", role: .destructive) {}
+            Button("Publish") { activations += 1 }
+            Button("Remove", role: .destructive) { activations += 1 }
             Button("Unavailable") {}.disabled(true)
+            Text("Activations=\(activations)")
         }
         .buttonStyle(ChioButtonStyle(theme: theme.style))
         .environment(\.accessibilityReduceMotion, reduceMotion)

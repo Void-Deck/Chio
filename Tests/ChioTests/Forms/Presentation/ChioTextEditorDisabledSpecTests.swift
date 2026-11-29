@@ -9,7 +9,28 @@ import Testing
 // (disabled controls dim at 60%) and Docs/Decisions/Motion.md "Delivered style motion" (enabled changes
 // ease over 165 ms; reduced motion applies end states on the key frame). Static states render through
 // DefaultRenderer; the focused case runs through HostedSceneSession; enable-change motion runs on
-// RunLoopTestHarness's virtual clock. Translucent colours resolve with SpecColor (OKLab mix).
+// RunLoopTestHarness's virtual clock. Translucent colours resolve with TerminalBlend, as the terminal writer does.
+
+/// Opaque colour arithmetic for this suite, on the shared `TerminalBlend` (OKLab mix by alpha).
+private enum EditorColor {
+    static func resolved(_ color: Color, over backdrop: Color) -> Color {
+        let under = BlendedColor(red: backdrop.red, green: backdrop.green, blue: backdrop.blue)
+        let mixed = TerminalBlend.blend(color, over: under, fallback: under)
+        return Color(red: mixed.red, green: mixed.green, blue: mixed.blue)
+    }
+
+    /// The colour `color` would have at `opacity` over `backdrop`.
+    static func mixed(_ color: Color, over backdrop: Color, opacity: Double) -> Color {
+        var translucent = color
+        translucent.alpha = opacity
+        return resolved(translucent, over: backdrop)
+    }
+
+    static func isClose(_ lhs: Color, _ rhs: Color, tolerance: Double = 0.012) -> Bool {
+        abs(lhs.red - rhs.red) <= tolerance && abs(lhs.green - rhs.green) <= tolerance
+            && abs(lhs.blue - rhs.blue) <= tolerance
+    }
+}
 
 private let backdrop = Color(hexRGB: 0x2E5E3A)
 private let disabledOpacity = 0.6
@@ -43,7 +64,7 @@ struct ChioTextEditorDisabledSpecTests {
         // Frame surface: interior cells are surface at 0.6 over the backdrop.
         #expect(Self.surfaceIsDimmed(disabled.surface.cells, disabled.interior, surface: style.colors.surface),
                 "interior cells are the surface at 60% over the backdrop")
-        #expect(!SpecColor.isClose(SpecColor.mixed(style.colors.surface, over: backdrop, opacity: disabledOpacity),
+        #expect(!EditorColor.isClose(EditorColor.mixed(style.colors.surface, over: backdrop, opacity: disabledOpacity),
                                    style.colors.surface), "theme sanity: dimmed surface differs")
         #expect(Self.surfaceIsOpaque(enabled.surface.cells, enabled.interior, surface: style.colors.surface))
         #expect(Self.borderIsDimmed(disabled.surface.cells, disabled.border, border: style.colors.border),
@@ -69,7 +90,7 @@ struct ChioTextEditorDisabledSpecTests {
         })
         let glyph = styled.cell(glyphPoint)
         let foreground = try #require(glyph.style?.foregroundColor)
-        let resolvedSurface = SpecColor.resolved(glyph.style?.backgroundColor ?? backdrop, over: backdrop)
+        let resolvedSurface = EditorColor.resolved(glyph.style?.backgroundColor ?? backdrop, over: backdrop)
         let reference = DefaultRenderer().render(
             TextEditor(text: .constant(text))
                 .textEditorStyle(ReferenceEditorStyle(inset: style.spacing.horizontalInset, surface: resolvedSurface))
@@ -84,7 +105,7 @@ struct ChioTextEditorDisabledSpecTests {
         let expected = try #require(referenceGlyph.style?.foregroundColor)
         #expect(foreground.alpha == 1, "no translucency added to the glyph")
         #expect(expected.alpha == 1)
-        #expect(SpecColor.isClose(foreground, expected, tolerance: 0.003),
+        #expect(EditorColor.isClose(foreground, expected, tolerance: 0.003),
                 "glyph matches native disabled paint over the resolved surface: got \(foreground.red) \(foreground.green) \(foreground.blue), native \(expected.red) \(expected.green) \(expected.blue)")
         let enabled = try render(style, text: text, enabled: true)
         let enabledGlyph = try #require(enabled.surface.cells.flatMap { $0 }.first { $0.character == "L" })
@@ -155,13 +176,17 @@ struct ChioTextEditorDisabledSpecTests {
             frames.append((start.duration(to: harness.now), harness.frame.cells))
         }
         let last = try #require(frames.last)
+        #expect(harness.nextWake == nil, "the scene came to rest")
         #expect(frames.count > 1, "the change was scheduled over further frames, not snapped")
         #expect(last.offset == StyleMotionRules.duration || last.offset == StyleMotionRules.duration + StyleMotionRules.cadence,
                 "the last frame is at \(last.offset), not 165 ms (or one settled frame after)")
         #expect(Self.surfaceIsDimmed(last.cells, editor.interior, surface: style.colors.surface), "end state: surface at 60%")
         #expect(Self.borderIsDimmed(last.cells, editor.border, border: style.colors.border), "end state: border at 60%")
         if let atDuration = frames.last(where: { $0.offset == StyleMotionRules.duration }) {
-            #expect(Self.surfaceIsDimmed(atDuration.cells, editor.interior, surface: style.colors.surface))
+            #expect(Self.surfaceIsDimmed(atDuration.cells, editor.interior, surface: style.colors.surface),
+                    "surface is final at 165 ms")
+            #expect(Self.borderIsDimmed(atDuration.cells, editor.border, border: style.colors.border),
+                    "border is final at 165 ms")
         } else {
             Issue.record("no frame was presented at 165 ms")
         }
@@ -169,13 +194,13 @@ struct ChioTextEditorDisabledSpecTests {
                 "the key frame is not yet the end state")
 
         let surfaceStart = Self.blended(style.colors.surface)
-        let surfaceEnd = Self.blended(SpecColor.mixed(style.colors.surface, over: backdrop, opacity: disabledOpacity))
+        let surfaceEnd = Self.blended(EditorColor.mixed(style.colors.surface, over: backdrop, opacity: disabledOpacity))
         let surfacePoint = editor.interior[0]
         #expect(frames.contains { Self.resolvedBackground($0.cells, surfacePoint).isStrictlyBetween(surfaceStart, surfaceEnd) },
                 "some frame paints the surface strictly between enabled and dimmed")
         let borderPoint = editor.border[0]
         let borderStart = Self.blended(style.colors.border)
-        let borderEnd = Self.blended(SpecColor.mixed(style.colors.border, over: backdrop, opacity: disabledOpacity))
+        let borderEnd = Self.blended(EditorColor.mixed(style.colors.border, over: backdrop, opacity: disabledOpacity))
         #expect(frames.contains { Self.resolvedForeground($0.cells, borderPoint).isStrictlyBetween(borderStart, borderEnd) },
                 "some frame paints the border strictly between enabled and dimmed")
     }
@@ -209,31 +234,31 @@ struct ChioTextEditorDisabledSpecTests {
     }
 
     private static func resolvedBackground(_ cells: [[RasterCell]], _ point: CellPoint) -> BlendedColor {
-        blended(SpecColor.resolved(cells[point.y][point.x].style?.backgroundColor ?? backdrop, over: backdrop))
+        blended(EditorColor.resolved(cells[point.y][point.x].style?.backgroundColor ?? backdrop, over: backdrop))
     }
 
     private static func resolvedForeground(_ cells: [[RasterCell]], _ point: CellPoint) -> BlendedColor {
-        let background = SpecColor.resolved(cells[point.y][point.x].style?.backgroundColor ?? backdrop, over: backdrop)
+        let background = EditorColor.resolved(cells[point.y][point.x].style?.backgroundColor ?? backdrop, over: backdrop)
         guard let foreground = cells[point.y][point.x].style?.foregroundColor else { return blended(background) }
-        return blended(SpecColor.resolved(foreground, over: background))
+        return blended(EditorColor.resolved(foreground, over: background))
     }
 
     // MARK: Rendering helpers
 
     private static func surfaceIsDimmed(_ cells: [[RasterCell]], _ points: [CellPoint], surface: Color) -> Bool {
-        let expected = SpecColor.mixed(surface, over: backdrop, opacity: disabledOpacity)
+        let expected = EditorColor.mixed(surface, over: backdrop, opacity: disabledOpacity)
         return points.allSatisfy {
-            SpecColor.isClose(SpecColor.resolved(cells[$0.y][$0.x].style?.backgroundColor ?? backdrop, over: backdrop), expected)
+            EditorColor.isClose(EditorColor.resolved(cells[$0.y][$0.x].style?.backgroundColor ?? backdrop, over: backdrop), expected)
         }
     }
 
     private static func borderIsDimmed(_ cells: [[RasterCell]], _ points: [CellPoint], border: Color) -> Bool {
         points.allSatisfy { point in
             let cell = cells[point.y][point.x]
-            let background = SpecColor.resolved(cell.style?.backgroundColor ?? backdrop, over: backdrop)
+            let background = EditorColor.resolved(cell.style?.backgroundColor ?? backdrop, over: backdrop)
             guard let foreground = cell.style?.foregroundColor else { return false }
-            let expected = SpecColor.mixed(border, over: background, opacity: disabledOpacity)
-            return SpecColor.isClose(SpecColor.resolved(foreground, over: background), expected)
+            let expected = EditorColor.mixed(border, over: background, opacity: disabledOpacity)
+            return EditorColor.isClose(EditorColor.resolved(foreground, over: background), expected)
         }
     }
 
