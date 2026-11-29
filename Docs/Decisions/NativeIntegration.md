@@ -88,7 +88,7 @@ renderer, focus system or hidden dependency patch.
 | Layout and lifecycle | Nested tab strips can receive stale width proposals; expanded disclosure focus includes descendants. Keep the documented native contracts for [scrolling](Scrolling.md#scrolling), [tabs](Tabs.md#tabs) and [disclosure](DisclosureGroups.md#expandable-groups-and-trees). |
 | Choice composition | Changing choice fields inside `GeometryReader` triggered a native debug lifecycle-publication assertion. The full-window example uses `terminalSize`; arbitrary nesting remains unproved. |
 | List density and focus | The 0.2.0 candidate adds merged #57 to the previous #46/#47/#56 corrections. Chio qualification of composed-row padding, pointer and style changes passes on macOS/Linux. See [dynamic spacing](#dynamic-row-spacing-candidate) and [retained qualification](#current-row-qualification). |
-| Collection measurement | Native ideal-size probes can realize all rows before a bounded viewport commits and emit deferred `collection.unboundedRealization` warnings. Small fixtures do not prove virtualization or large-dataset performance; diagnostics are retained. |
+| Collection measurement | Native ideal-size probes can realize all rows before a bounded viewport commits and emit deferred `collection.unboundedRealization` warnings. See [searchable collection measurement](#searchable-collection-measurement). |
 | Early input | Search, palette and form handoffs cover documented type-ahead/batched paths. Arbitrary multi-control input before presentation settles needs native support, not an application-built editor or focus graph. |
 | Editor navigation | SwiftTUI 0.19.3 records STUI-1180 as fixed upstream: focused text inputs consume Home and End at their edges. Chio has not requalified the appearance capture without its Left-before-End step. On the earlier pin, the appearance study at 36 × 18 reproduced unhandled End at the end of a native text field scrolling the enclosing ScrollView to the bottom; ordinary editing remained focused. |
 | Cooperative shutdown | The current pin retains [merged #48](https://github.com/SwiftTUI/swift-tui/pull/48), superseding #45. Accepted quit/EOF retains final-input presentation and synchronous follow-ups without draining unrelated continuous writes. Arbitrarily expensive frames/callbacks and application producers retain their own bounds and ownership. |
@@ -209,6 +209,21 @@ arbitrarily expensive frames or application callbacks.
 [Verification](../Verification.md#startup-input-investigation) retains the original
 investigation; [current qualification](../Verification.md#borrowed-output-adoption-qualification)
 owns the merged-pin qualification. Application release adoption remains separate.
+
+## Searchable collection measurement
+
+On SwiftTUI 0.25.2, a direct-data native `List` at the root of a 100 × 30
+surface requests 27 distinct row IDs at both 1,000 and 10,000 rows. Put the same
+list between a search field and footer in a native `VStack` and its ideal-height
+probe requests every row, even though the final placement has a finite height.
+The indexed source remains active. The upstream measurement path realizes the
+full source when the height proposal is unbounded and there is no viewport hint.
+
+Chio's searchable controls give the results pane a one-cell ideal height and
+continue to expand it to the space the parent offers. The finite ideal height
+bounds the probe and keeps actual row measurement, interaction, and accessibility
+in the native list. Explicitly intrinsic-height compositions also receive that
+one-cell ideal for the results pane.
 
 ## Tall list rows
 
