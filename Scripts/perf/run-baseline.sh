@@ -75,7 +75,7 @@ shutil.copytree(source, harness)
 
 
 def git(directory, *arguments):
-    return subprocess.check_output(["git", "-C", directory, *arguments], text=True).strip()
+    return subprocess.check_output(["git", "--no-optional-locks", "-C", directory, *arguments], text=True).strip()
 
 
 def fingerprint(paths):
@@ -146,12 +146,20 @@ options=(--disable-sandbox --build-system native --force-resolved-versions -c re
 "$swift" build "${options[@]}"
 binary_directory="$("$swift" build "${options[@]}" --show-bin-path)"
 dependency="$checkout/.build/checkouts/swift-tui"
-if [[ "$(git -C "$dependency" rev-parse HEAD)" != "$swift_tui_revision" ||
-      -n "$(git -C "$dependency" status --porcelain)" ]]; then
+built_swift_tui_revision="$(git -C "$dependency" rev-parse HEAD)"
+if ! swift_tui_status="$(git --no-optional-locks -C "$dependency" status --porcelain)"; then
+  echo "Could not inspect the built SwiftTUI checkout." >&2
+  exit 1
+fi
+if [[ "$built_swift_tui_revision" != "$swift_tui_revision" || -n "$swift_tui_status" ]]; then
   echo "Built SwiftTUI checkout differs from the recorded pin." >&2
   exit 1
 fi
-if [[ -n "$(git status --porcelain --untracked-files=all -- Sources Package.resolved)" ]]; then
+if ! chio_status="$(git --no-optional-locks status --porcelain --untracked-files=all -- Sources Package.resolved)"; then
+  echo "Could not inspect Chio sources or Package.resolved in the disposable checkout." >&2
+  exit 1
+fi
+if [[ -n "$chio_status" ]]; then
   echo "Chio sources or Package.resolved changed in the disposable checkout." >&2
   exit 1
 fi

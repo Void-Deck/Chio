@@ -26,7 +26,7 @@ class SwiftBuildCache:
     # Unknown paths, including all source-root READMEs, remain inputs.
     excluded_roots = {"Docs"}
     excluded_files = {"README.md", "AGENTS.md", "LICENSE", ".github/PULL_REQUEST_TEMPLATE.md"}
-    source_roots = ("Sources", "Examples", "Tests", "Spikes", ".swiftpm/configuration")
+    source_roots = ("Sources", "Examples", "Tests", "Spikes", "Benchmarks", ".swiftpm/configuration")
 
     @staticmethod
     def digest(value):

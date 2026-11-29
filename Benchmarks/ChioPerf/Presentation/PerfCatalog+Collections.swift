@@ -37,13 +37,15 @@ extension PerfCatalog {
             let scroll = [KeyPress(.pageDown), KeyPress(.end)]
             #if !CHIO_PERF_MISSING_ChioListStyle
             scenarios.append(PerfScenario("list-\(count)", covers: ["ChioListStyle"],
-                                          keys: scroll, interaction: "Page Down then End", expected: "Zebra endpoint") {
+                                          keys: scroll, interaction: "Page Down then End", expected: "Zebra endpoint",
+                                          checksFirstKey: true) {
                 NativeListScene(items: items).style(.default)
             })
             #endif
             #if !CHIO_PERF_MISSING_ChioTableStyle
             scenarios.append(PerfScenario("table-\(count)", covers: ["ChioTableStyle"],
-                                          keys: scroll, interaction: "Page Down then End", expected: "Zebra endpoint") {
+                                          keys: scroll, interaction: "Page Down then End", expected: "Zebra endpoint",
+                                          checksFirstKey: true) {
                 NativeTableScene(items: items).style(.default)
             })
             #endif

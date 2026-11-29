@@ -58,7 +58,7 @@ private enum FormControl: String, CaseIterable {
     var expected: String {
         switch self {
         case .field, .secure, .editor: "Characters 1"
-        case .toggle: "Enabled true"
+        case .toggle: "Is on true"
         case .picker: "Choice 1"
         case .slider: "Position 1"
         case .stepper: "Quantity 1"
@@ -69,7 +69,7 @@ private enum FormControl: String, CaseIterable {
 private struct FormScene: View {
     let control: FormControl
     @State private var text = ""
-    @State private var enabled = false
+    @State private var isOn = false
     @State private var choice = 0
     @State private var position = 0.0
     @State private var quantity = 0
@@ -91,8 +91,8 @@ private struct FormScene: View {
                 TextEditor(text: $text).frame(height: 8)
                 Text("Characters \(text.count)")
             case .toggle:
-                Toggle("Mode", isOn: $enabled)
-                Text("Enabled \(enabled)")
+                Toggle("Mode", isOn: $isOn)
+                Text("Is on \(isOn)")
             case .picker:
                 Picker("Mode", selection: $choice) {
                     Text("First").tag(0)
