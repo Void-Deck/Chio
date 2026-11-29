@@ -8,16 +8,18 @@ checks live in [Verification](Verification.md). Completed release scope and resu
 live in [0.2.2](Releases/0.2.2.md) and [0.2.0](Releases/0.2.0.md), with
 [0.1.0](Releases/0.1.0.md) retained as history.
 
-## Current maintenance: SwiftTUI 0.25.2
+## Current maintenance: SwiftTUI 0.26.0
 
-The adoption advances exact SwiftTUI release `0.20.1` to `0.25.2`.
-It follows native 0.22.0 tab-strip keys and activation-only arrow focus.
-Swift Collections and Swift Async Algorithms move to the versions upstream
-requires; other dependencies stay fixed.
-[Dependencies](Decisions/Dependencies.md#swifttui-0252-adoption) owns the contract;
-[Verification](Verification.md#swifttui-0252-qualification) owns the checks.
-Required gates and independent review precede PR readiness. Merge, a new Chio
-release and downstream application adoption remain separate steps.
+The exact SwiftTUI pin advances from `0.25.2` to `0.26.0` with the other
+dependency revisions fixed. Keep the one-cell ideal height for SearchableList
+and SearchableChecklist. The native fix bounds the scroll-hosted List, while
+the ordinary stack still realizes every row during its ideal-height probe.
+Revisit the workaround when the ordinary stack can bound that measurement,
+including the impact on compositions that explicitly request vertical
+`fixedSize`. Lazy-row opacity and offset are candidates for future motion work.
+[Dependencies](Decisions/Dependencies.md#swifttui-0260-adoption) owns the contract.
+[Verification](Verification.md#swifttui-0260-qualification) records the checks.
+Required gates and independent review precede PR readiness.
 
 ## Current maintenance: shared source receipt
 
