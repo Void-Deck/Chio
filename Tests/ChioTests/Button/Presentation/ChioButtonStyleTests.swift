@@ -1,14 +1,59 @@
 import Chio
 import SwiftTUIRuntime
+@_spi(Testing) import SwiftTUITestSupport
 import Testing
 
 @MainActor
 @Suite(.serialized)
 struct ChioButtonStyleTests {
+    // Supplementary comparison at the native input and presentation boundary.
+    @Test("Chio and native buttons present the same number of pointer frames", arguments: [false, true])
+    func pointerPresentationCounts(updatesState: Bool) throws {
+        let native = try measurePointerPresentations(at: Point(x: 2, y: 0), updatesState: updatesState) {
+            $0.buttonStyle(.plain)
+        }
+        let chio = try measurePointerPresentations(at: Point(x: 2, y: 1), updatesState: updatesState) {
+            $0.buttonStyle(ChioButtonStyle())
+        }
+        #expect(native.press == 1)
+        #expect(native.release > 0)
+        // SwiftTUI may schedule a follow-up when the action requests no invalidation.
+        if updatesState {
+            #expect(native.release == 1)
+        }
+        #expect(chio.press == native.press)
+        #expect(chio.release == native.release)
+    }
+
+    private func measurePointerPresentations<Content: View>(
+        at location: Point,
+        updatesState: Bool,
+        style: @escaping (PointerPresentationButton) -> Content
+    ) throws -> (press: Int, release: Int) {
+        var activations = 0
+        let harness = try RunLoopTestHarness(size: CellSize(width: 24, height: 6)) {
+            style(PointerPresentationButton(updatesState: updatesState) { activations += 1 })
+        }
+        defer { harness.shutdown() }
+        try StyleMotionDriver.runToRest(harness)
+
+        let beforePress = harness.frameCount
+        try harness.send(MouseEvent(kind: .down(.primary), location: location))
+        let press = harness.frameCount - beforePress
+        try StyleMotionDriver.runToRest(harness)
+
+        let beforeRelease = harness.frameCount
+        try harness.send(MouseEvent(kind: .up(.primary), location: location))
+        #expect(activations == 1)
+        let expectedLabel = updatesState ? "Release" : "Publish"
+        #expect(harness.lines.contains { $0.contains(expectedLabel) })
+        return (press: press, release: harness.frameCount - beforeRelease)
+    }
+
     @Test("Native button focus changes the outline without painting a rectangle", arguments: [false, true], [false, true])
     func focusOutline(light: Bool, customSurface: Bool) async throws {
         let theme: ChioStyle = light ? .light : .default
-        let backdrop = customSurface ? theme.colors.selectedSurface : theme.colors.surface
+        let backdrop = customSurface ? theme.colors.border : theme.colors.surface
         let recorder = HostedFrameRecorder()
         let surface = HostedRasterSurface(surfaceSize: CellSize(width: 36, height: 18), appearance: .fallback,
                                           onFrame: { recorder.receive($0) })
@@ -48,6 +93,19 @@ struct ChioButtonStyleTests {
                 $0.raster.lines.contains { $0.contains("Activated=1") }
             }
             #expect(activated.buttonFocused("Quiet"))
+            // Supplementary integration check of the native pointer route.
+            let remove = try #require(activated.semantics.accessibilityNodes.first { $0.label == "Remove" })
+            let point = CellPoint(x: remove.rect.origin.x + 2, y: remove.rect.origin.y + 1)
+            session.send(.mouse(MouseEvent(kind: .down(.primary), location: .cellFallback(point))))
+            let held = try await recorder.wait(after: activated.sequence, description: "pointer press fills the destructive button") {
+                $0.raster.cells[point.y][point.x].style?.backgroundColor == theme.colors.selectedSurface
+            }
+            #expect(held.raster.cells[point.y][point.x].style?.foregroundColor == theme.colors.foreground)
+            session.send(.mouse(MouseEvent(kind: .up(.primary), location: .cellFallback(point))))
+            let released = try await recorder.wait(after: held.sequence, description: "release activates the destructive button once") {
+                $0.raster.lines.contains { $0.contains("Activated=2") }
+            }
+            #expect(released.raster.cells[point.y][point.x].style?.backgroundColor == backdrop)
             session.stop()
             #expect(try await run.value == .inputEnded)
         } catch {
@@ -70,6 +128,24 @@ struct ChioButtonStyleTests {
         let topLeft = frame.raster.cells[rect.origin.y][rect.origin.x]
         #expect(topLeft.character == "╭")
         if let border { #expect(topLeft.style?.foregroundColor == border) }
+    }
+}
+
+@MainActor
+private struct PointerPresentationButton {
+    let updatesState: Bool
+    let onActivate: () -> Void
+    @State private var didActivate = false
+}
+
+extension PointerPresentationButton: View {
+    var body: some View {
+        Button(didActivate ? "Release" : "Publish") {
+            onActivate()
+            if updatesState {
+                didActivate = true
+            }
+        }
     }
 }
 

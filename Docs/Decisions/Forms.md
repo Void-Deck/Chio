@@ -54,8 +54,9 @@ uses native submission when supplied.
 
 Enabled editor text samples the surrounding foreground before styling;
 `.style` supplies both foreground and frame style. A standalone style cannot
-retroactively change sampled text paint. Disabled text keeps native placeholder
-paint/dimming without an extra opacity layer or replacement editing content.
+retroactively change sampled text paint. The disabled editor draws its surface
+and border at 60% opacity. Disabled text keeps native placeholder paint/dimming
+without an extra opacity layer or replacement editing content.
 The local example clears passwords on Save/Cancel and never authenticates,
 transports or persists them.
 
