@@ -43,16 +43,18 @@ struct ChoiceExampleTests {
                 $0.choiceContains("1 / 2") && $0.choiceQuery("rust") && $0.choiceContains("1 of 4 items")
                     && $0.choiceResultsFocused
             }
-            let acknowledgement = AccessibilityActionRequest(target: "choice-language-batch", action: .focus, requestID: 1)
-            let batch: [InputEvent] = [.key(.return), .key(.return), .accessibility(acknowledgement)]
+            let batchAcknowledgementRequest = AccessibilityActionRequest(
+                target: "choice-language-batch", action: .focus, requestID: 1
+            )
+            let batch: [InputEvent] = [.key(.return), .key(.return), .accessibility(batchAcknowledgementRequest)]
             // A frame between Returns would route the second key to the capability editor.
-            scheduler.holdFrames(untilInputCount: batch.count)
+            scheduler.holdFrames(untilInputRequestCount: batch.count)
             input.send(batch)
             let returned = try await recorder.wait(
                 after: language.sequence, description: "repeated old language activation cannot save capabilities"
             ) { frame in
                 let response = frame.semantics.accessibilityActionResponse
-                return response?.requestID == acknowledgement.requestID && response?.result == .staleTarget
+                return response?.requestID == batchAcknowledgementRequest.requestID && response?.result == .staleTarget
                     && frame.choiceContains("2 / 2") && frame.choiceEditorFocused
             }
             #expect(returned.choiceContains("1 selected"))
@@ -171,13 +173,13 @@ private func checkChoice(
 
 @MainActor
 private func withScheduledChoiceExample(
-    perform: @MainActor (ChoiceTestInput, ChoiceTestFrameScheduler, HostedFrameRecorder) async throws -> Void
+    perform: @MainActor (QueuedTerminalInputReader, InputRequestGatedFrameScheduler, HostedFrameRecorder) async throws -> Void
 ) async throws {
     let recorder = HostedFrameRecorder()
     let surface = HostedRasterSurface(surfaceSize: CellSize(width: 76, height: 30), appearance: .fallback,
                                       onFrame: { recorder.receive($0) })
-    let input = ChoiceTestInput()
-    let scheduler = ChoiceTestFrameScheduler()
+    let input = QueuedTerminalInputReader()
+    let scheduler = InputRequestGatedFrameScheduler()
     let runLoop = SwiftTUIRuntime.RunLoop(
         rootIdentity: Identity(components: ["choice-example-tests"]),
         presentationSurface: surface, terminalInputReader: input, scheduler: scheduler,
@@ -193,71 +195,6 @@ private func withScheduledChoiceExample(
         _ = await run.result
         throw error
     }
-}
-
-private final class ChoiceTestInput: TerminalInputReading {
-    private let channel = AsyncStream<InputEvent>.makeStream()
-
-    func inputEvents() -> AsyncStream<InputEvent> { channel.stream }
-
-    func sendInput(_ bytes: [UInt8]) {
-        var parser = TerminalInputParser()
-        send(parser.feed(bytes))
-    }
-
-    func send(_ event: InputEvent) { channel.continuation.yield(event) }
-
-    func send(_ events: [InputEvent]) {
-        for event in events { send(event) }
-    }
-
-    func finish() { channel.continuation.finish() }
-}
-
-/// Holds frame acquisition while the input pump delivers a batch across turns.
-private final class ChoiceTestFrameScheduler: FrameScheduling {
-    private let scheduler = FrameScheduler()
-    private let lock = NSLock()
-    private var remainingInputs = 0
-
-    private var canRender: Bool { lock.withLock { remainingInputs == 0 } }
-
-    func holdFrames(untilInputCount count: Int) {
-        lock.withLock { remainingInputs = count }
-    }
-
-    func requestInput() {
-        scheduler.requestInput()
-        // The final accessibility acknowledgement requests input during dispatch.
-        // The run loop acquires frames only after that dispatch returns.
-        lock.withLock {
-            if remainingInputs > 0 { remainingInputs -= 1 }
-        }
-    }
-
-    func hasPendingFrame(at now: MonotonicInstant) -> Bool {
-        canRender && scheduler.hasPendingFrame(at: now)
-    }
-
-    func nextWakeInstant(after now: MonotonicInstant) -> MonotonicInstant? {
-        canRender ? scheduler.nextWakeInstant(after: now) : nil
-    }
-
-    func consumeReadyFrame(at now: MonotonicInstant) -> ScheduledFrame? {
-        canRender ? scheduler.consumeReadyFrame(at: now) : nil
-    }
-
-    func consumeReadyFrame(at now: MonotonicInstant, armedBefore cut: DeadlineArmCut) -> ScheduledFrame? {
-        canRender ? scheduler.consumeReadyFrame(at: now, armedBefore: cut) : nil
-    }
-
-    var deadlineArmCut: DeadlineArmCut { scheduler.deadlineArmCut }
-    func requestInvalidation(of identities: Set<Identity>) { scheduler.requestInvalidation(of: identities) }
-    func requestSignal(named name: String) { scheduler.requestSignal(named: name) }
-    func requestSignal(_ signal: RuntimeSignal) { scheduler.requestSignal(signal) }
-    func requestExternalWake(reason: String) { scheduler.requestExternalWake(reason: reason) }
-    func requestDeadline(_ deadline: MonotonicInstant) { scheduler.requestDeadline(deadline) }
-    func reset() { scheduler.reset() }
 }
 
 private struct ChoiceTestApp {

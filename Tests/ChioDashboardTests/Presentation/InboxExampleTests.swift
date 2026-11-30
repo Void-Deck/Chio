@@ -244,8 +244,8 @@ struct InboxExampleTests {
         let recorder = HostedFrameRecorder()
         let surface = HostedRasterSurface(surfaceSize: CellSize(width: 100, height: 30), appearance: .fallback,
                                           onFrame: { recorder.receive($0) })
-        let input = InboxTestInput()
-        let scheduler = InboxTestFrameScheduler()
+        let input = QueuedTerminalInputReader()
+        let scheduler = InputRequestGatedFrameScheduler()
         let identity = Identity(components: ["pending-reader-test"])
         let runLoop = SwiftTUIRuntime.RunLoop(
             rootIdentity: identity, presentationSurface: surface, terminalInputReader: input, scheduler: scheduler,
@@ -260,20 +260,19 @@ struct InboxExampleTests {
                 $0.inboxResultsFocused && $0.inboxQuery("214") && $0.inboxSelected(214)
             }
 
-            let acknowledgementID: UInt64 = 1
-            let acknowledgementRequest = AccessibilityActionRequest(
-                target: "inbox-opening-batch", action: .focus, requestID: acknowledgementID
+            let batchAcknowledgementRequest = AccessibilityActionRequest(
+                target: "inbox-opening-batch", action: .focus, requestID: 1
             )
             var batch: [InputEvent] = [.key(.return)]
             if includesEscape { batch.append(.key(.escape)) }
-            batch.append(.accessibility(acknowledgementRequest))
-            scheduler.holdFrames(untilInputCount: batch.count)
+            batch.append(.accessibility(batchAcknowledgementRequest))
+            scheduler.holdFrames(untilInputRequestCount: batch.count)
             input.send(batch)
 
             if includesEscape {
                 let cancelled = try await recorder.wait(after: filtered.sequence, description: "the frame acknowledging the opening batch") {
-                    let acknowledgement = $0.semantics.accessibilityActionResponse
-                    return acknowledgement?.requestID == acknowledgementID && acknowledgement?.result == .staleTarget
+                    let response = $0.semantics.accessibilityActionResponse
+                    return response?.requestID == batchAcknowledgementRequest.requestID && response?.result == .staleTarget
                 }
                 let cancelledBeforePresentation = !cancelled.inboxReader
                 try #require(cancelledBeforePresentation, "Escape must cancel the pending handoff")
@@ -301,64 +300,6 @@ struct InboxExampleTests {
             throw error
         }
     }
-}
-
-private final class InboxTestInput: TerminalInputReading {
-    private let channel = AsyncStream<InputEvent>.makeStream()
-
-    func inputEvents() -> AsyncStream<InputEvent> { channel.stream }
-
-    func send(_ events: [InputEvent]) {
-        for event in events { channel.continuation.yield(event) }
-    }
-
-    func finish() { channel.continuation.finish() }
-}
-
-/// Keeps invalidations queued even if the input pump delivers the batch across turns.
-private final class InboxTestFrameScheduler: FrameScheduling {
-    private let scheduler = FrameScheduler()
-    private let lock = NSLock()
-    private var remainingInputs = 0
-
-    private var canRender: Bool { lock.withLock { remainingInputs == 0 } }
-
-    func holdFrames(untilInputCount count: Int) {
-        lock.withLock { remainingInputs = count }
-    }
-
-    func requestInput() {
-        scheduler.requestInput()
-        // The final accessibility acknowledgement requests input during dispatch.
-        // The run loop can acquire a frame only after that dispatch returns.
-        lock.withLock {
-            if remainingInputs > 0 { remainingInputs -= 1 }
-        }
-    }
-
-    func hasPendingFrame(at now: MonotonicInstant) -> Bool {
-        canRender && scheduler.hasPendingFrame(at: now)
-    }
-
-    func nextWakeInstant(after now: MonotonicInstant) -> MonotonicInstant? {
-        canRender ? scheduler.nextWakeInstant(after: now) : nil
-    }
-
-    func consumeReadyFrame(at now: MonotonicInstant) -> ScheduledFrame? {
-        canRender ? scheduler.consumeReadyFrame(at: now) : nil
-    }
-
-    func consumeReadyFrame(at now: MonotonicInstant, armedBefore cut: DeadlineArmCut) -> ScheduledFrame? {
-        canRender ? scheduler.consumeReadyFrame(at: now, armedBefore: cut) : nil
-    }
-
-    var deadlineArmCut: DeadlineArmCut { scheduler.deadlineArmCut }
-    func requestInvalidation(of identities: Set<Identity>) { scheduler.requestInvalidation(of: identities) }
-    func requestSignal(named name: String) { scheduler.requestSignal(named: name) }
-    func requestSignal(_ signal: RuntimeSignal) { scheduler.requestSignal(signal) }
-    func requestExternalWake(reason: String) { scheduler.requestExternalWake(reason: reason) }
-    func requestDeadline(_ deadline: MonotonicInstant) { scheduler.requestDeadline(deadline) }
-    func reset() { scheduler.reset() }
 }
 
 private struct InboxExampleTestApp {
