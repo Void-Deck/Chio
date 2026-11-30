@@ -14,8 +14,12 @@ struct PerfScenarioSettlingSpecTests {
     /// SwiftTUI renders an animation every 33 ms, so this finite curve lasts
     /// about 25 frames and ends well inside the two-second bound.
     private static let finiteMotion = Animation.linear(duration: .milliseconds(800))
-    /// A finite curve whose frames are still armed at the two-second bound.
+    /// A finite curve whose frames are still armed at both settling limits.
     private static let motionBeyondBound = Animation.linear(duration: .seconds(10))
+    /// A finite curve that outlives the two-second limit but ends in about 91
+    /// wakes at the 33 ms cadence, well inside the 240-step limit. Only the
+    /// virtual-time limit can report it.
+    private static let motionBeyondTimeLimit = Animation.linear(duration: .seconds(3))
     private static let runs = 2
 
     @Test("Finite motion started by the asynchronous readiness frame is settled, not reported as idle")
@@ -86,6 +90,31 @@ struct PerfScenarioSettlingSpecTests {
         }
     }
 
+    @Test("Interaction motion that outlives two virtual seconds within 240 wakes is reported as an idle wake")
+    func interactionMotionBeyondTimeLimitIsReported() async throws {
+        let scenario = Self.interactionScenario(
+            "spec-interaction-beyond-time-limit", animation: Self.motionBeyondTimeLimit
+        )
+
+        let result = try await scenario.measure(runs: Self.runs, fingerprint: "spec")
+
+        #expect(result.idleWakeRuns == Self.runs)
+        // The step limit cannot have ended settling: the whole curve needs
+        // fewer than 240 wakes.
+        for wakeSteps in result.interactionWakeSteps {
+            #expect(wakeSteps < 240)
+        }
+    }
+
+    @Test("Readiness motion that outlives two virtual seconds within 240 wakes is reported as an idle wake")
+    func readinessMotionBeyondTimeLimitIsReported() async throws {
+        let scenario = Self.readinessScenario("spec-readiness-beyond-time-limit", animation: Self.motionBeyondTimeLimit)
+
+        let result = try await scenario.measure(runs: Self.runs, fingerprint: "spec")
+
+        #expect(result.idleWakeRuns == Self.runs)
+    }
+
     private static func readinessScenario(_ id: String, animation: Animation) -> PerfScenario {
         PerfScenario(
             id, covers: ["SettlingSpec"], width: 40, height: 4,
@@ -121,18 +150,18 @@ private struct MotionLevel: View, Animatable {
 /// Becomes ready after asynchronous work, and the completion starts motion.
 private struct ReadinessMotion: View {
     let animation: Animation
-    @State private var ready = false
+    @State private var isReady = false
     @State private var level = 0.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(ready ? "status ready" : "status loading")
+            Text(isReady ? "status ready" : "status loading")
             MotionLevel(level: level)
         }
         .task {
             try? await Task.sleep(for: .milliseconds(5))
             withAnimation(animation) {
-                ready = true
+                isReady = true
                 level = 1
             }
         }
