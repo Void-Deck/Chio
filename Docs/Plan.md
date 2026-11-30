@@ -8,12 +8,20 @@ checks live in [Verification](Verification.md). Earlier release records preserve
 [0.2.2](Releases/0.2.2.md), [0.2.0](Releases/0.2.0.md) and
 [0.1.0](Releases/0.1.0.md).
 
-## Current release preparation: Chio 0.3.0
+## Chio 0.3.0 publication and downstream adoption
 
-The owner approved Chio 0.3.0. The [release record](Releases/0.3.0.md) owns
-its scope, migration and limits. The coordinator publishes `v0.3.0` as
-**Chio 0.3.0** through Q after the preparation PR merges. The publication
-record will supply the immutable Chio commit for installation.
+[Chio 0.3.0](https://github.com/Void-Deck/Chio/releases/tag/v0.3.0) was published on 2026-11-29 as
+`v0.3.0` at `62d78fe90bcae214fa2648eb56a3ea521929889b`. The
+[release record](Releases/0.3.0.md) covers installation, migration and limits.
+
+Adoption was handed off to each repository's own session. Adoption has yet to
+be established for all five repositories:
+
+- Pitwall
+- Marquee
+- Blackbox
+- blackbox2
+- wiretap2
 
 ## Current maintenance: SwiftTUI 0.26.0
 

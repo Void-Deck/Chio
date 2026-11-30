@@ -10,7 +10,7 @@ rendering, layout, input, and focus.
 
 [![Watch Chio's dashboard recording](Docs/Media/dashboard.png)](https://void-deck.github.io/Chio/)
 
-[▶ Watch Chio in action](https://void-deck.github.io/Chio/) · [Examples and controls](Docs/Examples.md) · [0.2.2 release record](Docs/Releases/0.2.2.md)
+[▶ Watch Chio in action](https://void-deck.github.io/Chio/) · [Examples and controls](Docs/Examples.md) · [0.3.0 release record](Docs/Releases/0.3.0.md)
 
 ## Development and stability
 
@@ -61,19 +61,19 @@ owns migration and qualification evidence.
 Requires **Swift 6.4+**, on **macOS 15+ or Linux**. Repository development and CI use
 the **6.4 release compiler line** in [`.swift-version`](.swift-version); see
 [compiler selection](Docs/Verification.md#repository-compiler-selection).
-[Chio 0.2.2](https://github.com/Void-Deck/Chio/releases/tag/v0.2.2) is published at
-`4ded80f870fb2c92c92d7d402fd71d42213ecee8`. Install that immutable revision:
+[Chio 0.3.0](https://github.com/Void-Deck/Chio/releases/tag/v0.3.0) is published at
+`62d78fe90bcae214fa2648eb56a3ea521929889b`. Install that immutable revision:
 
 ```swift
 .package(url: "https://github.com/Void-Deck/Chio.git",
-         revision: "4ded80f870fb2c92c92d7d402fd71d42213ecee8")
+         revision: "62d78fe90bcae214fa2648eb56a3ea521929889b")
 ```
 
-Direct SwiftTUI dependencies must match `3999a9a57dde52fb00aa98952460b0819a0641bf`.
+Direct SwiftTUI dependencies must use `exact: "0.26.0"`.
 Resolve the manifest and lockfile together. Version-based Chio requirements remain
 unsupported by the revision-pinned dependency graph.
-[Migration and verification](Docs/Releases/0.2.2.md) describe the release and its limits.
-From a checkout of `v0.2.2`:
+[Migration and verification](Docs/Releases/0.3.0.md) describe the release and its limits.
+From a checkout of `v0.3.0`:
 
 ```sh
 swift run -c release chio-dashboard
@@ -115,7 +115,7 @@ Chio adapts these ideas to native SwiftTUI composition and Swift APIs.
 - [API usage](Docs/Usage.md) — styles and component recipes
 - [Examples](Docs/Examples.md) — controls, screenshots, and SSH guidance
 - [Design](Docs/Design.md) — architecture and interaction contracts
-- [0.2.2 release and migration](Docs/Releases/0.2.2.md) · [Plan](Docs/Plan.md) · [Development checks](Docs/Verification.md#running-checks)
+- [0.3.0 release and migration](Docs/Releases/0.3.0.md) · [Plan](Docs/Plan.md) · [Development checks](Docs/Verification.md#running-checks)
 
 Code: [MIT License](LICENSE). Bundled map data retains its
 [source licenses](Examples/Maps/Fixtures/Provenance.md).
