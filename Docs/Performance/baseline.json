@@ -1,22 +1,22 @@
 {
   "build" : {
-    "chioRevision" : "28a8e5609e0809dd689d8684315645257b5e85b5",
+    "chioRevision" : "3ff71e9ac663399463c9d42a4b9e35028f867010",
     "chioSourceTree" : "42874b9c6152f447a595ead24c515497f04bf9ee",
     "harnessHasLocalChanges" : false,
-    "harnessRevision" : "28a8e5609e0809dd689d8684315645257b5e85b5",
-    "harnessSourceSHA256" : "8d4897161d275477d5c3e290eb007f08fd2fe6a11b3871b5f18e845c4e343808",
+    "harnessRevision" : "3ff71e9ac663399463c9d42a4b9e35028f867010",
+    "harnessSourceSHA256" : "7dc3b05e9cdffb12ca385d5f629541ee076f7b0e68f106c492bbfb35b40c4697",
     "lockfileSHA256" : "6569cebacebe18a4e3dc214d1168a5dd00b04548b719c7e83282f0a8e59b855b",
-    "manifestSHA256" : "d14027ddbf9e9db77ea91aa59d3cba4f1e3ca5fe7085fffa8819b137d0efe7c4",
+    "manifestSHA256" : "5b9f576365f4105e6f735d60a521258ffa711c741f2d450035c8f955358ceeab",
     "swiftTUIRevision" : "19192379632e5faabea1b9563428892f699bd319",
     "swiftVersion" : "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)\nTarget: arm64-apple-macosx27.2.0",
-    "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+    "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
   },
-  "elapsedSeconds" : 67.72309424999999,
+  "elapsedSeconds" : 69.282481583,
   "environment" : {
     "loadAverage" : [
-      5.04833984375,
-      3.23046875,
-      2.60693359375
+      5.60888671875,
+      6.1015625,
+      6.01416015625
     ],
     "loadWarning" : false,
     "logicalCores" : 28,
@@ -30,8 +30,8 @@
   "scenarios" : [
     {
       "harnessInitialization" : {
-        "medianMS" : 3.136833,
-        "p95MS" : 3.349375,
+        "medianMS" : 3.293667,
+        "p95MS" : 3.544583,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -71,12 +71,12 @@
         "id" : "waveform-3000x100",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 4.345542,
-        "p95MS" : 4.473958,
+        "medianMS" : 4.475125,
+        "p95MS" : 4.5445,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -116,12 +116,12 @@
         "id" : "waveform-3000x512",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 4.938875,
-        "p95MS" : 5.021291,
+        "medianMS" : 4.985917,
+        "p95MS" : 5.461334,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -161,12 +161,12 @@
         "id" : "waveform-720000x100",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 10.366041,
-        "p95MS" : 10.637834,
+        "medianMS" : 10.596041,
+        "p95MS" : 10.992625,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -206,12 +206,12 @@
         "id" : "waveform-720000x512",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 7.407209,
-        "p95MS" : 7.473,
+        "medianMS" : 7.713916,
+        "p95MS" : 7.887833,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -251,12 +251,12 @@
         "id" : "waveform-2097152x100",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 12.867,
-        "p95MS" : 13.018625,
+        "medianMS" : 13.157833,
+        "p95MS" : 13.213833,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -296,12 +296,12 @@
         "id" : "waveform-2097152x512",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.374625,
-        "p95MS" : 2.43175,
+        "medianMS" : 2.563209,
+        "p95MS" : 2.714625,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -341,12 +341,12 @@
         "id" : "history-chart-120",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.800625,
-        "p95MS" : 2.8225,
+        "medianMS" : 2.919833,
+        "p95MS" : 2.952125,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -386,12 +386,12 @@
         "id" : "history-chart-2048",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 3.696667,
-        "p95MS" : 3.70725,
+        "medianMS" : 3.799291,
+        "p95MS" : 3.810209,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -431,12 +431,12 @@
         "id" : "history-chart-16384",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 1.985209,
-        "p95MS" : 2.029791,
+        "medianMS" : 2.073333,
+        "p95MS" : 2.130917,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -476,12 +476,12 @@
         "id" : "sparkline-120",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.254416,
-        "p95MS" : 2.270625,
+        "medianMS" : 2.368625,
+        "p95MS" : 2.478042,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -521,12 +521,12 @@
         "id" : "sparkline-4096",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 4.909,
-        "p95MS" : 5.127417,
+        "medianMS" : 4.878416,
+        "p95MS" : 5.401417,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -566,12 +566,12 @@
         "id" : "sparkline-65536",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.321917,
-        "p95MS" : 2.393416,
+        "medianMS" : 2.292625,
+        "p95MS" : 2.654125,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -612,12 +612,12 @@
         "id" : "dot-matrix-16x8",
         "rows" : 24
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 6.713584,
-        "p95MS" : 6.799917,
+        "medianMS" : 7.194458,
+        "p95MS" : 7.41625,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -658,12 +658,12 @@
         "id" : "dot-matrix-96x32",
         "rows" : 32
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 384.908958,
-        "p95MS" : 393.456875,
+        "medianMS" : 388.914459,
+        "p95MS" : 464.071625,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -704,12 +704,12 @@
         "id" : "dot-matrix-512x512",
         "rows" : 512
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.882333,
-        "p95MS" : 3.020333,
+        "medianMS" : 3.091166,
+        "p95MS" : 3.424,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -749,12 +749,12 @@
         "id" : "gauge-bar-20",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 3.006208,
-        "p95MS" : 3.030375,
+        "medianMS" : 3.196958,
+        "p95MS" : 3.357166,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -794,12 +794,12 @@
         "id" : "gauge-bar-100",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 3.806,
-        "p95MS" : 3.848459,
+        "medianMS" : 4.031458,
+        "p95MS" : 4.221041,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -839,12 +839,12 @@
         "id" : "gauge-bar-512",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 7.679083,
-        "p95MS" : 7.796917,
+        "medianMS" : 8.152625,
+        "p95MS" : 8.767417,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -858,8 +858,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 6.385958,
-        "p95MS" : 6.467458,
+        "medianMS" : 6.630042,
+        "p95MS" : 7.314,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -882,8 +882,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 6.382167,
-        "p95MS" : 6.466792,
+        "medianMS" : 6.629333,
+        "p95MS" : 7.313167,
         "samples" : 7
       },
       "workload" : {
@@ -895,12 +895,12 @@
         "interaction" : "Return to update reading",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.83075,
-        "p95MS" : 2.905708,
+        "medianMS" : 3.386209,
+        "p95MS" : 3.503541,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -941,12 +941,12 @@
         "id" : "instrument-readout-4",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.629666,
-        "p95MS" : 2.835833,
+        "medianMS" : 3.093209,
+        "p95MS" : 3.375708,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -987,12 +987,12 @@
         "id" : "instrument-readout-12",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.657292,
-        "p95MS" : 2.684208,
+        "medianMS" : 2.8175,
+        "p95MS" : 3.329959,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1033,12 +1033,12 @@
         "id" : "instrument-readout-32",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 1.599458,
-        "p95MS" : 1.626542,
+        "medianMS" : 1.667166,
+        "p95MS" : 1.716584,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1078,12 +1078,12 @@
         "id" : "instrument-readout-plain",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 135,
-        "p95MS" : 148.061625,
+        "medianMS" : 143.086166,
+        "p95MS" : 143.828791,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1097,8 +1097,8 @@
         8
       ],
       "interaction" : {
-        "medianMS" : 125.848584,
-        "p95MS" : 133.688208,
+        "medianMS" : 131.415791,
+        "p95MS" : 135.238583,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1121,8 +1121,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 5.838625,
-        "p95MS" : 68.627792,
+        "medianMS" : 6.14425,
+        "p95MS" : 71.158584,
         "samples" : 63
       },
       "workload" : {
@@ -1134,12 +1134,12 @@
         "interaction" : "Slash then zeb",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 143.211209,
-        "p95MS" : 157.095666,
+        "medianMS" : 161.191541,
+        "p95MS" : 172.356083,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1153,8 +1153,8 @@
         8
       ],
       "interaction" : {
-        "medianMS" : 27.139375,
-        "p95MS" : 30.65925,
+        "medianMS" : 31.603916,
+        "p95MS" : 34.033625,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1177,8 +1177,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 9.494917,
-        "p95MS" : 11.301125,
+        "medianMS" : 10.227333,
+        "p95MS" : 12.060875,
         "samples" : 21
       },
       "workload" : {
@@ -1190,12 +1190,12 @@
         "interaction" : "Type zeb",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 13.730208,
-        "p95MS" : 14.096583,
+        "medianMS" : 14.240833,
+        "p95MS" : 15.307292,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1209,8 +1209,8 @@
         1
       ],
       "interaction" : {
-        "medianMS" : 31.381667,
-        "p95MS" : 31.962582,
+        "medianMS" : 32.454333,
+        "p95MS" : 33.487541,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1233,8 +1233,8 @@
       ],
       "multipleFrameSteps" : 14,
       "renderedFrameStep" : {
-        "medianMS" : 15.675521,
-        "p95MS" : 16.432417,
+        "medianMS" : 16.295145499999997,
+        "p95MS" : 17.071125,
         "samples" : 14
       },
       "workload" : {
@@ -1246,12 +1246,12 @@
         "interaction" : "Page Down then End",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 31.875875,
-        "p95MS" : 32.157208,
+        "medianMS" : 32.905792,
+        "p95MS" : 33.238458,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1265,8 +1265,8 @@
         1
       ],
       "interaction" : {
-        "medianMS" : 31.925625,
-        "p95MS" : 32.407958,
+        "medianMS" : 32.640167,
+        "p95MS" : 34.139125,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1289,8 +1289,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 15.6829375,
-        "p95MS" : 16.773417,
+        "medianMS" : 16.4980625,
+        "p95MS" : 17.729458,
         "samples" : 14
       },
       "workload" : {
@@ -1302,12 +1302,12 @@
         "interaction" : "Page Down then End",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 135.750042,
-        "p95MS" : 142.169167,
+        "medianMS" : 144.771334,
+        "p95MS" : 147.865584,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1321,8 +1321,8 @@
         8
       ],
       "interaction" : {
-        "medianMS" : 123.613667,
-        "p95MS" : 141.435209,
+        "medianMS" : 135.712708,
+        "p95MS" : 137.109833,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1345,8 +1345,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 6.630917,
-        "p95MS" : 66.267875,
+        "medianMS" : 6.346,
+        "p95MS" : 70.22375,
         "samples" : 63
       },
       "workload" : {
@@ -1358,12 +1358,12 @@
         "interaction" : "Slash then zeb",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 153.749792,
-        "p95MS" : 156.735292,
+        "medianMS" : 158.742708,
+        "p95MS" : 162.100666,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1377,8 +1377,8 @@
         8
       ],
       "interaction" : {
-        "medianMS" : 32.771916,
-        "p95MS" : 34.584917,
+        "medianMS" : 33.770208,
+        "p95MS" : 34.895958,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1401,8 +1401,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 10.617166,
-        "p95MS" : 12.018458,
+        "medianMS" : 11.0465,
+        "p95MS" : 12.34725,
         "samples" : 21
       },
       "workload" : {
@@ -1414,12 +1414,12 @@
         "interaction" : "Type zeb",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 15.357709,
-        "p95MS" : 16.550958,
+        "medianMS" : 15.318083,
+        "p95MS" : 16.394834,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1433,8 +1433,8 @@
         1
       ],
       "interaction" : {
-        "medianMS" : 29.757626,
-        "p95MS" : 31.537834,
+        "medianMS" : 30.316417,
+        "p95MS" : 31.930251,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1457,8 +1457,8 @@
       ],
       "multipleFrameSteps" : 14,
       "renderedFrameStep" : {
-        "medianMS" : 15.0264585,
-        "p95MS" : 15.876375,
+        "medianMS" : 15.126604,
+        "p95MS" : 16.071541,
         "samples" : 14
       },
       "workload" : {
@@ -1470,12 +1470,12 @@
         "interaction" : "Page Down then End",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 34.208292,
-        "p95MS" : 36.050542,
+        "medianMS" : 31.2355,
+        "p95MS" : 32.404959,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1489,8 +1489,8 @@
         1
       ],
       "interaction" : {
-        "medianMS" : 32.290917,
-        "p95MS" : 33.154,
+        "medianMS" : 29.212416,
+        "p95MS" : 30.754,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1513,8 +1513,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 16.208333,
-        "p95MS" : 17.134875,
+        "medianMS" : 14.8953545,
+        "p95MS" : 15.908125,
         "samples" : 14
       },
       "workload" : {
@@ -1526,12 +1526,12 @@
         "interaction" : "Page Down then End",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 160.469792,
-        "p95MS" : 171.822292,
+        "medianMS" : 161.336666,
+        "p95MS" : 174.7645,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1545,8 +1545,8 @@
         8
       ],
       "interaction" : {
-        "medianMS" : 172.204833,
-        "p95MS" : 188.493584,
+        "medianMS" : 173.138041,
+        "p95MS" : 188.425667,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1569,8 +1569,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 5.938125,
-        "p95MS" : 68.142375,
+        "medianMS" : 5.724084,
+        "p95MS" : 68.165875,
         "samples" : 63
       },
       "workload" : {
@@ -1582,12 +1582,12 @@
         "interaction" : "Slash then zeb",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 209.887292,
-        "p95MS" : 224.163084,
+        "medianMS" : 211.1975,
+        "p95MS" : 227.406208,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1601,8 +1601,8 @@
         8
       ],
       "interaction" : {
-        "medianMS" : 67.358833,
-        "p95MS" : 70.360917,
+        "medianMS" : 68.136166,
+        "p95MS" : 74.5615,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1625,8 +1625,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 21.989708,
-        "p95MS" : 23.841417,
+        "medianMS" : 22.407208,
+        "p95MS" : 24.514375,
         "samples" : 21
       },
       "workload" : {
@@ -1638,12 +1638,12 @@
         "interaction" : "Type zeb",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 37.2635,
-        "p95MS" : 39.305917,
+        "medianMS" : 40.731458,
+        "p95MS" : 40.818958,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1657,8 +1657,8 @@
         1
       ],
       "interaction" : {
-        "medianMS" : 33.047875,
-        "p95MS" : 34.534793,
+        "medianMS" : 35.309626,
+        "p95MS" : 35.709459,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1681,8 +1681,8 @@
       ],
       "multipleFrameSteps" : 14,
       "renderedFrameStep" : {
-        "medianMS" : 16.245708,
-        "p95MS" : 18.152875,
+        "medianMS" : 17.6327085,
+        "p95MS" : 18.028916,
         "samples" : 14
       },
       "workload" : {
@@ -1694,12 +1694,12 @@
         "interaction" : "Page Down then End",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 58.053041,
-        "p95MS" : 59.358417,
+        "medianMS" : 58.734,
+        "p95MS" : 65.657792,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1713,8 +1713,8 @@
         1
       ],
       "interaction" : {
-        "medianMS" : 33.58025,
-        "p95MS" : 33.848375,
+        "medianMS" : 33.964459,
+        "p95MS" : 40.825542,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1737,8 +1737,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 16.783625,
-        "p95MS" : 17.298083,
+        "medianMS" : 17.219229,
+        "p95MS" : 20.719833,
         "samples" : 14
       },
       "workload" : {
@@ -1750,12 +1750,12 @@
         "interaction" : "Page Down then End",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 18.3305,
-        "p95MS" : 19.091541,
+        "medianMS" : 19.458292,
+        "p95MS" : 20.737834,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1769,8 +1769,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 134.441084,
-        "p95MS" : 146.813417,
+        "medianMS" : 143.036708,
+        "p95MS" : 149.14825,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1793,8 +1793,8 @@
       ],
       "multipleFrameSteps" : 14,
       "renderedFrameStep" : {
-        "medianMS" : 7.373875,
-        "p95MS" : 59.511583,
+        "medianMS" : 7.199375,
+        "p95MS" : 62.530625,
         "samples" : 63
       },
       "workload" : {
@@ -1806,12 +1806,12 @@
         "interaction" : "Return then zeb",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 61.493042,
-        "p95MS" : 63.055375,
+        "medianMS" : 56.827959,
+        "p95MS" : 61.620625,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1825,8 +1825,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 209.064041,
-        "p95MS" : 224.525666,
+        "medianMS" : 205.400708,
+        "p95MS" : 223.649291,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1849,8 +1849,8 @@
       ],
       "multipleFrameSteps" : 14,
       "renderedFrameStep" : {
-        "medianMS" : 12.666083,
-        "p95MS" : 89.739166,
+        "medianMS" : 12.47175,
+        "p95MS" : 84.951042,
         "samples" : 63
       },
       "workload" : {
@@ -1862,12 +1862,12 @@
         "interaction" : "Return then zeb",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 382.680333,
-        "p95MS" : 411.557375,
+        "medianMS" : 407.988084,
+        "p95MS" : 433.058291,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1881,8 +1881,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 618.6385,
-        "p95MS" : 650.654958,
+        "medianMS" : 665.730416,
+        "p95MS" : 691.133167,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1905,8 +1905,8 @@
       ],
       "multipleFrameSteps" : 14,
       "renderedFrameStep" : {
-        "medianMS" : 41.30775,
-        "p95MS" : 252.662292,
+        "medianMS" : 44.138167,
+        "p95MS" : 263.957458,
         "samples" : 63
       },
       "workload" : {
@@ -1918,12 +1918,12 @@
         "interaction" : "Return then zeb",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 10.7345,
-        "p95MS" : 11.026333,
+        "medianMS" : 10.916083,
+        "p95MS" : 11.066833,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1937,8 +1937,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 7.025542,
-        "p95MS" : 7.081667,
+        "medianMS" : 6.998833,
+        "p95MS" : 7.311875,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -1961,8 +1961,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 7.025042,
-        "p95MS" : 7.081042,
+        "medianMS" : 6.998458,
+        "p95MS" : 7.311209,
         "samples" : 7
       },
       "workload" : {
@@ -1975,12 +1975,12 @@
         "interaction" : "Type z",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 10.298833,
-        "p95MS" : 11.215208,
+        "medianMS" : 9.731,
+        "p95MS" : 10.034375,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -1994,8 +1994,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 6.62,
-        "p95MS" : 6.872584,
+        "medianMS" : 6.301542,
+        "p95MS" : 6.580083,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2018,8 +2018,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 6.619542,
-        "p95MS" : 6.871917,
+        "medianMS" : 6.30125,
+        "p95MS" : 6.579291,
         "samples" : 7
       },
       "workload" : {
@@ -2031,12 +2031,12 @@
         "interaction" : "Type z",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 11.491333,
-        "p95MS" : 11.643584,
+        "medianMS" : 10.872208,
+        "p95MS" : 11.895459,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2050,8 +2050,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 8.584584,
-        "p95MS" : 9.052625,
+        "medianMS" : 8.179292,
+        "p95MS" : 8.822875,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2074,8 +2074,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 8.584042,
-        "p95MS" : 9.051917,
+        "medianMS" : 8.178875,
+        "p95MS" : 8.822541,
         "samples" : 7
       },
       "workload" : {
@@ -2087,12 +2087,12 @@
         "interaction" : "Type z",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 8.244708,
-        "p95MS" : 8.413708,
+        "medianMS" : 8.47475,
+        "p95MS" : 9.100333,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2106,8 +2106,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 11.020458,
-        "p95MS" : 11.148666,
+        "medianMS" : 11.179,
+        "p95MS" : 12.268625,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2130,8 +2130,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 0.9025625,
-        "p95MS" : 6.4915,
+        "medianMS" : 0.9422705,
+        "p95MS" : 6.518292,
         "samples" : 42
       },
       "workload" : {
@@ -2143,12 +2143,12 @@
         "interaction" : "Return",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 9.18775,
-        "p95MS" : 9.50325,
+        "medianMS" : 9.376667,
+        "p95MS" : 9.512625,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2162,8 +2162,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 9.282583,
-        "p95MS" : 9.6255,
+        "medianMS" : 9.530917,
+        "p95MS" : 9.773625,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2186,8 +2186,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 0.7735835,
-        "p95MS" : 5.348625,
+        "medianMS" : 0.803104,
+        "p95MS" : 5.454917,
         "samples" : 42
       },
       "workload" : {
@@ -2199,12 +2199,12 @@
         "interaction" : "Down",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 8.732541,
-        "p95MS" : 9.344833,
+        "medianMS" : 9.379833,
+        "p95MS" : 9.46825,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2218,8 +2218,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 6.5815,
-        "p95MS" : 6.614958,
+        "medianMS" : 6.996166,
+        "p95MS" : 7.02925,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2242,8 +2242,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 6.581125,
-        "p95MS" : 6.614625,
+        "medianMS" : 6.995791,
+        "p95MS" : 7.028667,
         "samples" : 7
       },
       "workload" : {
@@ -2255,12 +2255,12 @@
         "interaction" : "Right",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 9.405666,
-        "p95MS" : 9.721,
+        "medianMS" : 10.115125,
+        "p95MS" : 10.172375,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2274,8 +2274,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 6.356333,
-        "p95MS" : 7.182791,
+        "medianMS" : 6.913209,
+        "p95MS" : 6.931875,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2298,8 +2298,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 6.356042,
-        "p95MS" : 7.182083,
+        "medianMS" : 6.91275,
+        "p95MS" : 6.931333,
         "samples" : 7
       },
       "workload" : {
@@ -2311,12 +2311,12 @@
         "interaction" : "Right",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 12.802417,
-        "p95MS" : 15.684541,
+        "medianMS" : 12.88675,
+        "p95MS" : 13.077375,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2330,8 +2330,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 23.108792,
-        "p95MS" : 28.184333,
+        "medianMS" : 22.457125,
+        "p95MS" : 23.931334,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2354,8 +2354,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 1.946041,
-        "p95MS" : 10.501542,
+        "medianMS" : 1.949083,
+        "p95MS" : 10.635417,
         "samples" : 49
       },
       "workload" : {
@@ -2369,12 +2369,12 @@
         "interaction" : "Tab then Return",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 13.020292,
-        "p95MS" : 13.485667,
+        "medianMS" : 11.956791,
+        "p95MS" : 13.588209,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2388,8 +2388,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 23.292667,
-        "p95MS" : 24.2425,
+        "medianMS" : 22.61375,
+        "p95MS" : 23.986417,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2412,8 +2412,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 1.98325,
-        "p95MS" : 10.645958,
+        "medianMS" : 1.991166,
+        "p95MS" : 10.650916,
         "samples" : 49
       },
       "workload" : {
@@ -2427,12 +2427,12 @@
         "interaction" : "Tab then Return",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 14.354125,
-        "p95MS" : 16.0755,
+        "medianMS" : 16.399792,
+        "p95MS" : 16.602,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2446,8 +2446,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 32.079375,
-        "p95MS" : 32.659,
+        "medianMS" : 32.94575,
+        "p95MS" : 34.646125,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2470,8 +2470,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 3.160458,
-        "p95MS" : 12.058708,
+        "medianMS" : 3.301084,
+        "p95MS" : 12.792792,
         "samples" : 49
       },
       "workload" : {
@@ -2485,12 +2485,12 @@
         "interaction" : "Tab then Return",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 11.710084,
-        "p95MS" : 11.876042,
+        "medianMS" : 13.456833,
+        "p95MS" : 14.234458,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2504,8 +2504,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 21.004459,
-        "p95MS" : 21.18725,
+        "medianMS" : 24.281916,
+        "p95MS" : 24.94975,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2528,8 +2528,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 1.74175,
-        "p95MS" : 9.660834,
+        "medianMS" : 2.014542,
+        "p95MS" : 11.38775,
         "samples" : 49
       },
       "workload" : {
@@ -2543,12 +2543,12 @@
         "interaction" : "Tab then Return",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 8.503541,
-        "p95MS" : 8.830833,
+        "medianMS" : 9.660458,
+        "p95MS" : 10.052541,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2562,8 +2562,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 4.047292,
-        "p95MS" : 4.148166,
+        "medianMS" : 4.559334,
+        "p95MS" : 5.0875,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2586,8 +2586,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 4.046875,
-        "p95MS" : 4.147791,
+        "medianMS" : 4.55875,
+        "p95MS" : 5.086541,
         "samples" : 7
       },
       "workload" : {
@@ -2599,12 +2599,12 @@
         "interaction" : "Return",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 15.862416,
-        "p95MS" : 16.338791,
+        "medianMS" : 14.475292,
+        "p95MS" : 15.195,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2618,8 +2618,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 59.056333,
-        "p95MS" : 59.967625,
+        "medianMS" : 53.644792,
+        "p95MS" : 56.591583,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2642,8 +2642,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 2.5995415,
-        "p95MS" : 23.49875,
+        "medianMS" : 2.4191045,
+        "p95MS" : 21.501167,
         "samples" : 84
       },
       "workload" : {
@@ -2655,12 +2655,12 @@
         "interaction" : "Right then Space",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 6.658916,
-        "p95MS" : 6.987916,
+        "medianMS" : 6.010583,
+        "p95MS" : 6.85325,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2674,8 +2674,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 12.884708,
-        "p95MS" : 13.593125,
+        "medianMS" : 11.995791,
+        "p95MS" : 13.816291,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2698,8 +2698,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 0.7854585000000001,
-        "p95MS" : 8.976458,
+        "medianMS" : 0.7394164999999999,
+        "p95MS" : 8.372125,
         "samples" : 42
       },
       "workload" : {
@@ -2711,12 +2711,12 @@
         "interaction" : "Tab",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 9.110875,
-        "p95MS" : 10.136,
+        "medianMS" : 8.939917,
+        "p95MS" : 9.112417,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2730,8 +2730,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 8.056208,
-        "p95MS" : 8.4785,
+        "medianMS" : 7.65325,
+        "p95MS" : 7.777083,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2754,8 +2754,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 8.055833,
-        "p95MS" : 8.478042,
+        "medianMS" : 7.652917,
+        "p95MS" : 7.776583,
         "samples" : 7
       },
       "workload" : {
@@ -2767,12 +2767,12 @@
         "interaction" : "Return to increase progress",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.09525,
-        "p95MS" : 2.132458,
+        "medianMS" : 1.918083,
+        "p95MS" : 2.066541,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2812,12 +2812,12 @@
         "id" : "spinner-finished",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 5.615334,
-        "p95MS" : 6.347208,
+        "medianMS" : 6.126458,
+        "p95MS" : 6.24575,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2831,8 +2831,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 16.124167,
-        "p95MS" : 18.098708,
+        "medianMS" : 17.673083,
+        "p95MS" : 17.841584,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2855,8 +2855,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 16.123583,
-        "p95MS" : 18.09825,
+        "medianMS" : 17.672458,
+        "p95MS" : 17.840958,
         "samples" : 7
       },
       "workload" : {
@@ -2868,12 +2868,12 @@
         "interaction" : "Return to present",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 5.533625,
-        "p95MS" : 5.693417,
+        "medianMS" : 6.196209,
+        "p95MS" : 6.540542,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2887,8 +2887,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 15.892583,
-        "p95MS" : 16.349125,
+        "medianMS" : 17.80575,
+        "p95MS" : 18.265625,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2911,8 +2911,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 15.892209,
-        "p95MS" : 16.348583,
+        "medianMS" : 17.805291,
+        "p95MS" : 18.265,
         "samples" : 7
       },
       "workload" : {
@@ -2924,12 +2924,12 @@
         "interaction" : "Return to present",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 5.191625,
-        "p95MS" : 5.232125,
+        "medianMS" : 5.360625,
+        "p95MS" : 5.944333,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -2943,8 +2943,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 7.814959,
-        "p95MS" : 7.897416,
+        "medianMS" : 7.991375,
+        "p95MS" : 8.465875,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -2967,8 +2967,8 @@
       ],
       "multipleFrameSteps" : 7,
       "renderedFrameStep" : {
-        "medianMS" : 7.814583,
-        "p95MS" : 7.897,
+        "medianMS" : 7.990958,
+        "p95MS" : 8.465334,
         "samples" : 7
       },
       "workload" : {
@@ -2980,12 +2980,12 @@
         "interaction" : "Return to present",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.219833,
-        "p95MS" : 2.275375,
+        "medianMS" : 2.223125,
+        "p95MS" : 2.354833,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3025,12 +3025,12 @@
         "id" : "duration-text",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.214625,
-        "p95MS" : 2.272667,
+        "medianMS" : 2.300375,
+        "p95MS" : 2.353083,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3070,12 +3070,12 @@
         "id" : "status-bar",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 1.622375,
-        "p95MS" : 1.638042,
+        "medianMS" : 1.573333,
+        "p95MS" : 1.619375,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3115,12 +3115,12 @@
         "id" : "key-hint",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 2.099833,
-        "p95MS" : 2.172042,
+        "medianMS" : 2.071917,
+        "p95MS" : 2.108333,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3160,12 +3160,12 @@
         "id" : "key-hints",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 53.962625,
-        "p95MS" : 55.139666,
+        "medianMS" : 53.961708,
+        "p95MS" : 55.444875,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3179,8 +3179,8 @@
         1
       ],
       "interaction" : {
-        "medianMS" : 71.849541,
-        "p95MS" : 72.942791,
+        "medianMS" : 72.810334,
+        "p95MS" : 74.42075,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -3203,8 +3203,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 34.4109585,
-        "p95MS" : 42.273584,
+        "medianMS" : 34.6193125,
+        "p95MS" : 42.918458,
         "samples" : 14
       },
       "workload" : {
@@ -3217,12 +3217,12 @@
         "interaction" : "Page Down then End",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 12.22425,
-        "p95MS" : 14.451708,
+        "medianMS" : 12.220916,
+        "p95MS" : 14.985375,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3236,8 +3236,8 @@
         6
       ],
       "interaction" : {
-        "medianMS" : 13.586958,
-        "p95MS" : 16.092,
+        "medianMS" : 13.824667,
+        "p95MS" : 16.764667,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -3260,8 +3260,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 1.3928539999999998,
-        "p95MS" : 7.50325,
+        "medianMS" : 1.4007295,
+        "p95MS" : 7.039,
         "samples" : 42
       },
       "workload" : {
@@ -3273,12 +3273,12 @@
         "interaction" : "Right",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 23.136166,
-        "p95MS" : 23.261042,
+        "medianMS" : 24.011,
+        "p95MS" : 28.154541,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3292,8 +3292,8 @@
         1
       ],
       "interaction" : {
-        "medianMS" : 27.938792,
-        "p95MS" : 34.682541,
+        "medianMS" : 32.988666,
+        "p95MS" : 40.909625,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -3316,8 +3316,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 14.9858955,
-        "p95MS" : 19.366833,
+        "medianMS" : 16.8872085,
+        "p95MS" : 21.868042,
         "samples" : 14
       },
       "workload" : {
@@ -3330,12 +3330,12 @@
         "interaction" : "Page Down then End",
         "rows" : 16
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 177.531833,
-        "p95MS" : 220.735,
+        "medianMS" : 178.312375,
+        "p95MS" : 211.289666,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3349,8 +3349,8 @@
         1
       ],
       "interaction" : {
-        "medianMS" : 276.588166,
-        "p95MS" : 355.264333,
+        "medianMS" : 281.376083,
+        "p95MS" : 308.217042,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -3373,8 +3373,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 134.6799375,
-        "p95MS" : 198.052541,
+        "medianMS" : 135.19120850000002,
+        "p95MS" : 169.587833,
         "samples" : 14
       },
       "workload" : {
@@ -3387,12 +3387,12 @@
         "interaction" : "Page Down then End",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 1071.880709,
-        "p95MS" : 1150.888958,
+        "medianMS" : 1010.936375,
+        "p95MS" : 1070.481583,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3406,8 +3406,8 @@
         1
       ],
       "interaction" : {
-        "medianMS" : 1356.201833,
-        "p95MS" : 1698.71625,
+        "medianMS" : 1387.036459,
+        "p95MS" : 1673.618667,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -3430,8 +3430,8 @@
       ],
       "multipleFrameSteps" : 0,
       "renderedFrameStep" : {
-        "medianMS" : 677.6904374999999,
-        "p95MS" : 982.199166,
+        "medianMS" : 661.069563,
+        "p95MS" : 845.263334,
         "samples" : 14
       },
       "workload" : {
@@ -3444,57 +3444,57 @@
         "interaction" : "Page Down then End",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 73.639375,
-        "p95MS" : 76.989458,
+        "medianMS" : 72.663708,
+        "p95MS" : 74.250375,
         "samples" : 7
       },
-      "idleWakeRuns" : 7,
+      "idleWakeRuns" : 0,
       "initialFrames" : [
-        10,
-        10,
-        10,
-        10,
-        10,
-        10,
-        10
+        15,
+        15,
+        15,
+        15,
+        15,
+        15,
+        15
       ],
       "interaction" : {
-        "medianMS" : 84.548958,
-        "p95MS" : 88.524459,
+        "medianMS" : 51.869459,
+        "p95MS" : 53.618417,
         "samples" : 7
       },
       "interactionFrames" : [
-        6,
-        6,
-        6,
-        6,
-        6,
-        6,
-        6
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
       ],
       "interactionWakeSteps" : [
-        5,
-        5,
-        5,
-        5,
-        5,
-        5,
-        5
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
       ],
       "multipleFrameSteps" : 0,
       "ready" : {
-        "medianMS" : 199.186125,
-        "p95MS" : 209.167,
+        "medianMS" : 178.615583,
+        "p95MS" : 188.157208,
         "samples" : 7
       },
       "renderedFrameStep" : {
-        "medianMS" : 7.465979,
-        "p95MS" : 48.678083,
-        "samples" : 42
+        "medianMS" : 51.868792,
+        "p95MS" : 53.617417,
+        "samples" : 7
       },
       "workload" : {
         "columns" : 100,
@@ -3505,12 +3505,12 @@
         "interaction" : "Down after directory load",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 19.184334,
-        "p95MS" : 20.81725,
+        "medianMS" : 21.299125,
+        "p95MS" : 23.368875,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3524,8 +3524,8 @@
         3
       ],
       "interaction" : {
-        "medianMS" : 16.343708,
-        "p95MS" : 17.661959,
+        "medianMS" : 17.964125,
+        "p95MS" : 19.396375,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -3548,13 +3548,13 @@
       ],
       "multipleFrameSteps" : 0,
       "ready" : {
-        "medianMS" : 28.441875,
-        "p95MS" : 29.660584,
+        "medianMS" : 31.087916,
+        "p95MS" : 33.755084,
         "samples" : 7
       },
       "renderedFrameStep" : {
-        "medianMS" : 7.3224585,
-        "p95MS" : 8.337083,
+        "medianMS" : 8.037729,
+        "p95MS" : 9.105458,
         "samples" : 14
       },
       "workload" : {
@@ -3566,12 +3566,12 @@
         "interaction" : "Right pan to completed drawing",
         "rows" : 20
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 22.012334,
-        "p95MS" : 22.858125,
+        "medianMS" : 20.027583,
+        "p95MS" : 21.897125,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3585,8 +3585,8 @@
         3
       ],
       "interaction" : {
-        "medianMS" : 19.525167,
-        "p95MS" : 20.418667,
+        "medianMS" : 18.2015,
+        "p95MS" : 19.166666,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -3609,13 +3609,13 @@
       ],
       "multipleFrameSteps" : 0,
       "ready" : {
-        "medianMS" : 32.682625,
-        "p95MS" : 33.491625,
+        "medianMS" : 30.286166,
+        "p95MS" : 32.193167,
         "samples" : 7
       },
       "renderedFrameStep" : {
-        "medianMS" : 8.7264375,
-        "p95MS" : 9.773833,
+        "medianMS" : 8.157916499999999,
+        "p95MS" : 8.972542,
         "samples" : 14
       },
       "workload" : {
@@ -3627,12 +3627,12 @@
         "interaction" : "Right pan to completed drawing",
         "rows" : 30
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     },
     {
       "harnessInitialization" : {
-        "medianMS" : 34.5785,
-        "p95MS" : 38.3,
+        "medianMS" : 37.56075,
+        "p95MS" : 38.020042,
         "samples" : 7
       },
       "idleWakeRuns" : 0,
@@ -3646,8 +3646,8 @@
         3
       ],
       "interaction" : {
-        "medianMS" : 32.281417,
-        "p95MS" : 36.260125,
+        "medianMS" : 34.934417,
+        "p95MS" : 35.486416,
         "samples" : 7
       },
       "interactionFrames" : [
@@ -3670,13 +3670,13 @@
       ],
       "multipleFrameSteps" : 0,
       "ready" : {
-        "medianMS" : 52.133042,
-        "p95MS" : 57.101083,
+        "medianMS" : 56.678375,
+        "p95MS" : 56.831625,
         "samples" : 7
       },
       "renderedFrameStep" : {
-        "medianMS" : 15.215478999999998,
-        "p95MS" : 18.090167,
+        "medianMS" : 15.872979,
+        "p95MS" : 17.26725,
         "samples" : 14
       },
       "workload" : {
@@ -3688,7 +3688,7 @@
         "interaction" : "Right pan to completed drawing",
         "rows" : 102
       },
-      "workloadFingerprint" : "c09038ab9f54809829c9917d66d1ff493d0a43f16d77c5b53ed0db84d8148a5c"
+      "workloadFingerprint" : "91dbf1d925846b17b5a856d0569f51c6c82dc5b4ffde5eb9fe75d82477133081"
     }
   ],
   "schema" : 2,
