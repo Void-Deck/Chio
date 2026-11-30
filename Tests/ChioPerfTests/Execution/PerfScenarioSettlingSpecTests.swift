@@ -7,8 +7,9 @@ import Testing
 /// After asynchronous readiness, and after each interaction's matching update
 /// frame, the runner settles scheduled motion within the virtual settling bound
 /// (two seconds or 240 wake steps) before it records frame counts or checks for
-/// idle. Finite motion must not produce an idle-wake finding. A wake that
-/// outlives the bound must still be reported.
+/// idle. Motion that comes to rest within the bound must not produce an
+/// idle-wake finding. A wake that outlives the bound, including one from finite
+/// motion that runs longer than two seconds, must still be reported.
 @MainActor
 struct PerfScenarioSettlingSpecTests {
     /// SwiftTUI renders an animation every 33 ms, so this finite curve lasts
