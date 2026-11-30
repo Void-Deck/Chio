@@ -14,14 +14,12 @@ checks live in [Verification](Verification.md). Earlier release records preserve
 `v0.3.0` at `62d78fe90bcae214fa2648eb56a3ea521929889b`. The
 [release record](Releases/0.3.0.md) covers installation, migration and limits.
 
-Adoption was handed off to each repository's own session. Adoption has yet to
-be established for all five repositories:
+Each consumer repository's own session owns its adoption. Adoption is
+unverified for all five, and the handoff state differs:
 
-- Pitwall
-- Marquee
-- Blackbox
-- blackbox2
-- wiretap2
+- wiretap2: brief acknowledged and queued by its session.
+- blackbox2: brief sent; its session was offline, so delivery is unconfirmed.
+- Pitwall, Marquee and Blackbox: no handoff yet; each needs its own session.
 
 ## Current maintenance: SwiftTUI 0.26.0
 
