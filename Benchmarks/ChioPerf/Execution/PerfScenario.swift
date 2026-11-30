@@ -57,6 +57,9 @@ struct PerfScenario {
             if let readiness {
                 try await probe.awaitFrame(harness, id: id, since: started, matching: readiness)
                 ready = started.duration(to: .now).milliseconds
+                // The first ready raster can start animations, such as Choose
+                // becoming enabled when the file picker finishes loading.
+                try probe.settle(harness)
             } else {
                 ready = nil
             }
@@ -85,6 +88,7 @@ struct PerfScenario {
                 try await probe.awaitFrame(harness, id: id, since: updateBegan) { lines in
                     waitsForUpdate(originalLines, lines)
                 }
+                try probe.settle(harness)
             }
             let update = keys.isEmpty ? nil : (updateBegan.duration(to: .now) - checkpointDuration).milliseconds
             if !keys.isEmpty {
