@@ -190,6 +190,7 @@
       "path": "Tests/ChioPerfTests",
       "allowed": [
         "ChioPerf",
+        "Foundation",
         "Swift",
         "Testing"
       ]

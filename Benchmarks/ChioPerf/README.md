@@ -82,10 +82,14 @@ preparation. ChioPerf follows that completion boundary with synthetic geometry,
 the same production preparation and drawing path, and virtual-clock input. It
 waits for a drawn raster initially and for the updated drawing after a pan. The
 file picker also waits for its first completed directory frame. Polling gives
-asynchronous work time to run and presents only invalidated frames. Readiness and
-pan wall latency include that polling delay. Asynchronous task interleaving can
-vary the number of intermediate frames between samples even though each count
-is exact. Map work allowances do not represent latency.
+asynchronous work time to run and presents only invalidated frames. Readiness
+latency ends at the first matching raster. The runner then settles any motion
+that frame started before recording the initial frame count or starting input.
+Interaction latency includes asynchronous update polling and settling after the
+matching update. Idle checks use the same settling bound in both phases.
+Asynchronous task interleaving can vary the number of intermediate frames
+between samples even though each count is exact. Map work allowances do not
+represent latency.
 
 JSON schema 2 reports raw frame and wake counts per measured run. Latency
 summaries report median and nearest-rank p95. Markdown sorts by the largest median
