@@ -1,4 +1,5 @@
 @testable import ChioDashboard
+import Foundation
 import SwiftTUIRuntime
 import Testing
 
@@ -7,57 +8,65 @@ import Testing
 struct ChoiceExampleTests {
     @Test("Searchable single choice, hidden checks, validation, save and cancellation compose")
     func completeForm() async throws {
-        try await withChoiceExample { session, _, recorder in
+        try await withScheduledChoiceExample { input, scheduler, recorder in
             _ = try await recorder.wait(description: "language results ready") {
                 $0.choiceContains("1 / 2") && $0.choiceResultsFocused
             }
-            session.sendInput(Array("/rust\r\r".utf8))
+            input.sendInput(Array("/rust\r\r".utf8))
             _ = try await recorder.wait(description: "Rust advances to capabilities and search") {
                 $0.choiceContains("2 / 2") && $0.choiceEditorFocused
             }
-            session.send(.key(.character("s"), modifiers: .ctrl))
+            input.send(.key(.character("s"), modifiers: .ctrl))
             _ = try await recorder.wait(description: "empty selection rejected") {
                 $0.choiceContains("Error: Choose at least 1")
             }
-            try await checkChoice("build", label: "Build", session: session, recorder: recorder)
-            session.send(.key(.escape))
+            try await checkChoice("build", label: "Build", recorder: recorder, sendInput: input.sendInput, send: input.send)
+            input.send(.key(.escape))
             _ = try await recorder.wait(description: "all choices restored") { $0.choiceContains("6 of 6 items") }
-            session.send(.key(.character("/")))
+            input.send(.key(.character("/")))
             _ = try await recorder.wait(description: "native search ready for second choice") { $0.choiceEditorFocused }
-            try await checkChoice("test", label: "Test", session: session, recorder: recorder)
+            try await checkChoice("test", label: "Test", recorder: recorder, sendInput: input.sendInput, send: input.send)
             let selected = try await recorder.wait(description: "hidden Build retained with Test") {
                 $0.choiceContains("2 selected") && $0.choiceContains("1 hidden")
             }
             #expect(!selected.choiceContains("Error:"))
-            session.send(.key(.character("s"), modifiers: .ctrl))
+            input.send(.key(.character("s"), modifiers: .ctrl))
             _ = try await recorder.wait(description: "valid choices captured on Save") {
                 $0.choiceContains("Saved: Rust · Build, Test")
             }
-            session.send(.key(.space))
+            input.send(.key(.space))
             _ = try await recorder.wait(description: "editing after Save clears success feedback") {
                 $0.choiceContains("1 selected") && $0.choiceContains("unsaved choices") && !$0.choiceContains("Saved:")
             }
-            session.send(.key(.character("b"), modifiers: .ctrl))
-            _ = try await recorder.wait(description: "Back retains language query and selection") {
+            input.send(.key(.character("b"), modifiers: .ctrl))
+            let language = try await recorder.wait(description: "Back retains language query and selection") {
                 $0.choiceContains("1 / 2") && $0.choiceQuery("rust") && $0.choiceContains("1 of 4 items")
                     && $0.choiceResultsFocused
             }
-            session.sendInput(Array("\r\r".utf8))
-            let returned = try await recorder.wait(description: "repeated old language activation cannot save capabilities") {
-                $0.choiceContains("2 / 2") && $0.choiceEditorFocused
+            let acknowledgement = AccessibilityActionRequest(target: "choice-language-batch", action: .focus, requestID: 1)
+            let batch: [InputEvent] = [.key(.return), .key(.return), .accessibility(acknowledgement)]
+            // A frame between Returns would route the second key to the capability editor.
+            scheduler.holdFrames(untilInputCount: batch.count)
+            input.send(batch)
+            let returned = try await recorder.wait(
+                after: language.sequence, description: "repeated old language activation cannot save capabilities"
+            ) { frame in
+                let response = frame.semantics.accessibilityActionResponse
+                return response?.requestID == acknowledgement.requestID && response?.result == .staleTarget
+                    && frame.choiceContains("2 / 2") && frame.choiceEditorFocused
             }
             #expect(returned.choiceContains("1 selected"))
             #expect(returned.choiceContains("unsaved choices"))
             #expect(!returned.choiceContains("Saved:"))
-            session.send(.key(.character("b"), modifiers: .ctrl))
+            input.send(.key(.character("b"), modifiers: .ctrl))
             _ = try await recorder.wait(description: "Back remains usable after repeated activation") {
                 $0.choiceContains("1 / 2") && $0.choiceResultsFocused
             }
-            session.send(.key(.character("x"), modifiers: .ctrl))
+            input.send(.key(.character("x"), modifiers: .ctrl))
             _ = try await recorder.wait(description: "Cancel restores original language and clears query") {
                 $0.choiceContains("Cancelled") && $0.choiceQuery("") && $0.choiceContains("4 of 4 items")
             }
-            session.send(.key(.character("s"), modifiers: .ctrl))
+            input.send(.key(.character("s"), modifiers: .ctrl))
             let cancelled = try await recorder.wait(description: "Cancel also restores original empty capabilities") {
                 $0.choiceContains("2 / 2") && $0.choiceContains("0 selected")
             }
@@ -115,7 +124,7 @@ struct ChoiceExampleTests {
     func compactInteraction() async throws {
         try await withChoiceExample(draft: ChoiceDraft(capabilities: [.build]), step: .capabilities) { session, surface, recorder in
             _ = try await recorder.wait(description: "capability editor ready") { $0.choiceEditorFocused }
-            try await checkChoice("test", label: "Test", session: session, recorder: recorder)
+            try await checkChoice("test", label: "Test", recorder: recorder, sendInput: session.sendInput, send: session.send)
             let before = try await recorder.wait(description: "two checked choices") {
                 $0.choiceContains("2 selected") && $0.choiceRowFocused("Test")
             }
@@ -146,15 +155,109 @@ struct ChoiceExampleTests {
 }
 
 @MainActor
-private func checkChoice(_ query: String, label: String, session: HostedSceneSession, recorder: HostedFrameRecorder) async throws {
-    session.sendInput(Array(query.utf8))
+private func checkChoice(
+    _ query: String, label: String, recorder: HostedFrameRecorder,
+    sendInput: ([UInt8]) -> Void, send: (InputEvent) -> Void
+) async throws {
+    sendInput(Array(query.utf8))
     _ = try await recorder.wait(description: "query \(query) is current") { $0.choiceQuery(query) }
-    session.send(.key(.return))
+    send(.key(.return))
     let row = try await recorder.wait(description: "native \(label) row focused") { $0.choiceRowFocused(label) }
-    session.send(.key(.space))
+    send(.key(.space))
     _ = try await recorder.wait(after: row.sequence, description: "\(label) checked") {
         $0.raster.lines.contains { $0.contains(label) && $0.contains("[x]") }
     }
+}
+
+@MainActor
+private func withScheduledChoiceExample(
+    perform: @MainActor (ChoiceTestInput, ChoiceTestFrameScheduler, HostedFrameRecorder) async throws -> Void
+) async throws {
+    let recorder = HostedFrameRecorder()
+    let surface = HostedRasterSurface(surfaceSize: CellSize(width: 76, height: 30), appearance: .fallback,
+                                      onFrame: { recorder.receive($0) })
+    let input = ChoiceTestInput()
+    let scheduler = ChoiceTestFrameScheduler()
+    let runLoop = SwiftTUIRuntime.RunLoop(
+        rootIdentity: Identity(components: ["choice-example-tests"]),
+        presentationSurface: surface, terminalInputReader: input, scheduler: scheduler,
+        stateContainer: StateContainer(initialState: 0), focusTracker: FocusTracker(), exitKeyBindings: .none
+    ) { _, _ in ChoiceExampleView() }
+    let run = Task { try await runLoop.run() }
+    do {
+        try await perform(input, scheduler, recorder)
+        input.finish()
+        #expect(try await run.value.exitReason == .inputEnded)
+    } catch {
+        input.finish()
+        _ = await run.result
+        throw error
+    }
+}
+
+private final class ChoiceTestInput: TerminalInputReading {
+    private let channel = AsyncStream<InputEvent>.makeStream()
+
+    func inputEvents() -> AsyncStream<InputEvent> { channel.stream }
+
+    func sendInput(_ bytes: [UInt8]) {
+        var parser = TerminalInputParser()
+        send(parser.feed(bytes))
+    }
+
+    func send(_ event: InputEvent) { channel.continuation.yield(event) }
+
+    func send(_ events: [InputEvent]) {
+        for event in events { send(event) }
+    }
+
+    func finish() { channel.continuation.finish() }
+}
+
+/// Holds frame acquisition while the input pump delivers a batch across turns.
+private final class ChoiceTestFrameScheduler: FrameScheduling {
+    private let scheduler = FrameScheduler()
+    private let lock = NSLock()
+    private var remainingInputs = 0
+
+    private var canRender: Bool { lock.withLock { remainingInputs == 0 } }
+
+    func holdFrames(untilInputCount count: Int) {
+        lock.withLock { remainingInputs = count }
+    }
+
+    func requestInput() {
+        scheduler.requestInput()
+        // The final accessibility acknowledgement requests input during dispatch.
+        // The run loop acquires frames only after that dispatch returns.
+        lock.withLock {
+            if remainingInputs > 0 { remainingInputs -= 1 }
+        }
+    }
+
+    func hasPendingFrame(at now: MonotonicInstant) -> Bool {
+        canRender && scheduler.hasPendingFrame(at: now)
+    }
+
+    func nextWakeInstant(after now: MonotonicInstant) -> MonotonicInstant? {
+        canRender ? scheduler.nextWakeInstant(after: now) : nil
+    }
+
+    func consumeReadyFrame(at now: MonotonicInstant) -> ScheduledFrame? {
+        canRender ? scheduler.consumeReadyFrame(at: now) : nil
+    }
+
+    func consumeReadyFrame(at now: MonotonicInstant, armedBefore cut: DeadlineArmCut) -> ScheduledFrame? {
+        canRender ? scheduler.consumeReadyFrame(at: now, armedBefore: cut) : nil
+    }
+
+    var deadlineArmCut: DeadlineArmCut { scheduler.deadlineArmCut }
+    func requestInvalidation(of identities: Set<Identity>) { scheduler.requestInvalidation(of: identities) }
+    func requestSignal(named name: String) { scheduler.requestSignal(named: name) }
+    func requestSignal(_ signal: RuntimeSignal) { scheduler.requestSignal(signal) }
+    func requestExternalWake(reason: String) { scheduler.requestExternalWake(reason: reason) }
+    func requestDeadline(_ deadline: MonotonicInstant) { scheduler.requestDeadline(deadline) }
+    func reset() { scheduler.reset() }
 }
 
 private struct ChoiceTestApp {
