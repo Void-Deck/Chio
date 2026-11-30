@@ -17,8 +17,8 @@ Maps and DotMatrix lead the page as two featured views. Their wide terminal
 previews reuse the approved recording stills; native links open the existing
 catalog entries, where commands, playback and API details remain authoritative.
 The rows stack on narrow screens. These featured stills retain their captured
-appearance; the shared theme selector controls the catalog previews. DotMatrix's
-unreleased status stays visible beside its featured introduction.
+appearance; the shared theme selector controls the catalog previews. The featured
+DotMatrix introduction identifies it as available in the source checkout and planned for Chio 0.3.0.
 
 The catalog assembles 18 terminal recordings and 54 static previews across three themes from
 `Docs/Media`. The pinned local player
