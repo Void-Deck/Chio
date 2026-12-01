@@ -244,12 +244,11 @@ struct MapHTTPClient {
             lock.lock()
             guard !state.isCompleted else { lock.unlock(); return }
             if state.firstFailure == nil { state.firstFailure = error }
-            let task = state.task, session = state.session
+            let task = state.task
             lock.unlock()
             // Explicit cancellation is required on Linux: response disposition
             // alone may be ignored by FoundationNetworking.
             task?.cancel()
-            session?.invalidateAndCancel()
         }
 
         private func finish(_ result: Result<Response, any Error>) {
@@ -261,16 +260,15 @@ struct MapHTTPClient {
             if let failure = state.firstFailure { outcome = .failure(failure) }
             else if state.isCancelled { outcome = .failure(CancellationError()) }
             else { outcome = result }
-            let task = state.task, session = state.session, deadline = state.deadline
+            let session = state.session, deadline = state.deadline
             state.task = nil
-            state.session = nil
             state.deadline = nil
             state.data = Data()
             lock.unlock()
             deadline?.cancel()
-            // Called only from terminal delegate acknowledgements.
-            if case .failure = outcome { task?.cancel(); session?.invalidateAndCancel() }
-            else { session?.finishTasksAndInvalidate() }
+            // Only task completion starts invalidation. Keep the session alive
+            // until its delegate acknowledges invalidation.
+            session?.finishTasksAndInvalidate()
             onTerminalAcknowledgement()
             continuation.resume(with: outcome)
         }
@@ -351,6 +349,9 @@ extension MapHTTPClient.Transfer: URLSessionDataDelegate {
     }
 
     func urlSession(_ session: URLSession, didBecomeInvalidWithError error: (any Error)?) {
+        lock.lock()
+        state.session = nil
+        lock.unlock()
         finish(.failure(error ?? MapHTTPClient.Failure.invalidResponse))
     }
 

@@ -122,8 +122,10 @@ are checked; redirects stay on the same origin and are limited to three. The
 delegate bounds decompressed bytes incrementally: 256 KiB for the catalogue and
 16 MiB per tile. `Content-Length` is only an early check. Rejection explicitly
 cancels the task because FoundationNetworking's response-disposition handling
-differs from Darwin's. Empty HTTP 200 tiles remain valid empty geometry; HTTP
-errors do not become empty tiles.
+differs from Darwin's. Task completion acknowledges the transfer and starts
+session invalidation once. The delegate retains the session until the invalidation
+callback. Empty HTTP 200 tiles remain valid empty geometry; HTTP errors do not
+become empty tiles.
 
 Redirect decisions are queued before Chio requests cancellation. Reversing that
 order triggered a FoundationNetworking waiting-state trap on Linux. The transfer
