@@ -2177,9 +2177,11 @@ in each theme.
 
 ### Demo site
 
-The [showcase](https://void-deck.github.io/Chio/) assembles eighteen recordings and 54
-three-theme previews from `Docs/Media`, using the pinned local asciinema player
-in `Docs/Site`. Its upstream license remains with the vendored assets. The catalog
+The [showcase](https://void-deck.github.io/Chio/) assembles eighteen catalog
+recordings and 54 three-theme previews from `Docs/Media`. A separate Motion
+section adds three recordings and three opening stills from `Docs/Media/motion`.
+Both use the pinned local asciinema player in `Docs/Site`. Its upstream license
+remains with the vendored assets. The catalog
 opens on Maps and separates Chio views, styles for native SwiftTUI controls and
 example apps. Featured Maps and DotMatrix previews above the catalog link to
 their matching entries. With scripts, activation retains the selected theme,
@@ -2199,6 +2201,35 @@ selected preview. Fragment links/history, script-free previews/downloads and
 missing-asset fallbacks remain supported. The build gives owned CSS/JavaScript
 content-hashed names. The player's NPT-poster limitation is recorded alongside
 the vendored assets.
+
+#### Motion showcase recordings
+
+The Motion clips use the default Chio theme in a real PTY. The dashboard
+fixtures exercise `--tabs` and `--text-entry` at 76 × 24 cells and `--forms`
+at 76 × 30 cells.
+Record from the release dashboard binary with the shared capture environment,
+which clears reduced-motion and stable-output overrides.
+
+```sh
+swift build -c release --product chio-dashboard
+python3 -B Scripts/docs/capture-dashboard-motion.py .build/release/chio-dashboard \
+  --showcase --output .build/motion-showcase-review
+node Scripts/docs/render-terminal-previews.cjs .build/motion-showcase-review/*-initial.cast
+for example in tabs text-entry forms; do
+  cp ".build/motion-showcase-review/$example-default.cast" "Docs/Media/motion/$example.cast"
+  cp ".build/motion-showcase-review/$example-default.png" "Docs/Media/motion/$example.png"
+done
+```
+
+Inspect the full logs for clean exit, terminal restoration and private data.
+Check each 5–10 second cast for intermediate terminal paint between settled
+states. Keep at least 400 ms between inputs and retain real frame timing,
+including the one-frame button press.
+Check the badge and clips in light and dark browser schemes and at 390 px.
+Verify the badge's keyboard focus and jump with reduced motion enabled, and
+exercise explicit playback, preview restoration and download links.
+
+#### Style comparison and catalog checks
 
 The separate [style comparison](https://void-deck.github.io/Chio/appearance.html)
 compares six actual terminal captures (default, opencode and btop at 100 × 30 and

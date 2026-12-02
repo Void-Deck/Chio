@@ -47,9 +47,12 @@ gaps and supplied events without clinical interpretation. See the
 [component guide](../../Sources/Chio/Waveform/README.md) and
 [example guide](../../Examples/Waveform/README.md).
 
-The Motion section links to Waveform, Timed instruments and Metrics. Their
-recordings show viewport glides or gauge travel alongside immediate label
-updates. See the [motion decision](../Decisions/Motion.md).
+The hero's “Now with Motion” badge jumps to a separate showcase. Three short
+recordings under `Docs/Media/motion` show tab focus and selection, the Save
+button press and editor dimming, and the Automatic runs toggle. Each has an
+opening still, explicit playback and a downloadable cast. The showcase links
+to the existing Waveform, Timed instruments and Metrics entries for viewport
+glide and gauge travel. See the [motion decision](../Decisions/Motion.md).
 
 ## Assemble and preview
 

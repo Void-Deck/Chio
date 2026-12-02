@@ -57,7 +57,7 @@
     showPreview(recording);
   }
 
-  function mount(recording) {
+  function mount(recording, setPlayback) {
     const container = recording.querySelector(".player");
     const preview = recording.querySelector(".recording-preview");
     const playButton = recording.querySelector(".play-recording");
@@ -72,7 +72,7 @@
       playButton.textContent = "Retry original recording";
       message.textContent = "The original recording could not load. You can still download it and play it with asciinema.";
       message.hidden = false;
-      describePreview(recording);
+      setPlayback(false);
       if (restoreFocus && !recording.hidden) playButton.focus({ preventScroll: true });
     }
 
@@ -80,7 +80,7 @@
       preview.hidden = true;
       container.hidden = false;
       message.hidden = true;
-      describePreview(recording, true);
+      setPlayback(true);
       const existing = players.get(recording.id);
       if (existing) {
         Promise.resolve(existing.play()).catch(() => {
@@ -198,7 +198,28 @@
     state.showPreview.addEventListener("click", () => showPreview(recording));
     const playButton = recording.querySelector(".play-recording");
     playButton.hidden = false;
-    playButton.addEventListener("click", () => mount(recording));
+    playButton.addEventListener("click", () => mount(recording, playback => describePreview(recording, playback)));
+  }
+
+  for (const clip of document.querySelectorAll(".motion-clip")) {
+    const playButton = clip.querySelector(".play-recording");
+    const showPreview = clip.querySelector(".show-theme-preview");
+    const container = clip.querySelector(".player");
+    const preview = clip.querySelector(".recording-preview");
+    function setPlayback(playback) {
+      playButton.hidden = playback;
+      showPreview.hidden = !playback;
+    }
+    playButton.hidden = false;
+    playButton.addEventListener("click", () => mount(clip, setPlayback));
+    showPreview.addEventListener("click", () => {
+      players.get(clip.id)?.pause();
+      container.hidden = true;
+      preview.hidden = false;
+      playButton.textContent = "Resume recording";
+      setPlayback(false);
+      playButton.focus({ preventScroll: true });
+    });
   }
 
   themeSelect.addEventListener("change", () => {

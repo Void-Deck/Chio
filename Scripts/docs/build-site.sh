@@ -46,5 +46,11 @@ for treatment in chio opencode btop; do
     done
   done
 done
+mkdir -p "$site_output/recordings/motion"
+for example in tabs text-entry forms; do
+  for extension in png cast; do
+    cp "$repo_root/Docs/Media/motion/$example.$extension" "$site_output/recordings/motion/"
+  done
+done
 touch "$site_output/.nojekyll"
 printf 'Built demo site: %s\n' "$site_output"

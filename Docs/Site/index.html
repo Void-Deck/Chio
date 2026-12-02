@@ -28,6 +28,7 @@
       <section class="intro" aria-labelledby="tagline">
         <p class="eyebrow">SwiftTUI underneath. Chio on top.</p>
         <h1 id="tagline">Beautiful terminal<br>interfaces for <span>Swift.</span></h1>
+        <a class="motion-badge" href="#motion"><span aria-hidden="true">✦</span> Now with Motion</a>
         <p class="lede">Reusable views, native SwiftTUI controls, and one inherited Chio style.
           Compose them into your own Swift terminal application.</p>
         <p class="study-discovery"><a href="appearance.html">Compare three styles of the same interface ↗</a></p>
@@ -64,15 +65,78 @@
         </a>
       </section>
 
-      <section class="featured-views" aria-labelledby="motion-heading">
+      <section id="motion" class="featured-views motion-showcase" aria-labelledby="motion-heading" tabindex="-1">
         <div class="featured-heading">
           <h2 id="motion-heading">Motion</h2>
           <p><a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Decisions/Motion.md">Motion design decision ↗</a></p>
         </div>
-        <p><a href="#waveform" data-catalog-link data-feature-link>Waveform</a> glides through supplied samples.
-          In <a href="#instruments" data-catalog-link data-feature-link>Timed instruments</a> and
-          <a href="#metrics" data-catalog-link data-feature-link>Metrics</a>, gauge indicators travel while
-          their readings update immediately.</p>
+        <div class="motion-clips">
+          <div class="motion-clip" id="motion-tabs" data-cols="76" data-rows="24">
+            <div class="motion-copy">
+              <h3 id="motion-tabs-heading">Focus and selection</h3>
+              <p>Tab to a button, then return to the tab strip and use the arrows and Space to move focus and select a tab.</p>
+              <div class="motion-controls">
+                <button class="play-recording" type="button" aria-describedby="motion-tabs-heading" hidden>Play recording</button>
+                <button class="show-theme-preview" type="button" aria-describedby="motion-tabs-heading" hidden>Show preview</button>
+                <a class="download" href="recordings/motion/tabs.cast" aria-describedby="motion-tabs-heading" download>Download .cast</a>
+              </div>
+              <p class="player-message" role="status" hidden></p>
+            </div>
+            <div class="motion-screen">
+              <div class="recording-preview">
+                <img class="recording-image" src="recordings/motion/tabs.png" alt="The Chio workspace with the Overview tab selected and a Run demo button below the tab strip." width="916" height="576" loading="lazy" decoding="async">
+              </div>
+              <div class="player" hidden></div>
+            </div>
+          </div>
+          <div class="motion-clip" id="motion-text-entry" data-cols="76" data-rows="24">
+            <div class="motion-copy">
+              <h3 id="motion-text-entry-heading">Pressed fill and disabled dim</h3>
+              <p>Watch Save flash when pressed, then see the editor dim and brighten as Ctrl+D locks and unlocks the inputs.</p>
+              <div class="motion-controls">
+                <button class="play-recording" type="button" aria-describedby="motion-text-entry-heading" hidden>Play recording</button>
+                <button class="show-theme-preview" type="button" aria-describedby="motion-text-entry-heading" hidden>Show preview</button>
+                <a class="download" href="recordings/motion/text-entry.cast" aria-describedby="motion-text-entry-heading" download>Download .cast</a>
+              </div>
+              <p class="player-message" role="status" hidden></p>
+            </div>
+            <div class="motion-screen">
+              <div class="recording-preview">
+                <img class="recording-image" src="recordings/motion/text-entry.png" alt="The text-entry example with a demo password field, a notes editor, and Save and Cancel buttons." width="916" height="576" loading="lazy" decoding="async">
+              </div>
+              <div class="player" hidden></div>
+            </div>
+          </div>
+          <div class="motion-clip" id="motion-forms" data-cols="76" data-rows="30">
+            <div class="motion-copy">
+              <h3 id="motion-forms-heading">Toggle color</h3>
+              <p>Tab to Automatic runs and press Space to watch its indicator ease between colors.</p>
+              <div class="motion-controls">
+                <button class="play-recording" type="button" aria-describedby="motion-forms-heading" hidden>Play recording</button>
+                <button class="show-theme-preview" type="button" aria-describedby="motion-forms-heading" hidden>Show preview</button>
+                <a class="download" href="recordings/motion/forms.cast" aria-describedby="motion-forms-heading" download>Download .cast</a>
+              </div>
+              <p class="player-message" role="status" hidden></p>
+            </div>
+            <div class="motion-screen">
+              <div class="recording-preview">
+                <img class="recording-image" src="recordings/motion/forms.png" alt="The grouped settings form with Automatic runs switched off." width="916" height="720" loading="lazy" decoding="async">
+              </div>
+              <div class="player" hidden></div>
+            </div>
+          </div>
+        </div>
+        <ul class="motion-effects">
+          <li><strong>Focus and selection ease</strong> as you move between controls and switch tabs.</li>
+          <li><strong>Pressed fill</strong> flashes for one frame when you activate a button.</li>
+          <li><strong>Disabled dim</strong> eases the editor frame when you lock or unlock the inputs.</li>
+          <li><a href="#waveform" data-catalog-link data-feature-link>Waveform glide</a> moves the viewing window over supplied samples.</li>
+          <li><strong>Gauge travel</strong> moves the indicator to the next reading in
+            <a href="#instruments" data-catalog-link data-feature-link>Timed instruments</a> and
+            <a href="#metrics" data-catalog-link data-feature-link>Metrics</a>.</li>
+        </ul>
+        <p class="motion-contract">Style transitions use a 165 ms ease-out. Numbers and accessibility values report the destination immediately.
+          Use <code>--reduce-motion</code>, <code>SWIFTTUI_REDUCE_MOTION=1</code> or <code>accessibilityReduceMotion</code> to turn motion off.</p>
       </section>
 
       <section id="demos" class="demos" aria-label="Chio catalog">
