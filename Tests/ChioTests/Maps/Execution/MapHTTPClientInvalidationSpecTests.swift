@@ -56,9 +56,10 @@ struct MapHTTPClientInvalidationSpecTests {
         }
     }
 
-    /// The fixture withholds the response body, so the first cancellation lands
-    /// while the transfer is pending. Later concurrent cancellations are stress:
-    /// the first may already have settled the transfer.
+    /// The fixture withholds the response body and the transport deadline is far
+    /// beyond the bounded cancellation phase, so only cancellation can settle the
+    /// transfer first. Later concurrent cancellations are stress: the first may
+    /// already have settled the transfer.
     @Test("Cancelling an in-flight request whose response is withheld acknowledges once before releasing the caller")
     func observedInFlightCancellation() async throws {
         try await withFixture { fixture in
@@ -66,6 +67,7 @@ struct MapHTTPClientInvalidationSpecTests {
                                             cancellation: .afterFixtureObservesRequest(cancellers: 8, withheldResponse: true)) {
                 requestID, acknowledge in
                 try await MapHTTPClient.fetch(try fixture.url("/hold", requestID: requestID), resource: .tile,
+                                              timeout: Self.heldTransportTimeout,
                                               onTerminalAcknowledgement: acknowledge).data.count
             }
             #expect(outcome.isCancellationGatedOnObservedRequest)
@@ -75,13 +77,15 @@ struct MapHTTPClientInvalidationSpecTests {
         }
     }
 
-    /// The fixture withholds each rejection response. The first cancellation is
-    /// issued while the fixture still holds it and the caller has no terminal event,
-    /// so it overlaps a pending rejection on every path. Later concurrent
-    /// cancellations are stress. The fixture then sends the rejection response.
-    @Test("Cancellation issued while each rejection response is withheld acknowledges once before releasing the caller",
-          arguments: Rejection.allCases)
-    func cancellationOverlappingWithheldRejection(_ rejection: Rejection) async throws {
+    /// The fixture withholds each rejection response before sending any of it, and
+    /// the transport deadline is far beyond the bounded cancellation phase. The
+    /// first cancellation is issued while the fixture holds the response and the
+    /// caller has no terminal event, so only cancellation can settle the transfer.
+    /// The rejection response is sent afterwards; this does not show a rejection
+    /// handler taking part. Later concurrent cancellations are stress.
+    @Test("Cancellation while each rejection response is withheld acknowledges once, then releases the caller with CancellationError",
+          arguments: Rejection.responseDriven)
+    func cancellationWhileRejectionResponseWithheld(_ rejection: Rejection) async throws {
         try await withFixture { fixture in
             for round in 0..<4 {
                 let outcome = try await observe("\(rejection) withheld round \(round)", fixture,
@@ -90,12 +94,10 @@ struct MapHTTPClientInvalidationSpecTests {
                     try await rejection.fetch(fixture, requestID: requestID, isResponseHeld: true,
                                               onTerminalAcknowledgement: acknowledge)
                 }
-                // Which of rejection and cancellation wins is not specified; the
-                // single acknowledgement before the single release is.
                 let error = try #require(outcome.error, "\(rejection) was admitted")
                 #expect(outcome.isCancellationGatedOnObservedRequest, "\(rejection) round \(round)")
                 #expect(outcome.isFirstCancellationWhilePending, "\(rejection) round \(round)")
-                #expect(rejection.matches(error) || error is CancellationError, "\(rejection) threw \(error)")
+                #expect(error is CancellationError, "\(rejection) threw \(error)")
                 #expect(outcome.events == [.acknowledged, .released], "\(rejection) round \(round): \(outcome.events)")
             }
         }
@@ -215,10 +217,12 @@ struct MapHTTPClientInvalidationSpecTests {
     func observationReportsNonSettlingTransfer() async throws {
         let latch = Latch()
         defer { latch.open() }
+        let owned = Mutex<Fixture?>(nil)
         let clock = ContinuousClock()
         let start = clock.now
         await #expect(throws: FixtureError.timeout("never settles")) {
             try await withFixture { fixture in
+                owned.withLock { $0 = fixture }
                 _ = try await observe("never settles", fixture, timeout: .milliseconds(300)) { _, _ in
                     await latch.wait()
                     return 0
@@ -227,6 +231,7 @@ struct MapHTTPClientInvalidationSpecTests {
         }
         let elapsed = start.duration(to: clock.now)
         #expect(elapsed >= .milliseconds(300) && elapsed < .seconds(5), "\(elapsed)")
+        #expect(owned.withLock { $0?.isRunning } == false)
     }
 
     @Test("A control read that never settles fails within its bound and still reaches fixture cleanup")
@@ -251,21 +256,24 @@ struct MapHTTPClientInvalidationSpecTests {
         case httpStatus, routingStatus, mime, declaredOversize, streamedOversize, decompressedOversize
         case crossHostRedirect, schemeRedirect, redirectLoop, deadline
         var description: String { rawValue }
+        /// Paths settled by the server's response. The deadline path is excluded:
+        /// the client deadline runs independently of a withheld response.
+        static let responseDriven = allCases.filter { $0 != .deadline }
 
         func fetch(_ fixture: Fixture, requestID: String, isResponseHeld: Bool = false,
                    onTerminalAcknowledgement: @escaping @Sendable () -> Void) async throws -> Int {
+            let transportTimeout: TimeInterval = isResponseHeld ? MapHTTPClientInvalidationSpecTests.heldTransportTimeout : 5
             let (path, resource, timeout): (String, MapHTTPClient.Resource, TimeInterval) = switch self {
-            case .httpStatus: ("/status", .tile, 5)
-            case .routingStatus: ("/routing?status=429", .routing, 5)
-            case .mime: ("/mime", .tile, 5)
-            case .declaredOversize: ("/oversize-header", .tile, 5)
-            case .streamedOversize: ("/oversize-stream", .tile, 5)
-            case .decompressedOversize: ("/gzip", .catalog, 5)
-            case .crossHostRedirect: ("/cross-host", .tile, 5)
-            case .schemeRedirect: ("/scheme", .tile, 5)
-            case .redirectLoop: ("/loop", .tile, 5)
-            // A withheld response keeps the deadline clear of the first cancellation.
-            case .deadline: ("/slow", .tile, isResponseHeld ? 2 : 0.3)
+            case .httpStatus: ("/status", .tile, transportTimeout)
+            case .routingStatus: ("/routing?status=429", .routing, transportTimeout)
+            case .mime: ("/mime", .tile, transportTimeout)
+            case .declaredOversize: ("/oversize-header", .tile, transportTimeout)
+            case .streamedOversize: ("/oversize-stream", .tile, transportTimeout)
+            case .decompressedOversize: ("/gzip", .catalog, transportTimeout)
+            case .crossHostRedirect: ("/cross-host", .tile, transportTimeout)
+            case .schemeRedirect: ("/scheme", .tile, transportTimeout)
+            case .redirectLoop: ("/loop", .tile, transportTimeout)
+            case .deadline: ("/slow", .tile, 0.3)
             }
             let response = try await MapHTTPClient.fetchResponse(try fixture.url(path, requestID: requestID, isResponseHeld: isResponseHeld),
                                                                  resource: resource,
@@ -293,6 +301,13 @@ struct MapHTTPClientInvalidationSpecTests {
 
     // MARK: - Observation
 
+    /// Transport deadline for every held-response case. It is far beyond the
+    /// two-second bound on the first cancellation and the fixture's five-second
+    /// hold, so with the response withheld only cancellation can settle first.
+    static let heldTransportTimeout: TimeInterval = 15
+    /// Bound on reaching the first cancellation of a held-response case.
+    static let heldCancellationGate: Duration = .seconds(2)
+
     enum Event: Equatable, Sendable { case acknowledged, released }
 
     enum Cancellation: Sendable {
@@ -309,7 +324,6 @@ struct MapHTTPClientInvalidationSpecTests {
     }
 
     struct Outcome: Sendable {
-        let requestID: String
         let error: (any Error)?
         let byteCount: Int?
         let events: [Event]
@@ -361,8 +375,10 @@ struct MapHTTPClientInvalidationSpecTests {
                 }
                 return CancellationRecord()
             case .afterFixtureObservesRequest(let cancellers, let withheldResponse):
-                let isObserved = await fixture.waitForRequest(requestID, timeout: timeout)
-                let isHeldBefore = withheldResponse ? await fixture.waitForHeldResponse(requestID, timeout: timeout) : false
+                // Bounded well inside `heldTransportTimeout` and the fixture's hold.
+                let gateBound: Duration = withheldResponse ? Self.heldCancellationGate : timeout
+                let isObserved = await fixture.waitForRequest(requestID, timeout: gateBound)
+                let isHeldBefore = withheldResponse ? await fixture.waitForHeldResponse(requestID, timeout: gateBound) : false
                 let isPendingBefore = events.withLock { $0.isEmpty }
                 transfer.cancel()
                 // The hold ends only on release or after five seconds, so holding
@@ -384,12 +400,12 @@ struct MapHTTPClientInvalidationSpecTests {
         let isObserved = try await fixture.hasObservedRequest(requestID)
         switch result {
         case .success(let count):
-            return Outcome(requestID: requestID, error: nil, byteCount: count, events: recorded,
+            return Outcome(error: nil, byteCount: count, events: recorded,
                            fixtureObservedRequest: isObserved,
                            isCancellationGatedOnObservedRequest: record.isGatedOnObservedRequest,
                            isFirstCancellationWhilePending: record.isFirstWhilePending)
         case .failure(let error):
-            return Outcome(requestID: requestID, error: error, byteCount: nil, events: recorded,
+            return Outcome(error: error, byteCount: nil, events: recorded,
                            fixtureObservedRequest: isObserved,
                            isCancellationGatedOnObservedRequest: record.isGatedOnObservedRequest,
                            isFirstCancellationWhilePending: record.isFirstWhilePending)
