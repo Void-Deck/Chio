@@ -56,34 +56,36 @@ struct MapHTTPClientInvalidationSpecTests {
         }
     }
 
-    /// The fixture holds the response until released, so every cancellation
-    /// lands while a request the fixture has observed is still in flight.
-    @Test("Repeated cancellation of an observed in-flight request acknowledges once before releasing the caller")
+    /// The fixture withholds the response body, so the first cancellation lands
+    /// while the transfer is pending. Later concurrent cancellations are stress:
+    /// the first may already have settled the transfer.
+    @Test("Cancelling an in-flight request whose response is withheld acknowledges once before releasing the caller")
     func observedInFlightCancellation() async throws {
         try await withFixture { fixture in
             let outcome = try await observe("observed in-flight cancellation", fixture,
-                                            cancellation: .afterFixtureObservesRequest(cancellers: 8)) { requestID, acknowledge in
+                                            cancellation: .afterFixtureObservesRequest(cancellers: 8, withheldResponse: true)) {
+                requestID, acknowledge in
                 try await MapHTTPClient.fetch(try fixture.url("/hold", requestID: requestID), resource: .tile,
                                               onTerminalAcknowledgement: acknowledge).data.count
             }
-            try await fixture.releaseHold(outcome.requestID)
             #expect(outcome.isCancellationGatedOnObservedRequest)
-            #expect(outcome.isCancellationIssuedBeforeRelease)
+            #expect(outcome.isFirstCancellationWhilePending)
             #expect(outcome.error is CancellationError, "\(String(describing: outcome.error))")
             #expect(outcome.events == [.acknowledged, .released])
         }
     }
 
-    /// The fixture withholds each rejection response until every cancellation has
-    /// been issued and the caller is confirmed still unreleased, then sends it. The
-    /// cancellations therefore overlap a pending rejection on every path.
-    @Test("Repeated cancellation issued while each rejection response is withheld acknowledges once before releasing the caller",
+    /// The fixture withholds each rejection response. The first cancellation is
+    /// issued while the fixture still holds it and the caller has no terminal event,
+    /// so it overlaps a pending rejection on every path. Later concurrent
+    /// cancellations are stress. The fixture then sends the rejection response.
+    @Test("Cancellation issued while each rejection response is withheld acknowledges once before releasing the caller",
           arguments: Rejection.allCases)
     func cancellationOverlappingWithheldRejection(_ rejection: Rejection) async throws {
         try await withFixture { fixture in
             for round in 0..<4 {
                 let outcome = try await observe("\(rejection) withheld round \(round)", fixture,
-                                                cancellation: .afterFixtureObservesRequest(cancellers: 8, releasesHeldResponse: true)) {
+                                                cancellation: .afterFixtureObservesRequest(cancellers: 8, withheldResponse: true)) {
                     requestID, acknowledge in
                     try await rejection.fetch(fixture, requestID: requestID, isResponseHeld: true,
                                               onTerminalAcknowledgement: acknowledge)
@@ -92,7 +94,7 @@ struct MapHTTPClientInvalidationSpecTests {
                 // single acknowledgement before the single release is.
                 let error = try #require(outcome.error, "\(rejection) was admitted")
                 #expect(outcome.isCancellationGatedOnObservedRequest, "\(rejection) round \(round)")
-                #expect(outcome.isCancellationIssuedBeforeRelease, "\(rejection) round \(round)")
+                #expect(outcome.isFirstCancellationWhilePending, "\(rejection) round \(round)")
                 #expect(rejection.matches(error) || error is CancellationError, "\(rejection) threw \(error)")
                 #expect(outcome.events == [.acknowledged, .released], "\(rejection) round \(round): \(outcome.events)")
             }
@@ -168,12 +170,13 @@ struct MapHTTPClientInvalidationSpecTests {
         }
     }
 
-    /// Indirect evidence for session teardown. Each transfer owns an ephemeral
-    /// session; the fixture keeps HTTP/1.1 connections alive, so only a torn-down
-    /// session closes an idle successful connection. This proves teardown happens
-    /// at least once per transfer, not that invalidation is requested exactly once.
-    @Test("Completed transfers retain no server connection after their sessions are torn down")
-    func completedTransfersReleaseConnections() async throws {
+    /// Connection-retirement check. The fixture keeps HTTP/1.1 connections alive
+    /// and counts the ones still open. A zero count shows only that every fixture
+    /// connection retired after its transfer completed. Connections can also close
+    /// through task cancellation or transport behaviour, so this cannot show that
+    /// any session was invalidated, once or at all.
+    @Test("Connection retirement: no fixture connection remains open after transfers complete")
+    func connectionRetirementAfterTransfers() async throws {
         try await withFixture { fixture in
             try await expectNoRetainedConnections(fixture, phase: "baseline")
             for _ in 0..<6 {
@@ -261,7 +264,8 @@ struct MapHTTPClientInvalidationSpecTests {
             case .crossHostRedirect: ("/cross-host", .tile, 5)
             case .schemeRedirect: ("/scheme", .tile, 5)
             case .redirectLoop: ("/loop", .tile, 5)
-            case .deadline: ("/slow", .tile, 0.3)
+            // A withheld response keeps the deadline clear of the first cancellation.
+            case .deadline: ("/slow", .tile, isResponseHeld ? 2 : 0.3)
             }
             let response = try await MapHTTPClient.fetchResponse(try fixture.url(path, requestID: requestID, isResponseHeld: isResponseHeld),
                                                                  resource: resource,
@@ -297,10 +301,11 @@ struct MapHTTPClientInvalidationSpecTests {
         case beforeStart
         /// Supplementary timer races; they do not establish that a request started.
         case timed([Duration])
-        /// Concurrent cancellations start only once the fixture reports the request.
-        /// With `releasesHeldResponse`, the fixture's withheld response is released
-        /// only after every cancellation call has returned.
-        case afterFixtureObservesRequest(cancellers: Int, releasesHeldResponse: Bool = false)
+        /// Cancellations start only once the fixture reports the request. With
+        /// `withheldResponse`, the first cancellation waits until the fixture holds
+        /// the response, the remaining ones follow concurrently, and the response
+        /// is then released.
+        case afterFixtureObservesRequest(cancellers: Int, withheldResponse: Bool = false)
     }
 
     struct Outcome: Sendable {
@@ -312,13 +317,14 @@ struct MapHTTPClientInvalidationSpecTests {
         let fixtureObservedRequest: Bool
         /// Cancellation began only after the fixture had reported the request.
         let isCancellationGatedOnObservedRequest: Bool
-        /// Every cancellation call had returned while the caller was still unreleased.
-        let isCancellationIssuedBeforeRelease: Bool
+        /// The fixture held the response both before and after the first `cancel()`
+        /// call, and no acknowledgement or release was recorded just before it.
+        let isFirstCancellationWhilePending: Bool
     }
 
     private struct CancellationRecord: Sendable {
         var isGatedOnObservedRequest = false
-        var isIssuedBeforeRelease = false
+        var isFirstWhilePending = false
     }
 
     /// Runs one transfer in its own task, applies the requested cancellation, and
@@ -354,14 +360,20 @@ struct MapHTTPClientInvalidationSpecTests {
                     }
                 }
                 return CancellationRecord()
-            case .afterFixtureObservesRequest(let cancellers, let releasesHeldResponse):
+            case .afterFixtureObservesRequest(let cancellers, let withheldResponse):
                 let isObserved = await fixture.waitForRequest(requestID, timeout: timeout)
+                let isHeldBefore = withheldResponse ? await fixture.waitForHeldResponse(requestID, timeout: timeout) : false
+                let isPendingBefore = events.withLock { $0.isEmpty }
+                transfer.cancel()
+                // The hold ends only on release or after five seconds, so holding
+                // before and after the call means no response reached the client.
+                let isHeldAfter = withheldResponse ? ((try? await fixture.isHoldingResponse(requestID)) ?? false) : false
                 await withTaskGroup(of: Void.self) { group in
-                    for _ in 0..<cancellers { group.addTask { transfer.cancel() } }
+                    for _ in 1..<max(cancellers, 1) { group.addTask { transfer.cancel() } }
                 }
-                let isUnreleased = events.withLock { !$0.contains(.released) }
-                if releasesHeldResponse { try? await fixture.releaseHold(requestID) }
-                return CancellationRecord(isGatedOnObservedRequest: isObserved, isIssuedBeforeRelease: isUnreleased)
+                if withheldResponse { try? await fixture.releaseHold(requestID) }
+                return CancellationRecord(isGatedOnObservedRequest: isObserved,
+                                          isFirstWhilePending: isHeldBefore && isPendingBefore && isHeldAfter)
             }
         }
         defer { canceller.cancel() }
@@ -375,12 +387,12 @@ struct MapHTTPClientInvalidationSpecTests {
             return Outcome(requestID: requestID, error: nil, byteCount: count, events: recorded,
                            fixtureObservedRequest: isObserved,
                            isCancellationGatedOnObservedRequest: record.isGatedOnObservedRequest,
-                           isCancellationIssuedBeforeRelease: record.isIssuedBeforeRelease)
+                           isFirstCancellationWhilePending: record.isFirstWhilePending)
         case .failure(let error):
             return Outcome(requestID: requestID, error: error, byteCount: nil, events: recorded,
                            fixtureObservedRequest: isObserved,
                            isCancellationGatedOnObservedRequest: record.isGatedOnObservedRequest,
-                           isCancellationIssuedBeforeRelease: record.isIssuedBeforeRelease)
+                           isFirstCancellationWhilePending: record.isFirstWhilePending)
         }
     }
 
@@ -516,6 +528,20 @@ struct MapHTTPClientInvalidationSpecTests {
         func releaseHold(_ requestID: String) async throws {
             _ = try await controlText("/release?id=\(requestID)")
         }
+        /// Whether the fixture is currently withholding this request's response.
+        func isHoldingResponse(_ requestID: String) async throws -> Bool {
+            try await controlText("/held?id=\(requestID)") == "true"
+        }
+        /// Polls until the fixture is withholding the response or the deadline passes.
+        func waitForHeldResponse(_ requestID: String, timeout: Duration) async -> Bool {
+            let clock = ContinuousClock()
+            let deadline = clock.now.advanced(by: timeout)
+            while clock.now < deadline && !Task.isCancelled {
+                if (try? await isHoldingResponse(requestID)) == true { return true }
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+            return false
+        }
         /// Polls until the fixture reports the request or the deadline passes.
         func waitForRequest(_ requestID: String, timeout: Duration) async -> Bool {
             let clock = ContinuousClock()
@@ -559,8 +585,15 @@ lock = threading.Lock()
 open_connections = [0]
 arrivals = set()
 holds = {}
+waiting = set()
 def hold_for(rid):
     with lock: return holds.setdefault(rid, threading.Event())
+def hold(rid):
+    gate = hold_for(rid)
+    with lock: waiting.add(rid)
+    try: gate.wait(5)
+    finally:
+        with lock: waiting.discard(rid)
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *args): pass
@@ -584,7 +617,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         rid = query.get('id', [None])[0]
         if rid:
             with lock: arrivals.add(rid)
-        if 'hold' in query: hold_for(rid).wait(5)
+        if 'hold' in query: hold(rid)
         port = self.server.server_port
         if route == '/ok': return self.reply(200, 'application/octet-stream', b'\x08\x00')
         if route == '/empty': return self.reply(200, 'application/octet-stream', b'')
@@ -615,7 +648,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(200); self.send_header('Content-Type', 'application/octet-stream')
             self.send_header('Content-Length', '1'); self.end_headers()
             if route == '/slow': time.sleep(3)
-            else: hold_for(rid).wait(5)
+            else: hold(rid)
             try: self.wfile.write(b'x')
             except (BrokenPipeError, ConnectionResetError): pass
             return
@@ -630,6 +663,7 @@ class Control(http.server.BaseHTTPRequestHandler):
         with lock:
             if parts.path == '/connections': body = str(open_connections[0])
             elif parts.path == '/arrived': body = 'true' if rid in arrivals else 'false'
+            elif parts.path == '/held': body = 'true' if rid in waiting else 'false'
             else: body = 'true'
         body = body.encode()
         self.send_response(200); self.send_header('Content-Type', 'application/json')
