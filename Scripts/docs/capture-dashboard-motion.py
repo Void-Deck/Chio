@@ -326,14 +326,16 @@ RECIPES = {
             ("focus the wide Back to start button", ["Back to start"], TAB, 1),
         ],
     ),
+    # The current reading is matched at its boxed row, because the maximum
+    # reference caption repeats the same value elsewhere on screen.
     "instruments": (
-        ["8.0 °C", "Mean 20.8 °C", "^Q quit"],
+        ["│ 8.0 °C", "Mean 20.8 °C", "^Q quit"],
         [
-            ("next sample", ["32.0 °C", "Sample 2/"], b"n", 0.9),
-            ("next sample", ["10.0 °C", "Sample 3/"], b"n", 0.9),
-            ("next sample", ["36.0 °C", "Sample 4/"], b"n", 1),
+            ("next sample", ["│ 32.0 °C", "Sample 2/"], b"n", 0.9),
+            ("next sample", ["│ 10.0 °C", "Sample 3/"], b"n", 0.9),
+            ("next sample", ["│ 36.0 °C", "Sample 4/"], b"n", 1),
             ("missing reading", ["Unavailable", "Maximum 36.0 °C"], b"m", 0.9),
-            ("restore reading", ["36.0 °C", "Sample 4/"], b"m", 0.9, ["Unavailable"]),
+            ("restore reading", ["│ 36.0 °C", "Sample 4/"], b"m", 0.9, ["Unavailable"]),
             ("empty history", ["Response time · empty"], b"g"),
             ("restore history", ["Response time · milliseconds"], b"g", 1),
         ],
