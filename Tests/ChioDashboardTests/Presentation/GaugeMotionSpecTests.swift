@@ -362,8 +362,21 @@ struct GaugeMotionSpecTests {
         // still rasterizes differently from that dial's settled static dial, and
         // requires the presented dial to differ there too. It also requires that
         // a 264 ms and a 280 ms travel would already draw the settled raster at
-        // that frame. The shorter-duration controls fail if quantization
-        // removes the distinction from the 330 ms travel.
+        // that frame, so the check rejects both. With these fixtures, static
+        // renders of the 20 × 5 target dial give:
+        //
+        //   frame    CPU 62 → 12%                     RAM 71 → 15%
+        //            330 ms   280 ms   264 ms         330 ms   280 ms   264 ms
+        //   231 ms   0.185 ≠  0.144 ≠  0.133 =        0.223 ≠  0.177 ≠  0.165 ≠
+        //   264 ms   0.151 ≠  0.123 =  0.120 =        0.185 ≠  0.153 =  0.150 =
+        //   297 ms   0.129 =  0.120 =  0.120 =        0.160 =  0.150 =  0.150 =
+        //
+        // (position, then ≠ or = the settled dial.) The dial first differs from
+        // its settled raster at about 0.137 for CPU and 0.160 for RAM. So both
+        // check frames are 264 ms: the 330 ms needle is 0.014 (CPU) and 0.025
+        // (RAM) short of settling there, and the 280 ms needle is 0.014 (CPU) and
+        // 0.007 (RAM) inside the settled raster. Either guard below fails the test
+        // if quantization ever removes that margin, instead of passing vacuously.
         let band = try MeasurementGauge.TargetBand(lowerBound: metricsTargetBand.lower, upperBound: metricsTargetBand.upper)
         for (index, reading) in scenario.readings.enumerated() where index < origins.count {
             let origin = origins[index], settled = endRows[index]
