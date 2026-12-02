@@ -90,7 +90,7 @@ struct InstrumentsExampleView {
                 .frame(height: gaugeHeight)
                 .accessibilityLabel("Temperature: \(reading). Scale: zero to forty degrees Celsius."
                     + (hasTarget ? " Desired range: eighteen to twenty-four degrees." : " No desired range.")
-                    + (isExpanded ? " Reference 1: Mean 20.8 degrees. Reference 2: Maximum 24.8 degrees." : ""))
+                    + (isExpanded ? " Reference 1: Mean 20.8 degrees. Reference 2: Maximum 36.0 degrees." : ""))
             Text(hasTarget ? "Scale 0–40 °C · target 18–24 °C" : "Scale 0–40 °C · no target")
                 .foregroundStyle(theme.colors.secondaryText)
         }

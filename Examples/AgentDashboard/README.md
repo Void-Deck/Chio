@@ -28,6 +28,8 @@ filesystem. The other examples use local fixtures and application-owned state.
 
 Instruments and Metrics animate gauge bars and needles between known readings
 over 330 ms. Numbers, labels and accessibility values update immediately.
+The examples use widely spaced synthetic temperature and CPU/RAM readings
+so consecutive indicator positions are easy to see.
 Missing readings, target bands and reference marks also change immediately.
 Use `--reduce-motion` or set `SWIFTTUI_REDUCE_MOTION=1` to show the final gauge
 position immediately. SwiftTUI honors its `accessibilityReduceMotion` preference

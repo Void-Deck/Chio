@@ -326,14 +326,16 @@ RECIPES = {
             ("focus the wide Back to start button", ["Back to start"], TAB, 1),
         ],
     ),
+    # The current reading is matched at its boxed row, because the maximum
+    # reference caption repeats the same value elsewhere on screen.
     "instruments": (
-        ["21.4 °C", "Mean 20.8 °C", "^Q quit"],
+        ["│ 8.0 °C", "Mean 20.8 °C", "^Q quit"],
         [
-            ("next sample", ["22.0 °C", "Sample 2/"], b"n"),
-            ("next sample", ["19.6 °C", "Sample 3/"], b"n"),
-            ("next sample", ["24.8 °C", "Sample 4/"], b"n", 1),
-            ("missing reading", ["Unavailable", "Maximum 24.8 °C"], b"m"),
-            ("restore reading", ["24.8 °C", "Sample 4/"], b"m"),
+            ("next sample", ["│ 32.0 °C", "Sample 2/"], b"n", 0.9),
+            ("next sample", ["│ 10.0 °C", "Sample 3/"], b"n", 0.9),
+            ("next sample", ["│ 36.0 °C", "Sample 4/"], b"n", 1),
+            ("missing reading", ["Unavailable", "Maximum 36.0 °C"], b"m", 0.9),
+            ("restore reading", ["│ 36.0 °C", "Sample 4/"], b"m", 0.9, ["Unavailable"]),
             ("empty history", ["Response time · empty"], b"g"),
             ("restore history", ["Response time · milliseconds"], b"g", 1),
         ],
@@ -341,14 +343,14 @@ RECIPES = {
     "metrics": (
         ["62%", "71%", "Bars", "^Q quit"],
         [
-            ("next sample", ["22%", "48%"], b"n", 1),
-            ("dial gauges", ["Dials", "22%"], b"v"),
-            ("next sample", ["28%", "48%"], b"n"),
-            ("next sample", ["24%", "49%"], b"n"),
-            ("next sample", ["36%", "50%"], b"n", 1),
+            ("next sample", ["12%", "15%"], b"n", 1),
+            ("dial gauges", ["Dials", "12%"], b"v", 0.9),
+            ("next sample", ["87%", "84%"], b"n", 0.9),
+            ("next sample", ["22%", "25%"], b"n", 0.9),
+            ("next sample", ["94%", "92%"], b"n", 1),
             ("history with gaps", ["History: gaps"], b"g"),
             ("empty history", ["History: empty"], b"g"),
-            ("restore history", ["History: full", "36%"], b"g", 1),
+            ("restore history", ["History: full", "94%"], b"g", 1),
         ],
     ),
 }

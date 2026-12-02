@@ -2140,11 +2140,12 @@ done
 ```
 
 Inspect all three stills and raw logs before retaining media. The bounded 80×32
-PTY checks whole-night, 10m/2m zoom, two right pans, theme and clean quit with
-terminal restoration. Zoom and pan must change braille glyphs or positions; theme
+PTY checks the whole night, 1h/10m/2m zoom, two right pans, theme and clean quit
+with terminal restoration. Each pan moves 30 seconds, or about 18 plot cells,
+toward the mask-off gap. Zoom and pan must change braille glyphs or positions; theme
 changes must recolor visible braille cells. The still retains the 2m phase.
 Replay the clip and check for a flow raster between the settled source and
-destination of a pan or zoom.
+destination of a pan or zoom. Allow at least 700 ms between moves.
 Hosted JSON export remains compatible with `render-raster.py`.
 These captures establish no live-device or clinical behavior.
 
@@ -2173,7 +2174,8 @@ done
 Check each full session for diagnostics and terminal restoration. Replay the
 default clips and verify that the destination reading appears while its gauge
 indicator is between the settled positions. The stills show the initial reading
-in each theme.
+in each theme. Allow at least 700 ms between reading changes and compare settled
+positions and intermediate frame counts with the previous cast.
 
 ### Demo site
 
@@ -2206,7 +2208,7 @@ the vendored assets.
 The catalog's “Now with Motion” ribbon marks SwiftTUI focus, selection or
 enablement changes in Chio-styled controls, waveform viewport glide and gauge
 travel. Tabs and Text entry use the Native styles catalog. Waveform, Timed
-instruments and Metrics retain their PR #54 media. DotMatrix's frame sequence
+instruments and Metrics show viewport and gauge travel. DotMatrix's frame sequence
 comes from the example app.
 
 This refresh uses the pinned SwiftTUI 0.26.0 from release products on macOS.

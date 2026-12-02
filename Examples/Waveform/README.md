@@ -58,6 +58,8 @@ The real-terminal pipeline records an 80×32 terminal and retains raw diagnostic
 separately. Run the capture and preview commands in
 [Verification](../../Docs/Verification.md#waveform-example), inspect the three
 theme stills and recording, then copy the approved media into `Docs/Media`.
+The recording lets each quarter-window glide settle as it pans into the
+mask-off gap. The stills show the settled two-minute zoom.
 The showcase recording is distinct from the optional hosted JSON export below.
 
 ## Animated captures

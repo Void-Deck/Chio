@@ -219,33 +219,33 @@ def run(binary, choices=False, text_entry=False, feedback=False, files=False, ke
         elif instruments:
             until("Mean 20.8 °C")
             until("▰▱")
-            send(b"\t\r", "22.0 °C")
+            send(b"\t\r", "32.0 °C")
             send(b"m", "Unavailable")
-            until("Maximum 24.8 °C")
+            until("Maximum 36.0 °C")
             send(b"g", "Response time · empty")
             send(b"\x14", "Mean 20.8 °C")
             WIDTH, HEIGHT = 36, 18
             fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", HEIGHT, WIDTH, 0, 0))
             process.send_signal(signal.SIGWINCH)
             until("^Q quit")
-            send(b"m", "22.0 °C")
+            send(b"m", "32.0 °C")
             until("▰▱")
-            send(b"\t\x1b[C", "19.6 °C")  # Native slider chooses the next observation.
+            send(b"\t\x1b[C", "10.0 °C")  # Native slider chooses the next observation.
             send(b"\t\x1b[C", "Step ◀ 2 ▶")
             WIDTH, HEIGHT = 100, 30
             fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", HEIGHT, WIDTH, 0, 0))
             process.send_signal(signal.SIGWINCH)
-            until("Maximum 24.8 °C")
+            until("Maximum 36.0 °C")
             until("▰▱")
             send(b"g", "Response time · milliseconds")
             send(b"\x1b[Z\x1b[Z\x1b[Z\r", "Pause")  # Exit while the example task is active.
         elif metrics:
             until("62%")
             until("▰▱")
-            send(b"\r", "22%")
+            send(b"\r", "12%")
             send(b"\t\r", "History: gaps")
             send(b"g", "History: empty")
-            send(b"n", "28%")
+            send(b"n", "87%")
             send(b"v", "Dials")
             send(b"\x14", "History: empty")
             send(b"\x14", "History: empty")

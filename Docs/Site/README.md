@@ -50,8 +50,9 @@ gaps and supplied events without clinical interpretation. See the
 The hero's “Now with Motion” badge opens Maps in the catalog. A matching
 ribbon marks recordings that show SwiftTUI motion through Chio styles and views.
 Tabs and Text entry sit under Native styles, with the same theme selector,
-playback and downloads as the other entries. Waveform, Timed instruments and
-Metrics retain their motion recordings from PR #54. The
+playback and downloads as the other entries. Timed instruments and Metrics
+show larger reading changes, and the Waveform clip holds each glide at rest
+before moving to the next window. The
 [motion decision](../Decisions/Motion.md) describes the runtime and style contract.
 
 ## Assemble and preview

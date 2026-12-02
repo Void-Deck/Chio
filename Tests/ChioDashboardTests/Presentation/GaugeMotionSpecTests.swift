@@ -260,29 +260,28 @@ private enum GaugeMotion {
 // MARK: Scenarios
 
 private let next = KeyPress(.character("n"))
-private let instrumentTemperatures = InstrumentFixture.example.temperatures
 
-/// The Metrics key's change: CPU from 62% to 22%, RAM from 71% to 48%.
+/// The Metrics key's change: CPU from 62% to 12%, RAM from 71% to 15%.
 private let metricsReadings = [
-    GaugeReading(label: "CPU", from: 0.62, to: 0.22, fromText: "62%", toText: "22%"),
-    GaugeReading(label: "RAM", from: 0.71, to: 0.48, fromText: "71%", toText: "48%"),
+    GaugeReading(label: "CPU", from: 0.62, to: 0.12, fromText: "62%", toText: "12%"),
+    GaugeReading(label: "RAM", from: 0.71, to: 0.15, fromText: "71%", toText: "15%"),
 ]
 /// The Metrics dials' target band.
 private let metricsTargetBand = (lower: 0.45, upper: 0.60)
 
-/// Instruments, expanded: two `n` presses reach 19.6 °C, and the key moves to 24.8 °C.
+/// Instruments, expanded: two `n` presses reach 10.0 °C, and the key moves to 36.0 °C.
 private let instruments = GaugeScenario(
-    name: "Instruments bar 19.6 → 24.8 °C", size: GaugeMotion.expanded, layout: .bars,
-    readings: [GaugeReading(label: "Temperature", from: instrumentTemperatures[2] / 40, to: instrumentTemperatures[3] / 40,
-                            fromText: "\(instrumentTemperatures[2]) °C", toText: "\(instrumentTemperatures[3]) °C")],
+    name: "Instruments bar 10.0 → 36.0 °C", size: GaugeMotion.expanded, layout: .bars,
+    readings: [GaugeReading(label: "Temperature", from: 0.25, to: 0.9,
+                            fromText: "10.0 °C", toText: "36.0 °C")],
     setupKeys: [next, next], key: next) { AnyView(InstrumentsExampleView()) }
 /// Metrics bars: `n` moves both bars.
 private let metricsBars = GaugeScenario(
-    name: "Metrics bars CPU 62 → 22%, RAM 71 → 48%", size: GaugeMotion.expanded, layout: .bars,
+    name: "Metrics bars CPU 62 → 12%, RAM 71 → 15%", size: GaugeMotion.expanded, layout: .bars,
     readings: metricsReadings, setupKeys: [], key: next) { AnyView(MetricsExampleView()) }
 /// Metrics dials: the same reading change on target dials.
 private let metricsDials = GaugeScenario(
-    name: "Metrics dials CPU 62 → 22%, RAM 71 → 48%", size: GaugeMotion.expanded, layout: .dials,
+    name: "Metrics dials CPU 62 → 12%, RAM 71 → 15%", size: GaugeMotion.expanded, layout: .dials,
     readings: metricsReadings, setupKeys: [], key: next) { AnyView(MetricsExampleView(gaugeStyle: .dial)) }
 
 @MainActor
@@ -366,15 +365,18 @@ struct GaugeMotionSpecTests {
         // that frame, so the check rejects both. With these fixtures, static
         // renders of the 20 × 5 target dial give:
         //
-        //   frame    CPU 62 → 22%                     RAM 71 → 48%
+        //   frame    CPU 62 → 12%                     RAM 71 → 15%
         //            330 ms   280 ms   264 ms         330 ms   280 ms   264 ms
-        //   264 ms   0.245 ≠  0.222 =  0.220 =        0.494 ≠  0.481 ≠  0.480 =
-        //   297 ms   0.227 =  0.220 =  0.220 =        0.484 ≠  0.480 =  0.480 =
+        //   231 ms   0.185 ≠  0.144 ≠  0.133 =        0.223 ≠  0.177 ≠  0.165 ≠
+        //   264 ms   0.151 ≠  0.123 =  0.120 =        0.185 ≠  0.153 =  0.150 =
+        //   297 ms   0.129 =  0.120 =  0.120 =        0.160 =  0.150 =  0.150 =
         //
-        // (position, then ≠ or = the settled dial.) So the CPU check frame is
-        // 264 ms and the RAM check frame is 297 ms; at each, both shortened
-        // travels are already settled. Either guard below fails the test if
-        // quantization ever removes that margin, instead of passing vacuously.
+        // (position, then ≠ or = the settled dial.) The dial first differs from
+        // its settled raster at about 0.137 for CPU and 0.160 for RAM. So both
+        // check frames are 264 ms: the 330 ms needle is 0.014 (CPU) and 0.025
+        // (RAM) short of settling there, and the 280 ms needle is 0.014 (CPU) and
+        // 0.007 (RAM) inside the settled raster. Either guard below fails the test
+        // if quantization ever removes that margin, instead of passing vacuously.
         let band = try MeasurementGauge.TargetBand(lowerBound: metricsTargetBand.lower, upperBound: metricsTargetBand.upper)
         for (index, reading) in scenario.readings.enumerated() where index < origins.count {
             let origin = origins[index], settled = endRows[index]
@@ -432,7 +434,9 @@ struct GaugeMotionSpecTests {
         }
         let text = recording.keyFrame.lines.joined(separator: "\n")
         for reading in scenario.readings {
-            #expect(text.contains(reading.toText), "\(scenario.name): the key frame does not read \(reading.toText)")
+            // The Instruments destination matches its independent maximum reference.
+            let readoutText = text.replacingOccurrences(of: "Maximum \(reading.toText)", with: "")
+            #expect(readoutText.contains(reading.toText), "\(scenario.name): the key frame does not read \(reading.toText)")
             #expect(!text.contains(reading.fromText), "\(scenario.name): the key frame still reads \(reading.fromText)")
         }
     }
@@ -566,13 +570,13 @@ struct GaugeMotionSpecTests {
         let stale: [String]
         switch app {
         case .instruments:
-            hosted = try await hostedChange(app, setupKeys: 2, until: "Temperature: 24.8 °C")
-            expected = ["24.8 °C", "Temperature: 24.8 °C", "Measurement position: \(instrumentTemperatures[3] / 40) of 1."]
-            stale = ["19.6 °C"]
+            hosted = try await hostedChange(app, setupKeys: 2, until: "Temperature: 36.0 °C")
+            expected = ["36.0 °C", "Temperature: 36.0 °C", "Measurement position: 0.9 of 1."]
+            stale = ["10.0 °C"]
         case .metrics:
-            hosted = try await hostedChange(app, setupKeys: 0, until: "CPU utilization: 22 percent")
-            expected = ["CPU utilization: 22 percent", "RAM utilization: 48 percent",
-                        "Measurement position: 0.22 of 1.", "Measurement position: 0.48 of 1."]
+            hosted = try await hostedChange(app, setupKeys: 0, until: "CPU utilization: 12 percent")
+            expected = ["CPU utilization: 12 percent", "RAM utilization: 15 percent",
+                        "Measurement position: 0.12 of 1.", "Measurement position: 0.15 of 1."]
             stale = ["CPU utilization: 62", "RAM utilization: 71", "Measurement position: 0.62", "Measurement position: 0.71"]
         }
         let frames = hosted.frames
