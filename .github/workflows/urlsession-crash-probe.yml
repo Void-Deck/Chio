@@ -27,6 +27,8 @@ jobs:
           persist-credentials: false
           # base: main before the fix. fix: the probe head, which adds only this file.
           ref: ${{ matrix.tree == 'base' && '00cb5d15db9bfdff59b2fb404c343d5162075262' || github.event.pull_request.head.sha }}
+      - name: Install the HTTP fixture prerequisite
+        run: apt-get update && apt-get install -y --no-install-recommends python3
       - name: Build tests
         run: swift build --build-tests
       - name: Repeat MapHTTPClientTests
