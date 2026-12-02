@@ -2,6 +2,7 @@
 import codecs
 from dataclasses import dataclass
 import errno
+from enum import Enum
 import fcntl
 import importlib.util
 import json
@@ -27,6 +28,15 @@ spec.loader.exec_module(screen_reader)
 class Resize:
     columns: int
     rows: int
+
+
+class CursorVisibility(Enum):
+    HIDDEN = b"\x1b[?25l"
+    VISIBLE = b"\x1b[?25h"
+
+    def matches(self, output):
+        opposite = CursorVisibility.HIDDEN if self is CursorVisibility.VISIBLE else CursorVisibility.VISIBLE
+        return output.rfind(self.value) > output.rfind(opposite.value)
 
 
 def terminal_events(captured):
@@ -61,7 +71,7 @@ def capture_environment():
 
 
 def record_session(command, output, name, width, height, expected, steps, verify_only=False,
-                   *, still_phase="initial", quit_key=b"\x11"):
+                   *, still_phase="initial", quit_key=b"\x11", validation_labels=()):
     screen_reader.WIDTH, screen_reader.HEIGHT = width, height
     master, slave = pty.openpty()
     original = termios.tcgetattr(slave)
@@ -105,11 +115,16 @@ def record_session(command, output, name, width, height, expected, steps, verify
             process.send_signal(signal.SIGWINCH)
         elif action:
             os.write(master, action)
+        def matches(check):
+            if isinstance(check, CursorVisibility):
+                return check.matches(raw)
+            return check in screen
+
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             receive()
             screen = screen_reader.screen(raw[screen_start:])
-            if all(text in screen for text in expected) and all(text not in screen for text in absent):
+            if all(matches(check) for check in expected) and all(text not in screen for text in absent):
                 break
         else:
             raise AssertionError(f"{name}: {title}\n{screen}")
@@ -117,7 +132,7 @@ def record_session(command, output, name, width, height, expected, steps, verify
         while time.monotonic() < until:
             receive()
         screen = screen_reader.screen(raw[screen_start:])
-        assert all(text in screen for text in expected), f"{name}: unstable {title}\n{screen}"
+        assert all(matches(check) for check in expected), f"{name}: unstable {title}\n{screen}"
         assert all(text not in screen for text in absent), f"{name}: unstable {title}\n{screen}"
         phases.append(dict(title=title, started=started, elapsed=round(time.monotonic() - began, 4),
                            cells=[screen_reader.WIDTH, screen_reader.HEIGHT]))
@@ -130,6 +145,7 @@ def record_session(command, output, name, width, height, expected, steps, verify
 
     try:
         phase("initial", expected, hold=1)
+        startup_end = len(raw)
         still_events, still_screen = None, None
         if still_phase == "initial":
             still_events = terminal_events(list(events))
@@ -143,6 +159,7 @@ def record_session(command, output, name, width, height, expected, steps, verify
         (output / f"{name}-initial.txt").write_text(still_screen)
         published = terminal_events(list(events)) + [[round(time.monotonic() - began, 4), "o", ""]]
         assert not termios.tcgetattr(slave)[3] & (termios.ECHO | termios.ICANON)
+        teardown_start = len(raw)
         os.write(master, quit_key)
         deadline = time.monotonic() + 10
         while process.poll() is None and time.monotonic() < deadline:
@@ -150,16 +167,20 @@ def record_session(command, output, name, width, height, expected, steps, verify
         process.wait(timeout=1)
         while receive(0):
             pass
+        # Forms validation labels are exempt only during the scripted interaction.
+        interaction = raw[startup_end:teardown_start]
+        for label in validation_labels:
+            styled_label = rb"\x1b\[[0-9;]+m" + re.escape(label.encode("utf-8")) + rb"\x1b\[0m"
+            interaction = re.sub(styled_label, b" ", interaction)
+        diagnostic_output = raw[:startup_end] + interaction + raw[teardown_start:]
+        assert b"error:" not in diagnostic_output.lower(), "Unexpected CLI error"
         assert process.returncode == 0
         assert termios.tcgetattr(slave) == original, "Terminal settings were not restored"
         assert b"\x1b[?1049l" in raw and b"\x1b[?25h" in raw
         clip_text = "".join(event[2] for event in published if event[1] == "o")
-        for unwanted in ("\x1b[?1049l", "runtime warning", "error:", "/Users/",
+        for unwanted in ("\x1b[?1049l", "runtime warning", "/Users/",
                          "Browser accessibility companion", "http://127.0.0.1:", "Terminal reader available:"):
             assert unwanted not in clip_text, f"Unexpected published diagnostic: {unwanted}"
-        # Form validation displays styled "Error:" labels in the terminal UI.
-        diagnostic_output = re.sub(rb"\x1b\[[0-9;]+mError:", b"", raw)
-        assert b"error:" not in diagnostic_output.lower(), "Unexpected CLI error"
         if not verify_only:
             write_cast(output / f"{name}.cast", published)
             write_cast(output / f"{name}-initial.cast",

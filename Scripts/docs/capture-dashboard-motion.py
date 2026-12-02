@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from terminal_capture import Resize, record_session
+from terminal_capture import CursorVisibility, Resize, record_session
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +18,10 @@ THEME = b"\x14"
 # Historical clips went from light directly to default. Current demos cycle via btop.
 ADVANCE_TWO_THEMES = THEME * 2
 COMPACT = Resize(36, 18)
+FORMS_VALIDATION_LABELS = (
+    "Error: Timeout must be shorter than the interval.",
+    "Error: Use whole minutes from 1 to 60.",
+)
 
 RECIPES = {
     "maps": (
@@ -26,9 +30,9 @@ RECIPES = {
             ("request the demo route", ["Route ready", "span 0.0400"], b"g", 1.5),
             ("zoom route", ["Route ready", "span 0.0280"], b"+", 1.5),
             ("pan route", ["Center 1.287, 103.863", "span 0.0280"], RIGHT, 1.5),
-            ("open place search", ["Place search", "Return submits"], b"/", 1),
-            ("move focus from search field", ["Place search"], TAB),
-            ("restore focus to search field", ["Place search"], BACK_TAB),
+            ("open place search", ["Place search", "Return submits", CursorVisibility.VISIBLE], b"/", 1),
+            ("move focus from search field", ["Place search", CursorVisibility.HIDDEN], TAB),
+            ("restore focus to search field", ["Place search", CursorVisibility.VISIBLE], BACK_TAB),
             ("dismiss place search", ["Route ready"], ESCAPE, 1.5, ["Place search"]),
             ("set route start at map centre", ["Requested start set"], b"1", 1.5),
             ("request unsupported route", ["No route for these locations"], b"2", 1.5),
@@ -386,7 +390,8 @@ def capture(binary, output, example, theme, fixture, preview_only):
             steps = [*steps, ("close wide report", ["agent workspace"], ESCAPE)]
     session = record_session([str(binary), *flags, "--theme", theme], output, name,
                              width, height, expected, steps,
-                             still_phase=still_phase, quit_key=quit_key)
+                             still_phase=still_phase, quit_key=quit_key,
+                             validation_labels=FORMS_VALIDATION_LABELS if example == "forms" else ())
     assert not session["diagnostics"], f"{name}: {session['diagnostics']}"
     print(f"PASS: {name} ({width} × {height}), clean exit and terminal restoration", flush=True)
     return session
@@ -407,9 +412,11 @@ def main():
         parser.error("Output must be outside the checkout or beneath ignored .build.")
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         parser.error("Choose a fresh output directory; existing captures are never replaced.")
-    maps_binary = args.maps_binary.resolve() if args.maps_binary else None
-    if "maps" in args.examples and (maps_binary is None or not os.access(maps_binary, os.X_OK)):
-        parser.error("Supply --maps-binary for the Maps example.")
+    maps_binary = None
+    if "maps" in args.examples:
+        maps_binary = args.maps_binary.resolve() if args.maps_binary else None
+        if maps_binary is None or not maps_binary.is_file() or not os.access(maps_binary, os.X_OK):
+            parser.error("Supply an existing executable file with --maps-binary for the Maps example.")
     output.mkdir(parents=True, exist_ok=True)
     # The picker displays its absolute directory. Keep even that path synthetic.
     with tempfile.TemporaryDirectory(prefix="chio-showcase-synthetic-", dir="/tmp") as directory:
