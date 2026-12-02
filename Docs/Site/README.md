@@ -20,7 +20,7 @@ The rows stack on narrow screens. These featured stills retain their captured
 appearance; the shared theme selector controls the catalog previews. The featured
 DotMatrix introduction labels the component “Included in Chio 0.3.0”.
 
-The catalog assembles 18 terminal recordings and 54 static previews across three themes from
+The catalog assembles 20 terminal recordings and 60 static previews across three themes from
 `Docs/Media`. The pinned local player
 and its upstream license stay in `vendor/asciinema-player`; its
 [guide](vendor/asciinema-player/README.md) records player-specific limits.
@@ -47,12 +47,12 @@ gaps and supplied events without clinical interpretation. See the
 [component guide](../../Sources/Chio/Waveform/README.md) and
 [example guide](../../Examples/Waveform/README.md).
 
-The hero's “Now with Motion” badge jumps to a separate showcase. Three short
-recordings under `Docs/Media/motion` show tab focus and selection, the Save
-button press and editor dimming, and the Automatic runs toggle. Each has an
-opening still, explicit playback and a downloadable cast. The showcase links
-to the existing Waveform, Timed instruments and Metrics entries for viewport
-glide and gauge travel. See the [motion decision](../Decisions/Motion.md).
+The hero's “Now with Motion” badge opens Maps in the catalog. A matching
+ribbon marks recordings that show SwiftTUI motion through Chio styles and views.
+Tabs and Text entry sit under Native styles, with the same theme selector,
+playback and downloads as the other entries. Waveform, Timed instruments and
+Metrics retain their motion recordings from PR #54. The
+[motion decision](../Decisions/Motion.md) describes the runtime and style contract.
 
 ## Assemble and preview
 
