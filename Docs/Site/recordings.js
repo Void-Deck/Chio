@@ -57,7 +57,7 @@
     showPreview(recording);
   }
 
-  function mount(recording, setPlayback) {
+  function mount(recording, updatePlaybackControls) {
     const container = recording.querySelector(".player");
     const preview = recording.querySelector(".recording-preview");
     const playButton = recording.querySelector(".play-recording");
@@ -72,7 +72,7 @@
       playButton.textContent = "Retry original recording";
       message.textContent = "The original recording could not load. You can still download it and play it with asciinema.";
       message.hidden = false;
-      setPlayback(false);
+      updatePlaybackControls(false);
       if (restoreFocus && !recording.hidden) playButton.focus({ preventScroll: true });
     }
 
@@ -80,7 +80,7 @@
       preview.hidden = true;
       container.hidden = false;
       message.hidden = true;
-      setPlayback(true);
+      updatePlaybackControls(true);
       const existing = players.get(recording.id);
       if (existing) {
         Promise.resolve(existing.play()).catch(() => {
@@ -198,7 +198,7 @@
     state.showPreview.addEventListener("click", () => showPreview(recording));
     const playButton = recording.querySelector(".play-recording");
     playButton.hidden = false;
-    playButton.addEventListener("click", () => mount(recording, playback => describePreview(recording, playback)));
+    playButton.addEventListener("click", () => mount(recording, isPlayerVisible => describePreview(recording, isPlayerVisible)));
   }
 
   for (const clip of document.querySelectorAll(".motion-clip")) {
@@ -206,18 +206,21 @@
     const showPreview = clip.querySelector(".show-theme-preview");
     const container = clip.querySelector(".player");
     const preview = clip.querySelector(".recording-preview");
-    function setPlayback(playback) {
-      playButton.hidden = playback;
-      showPreview.hidden = !playback;
+    function updatePlaybackControls(isPlayerVisible) {
+      playButton.hidden = isPlayerVisible;
+      showPreview.hidden = !isPlayerVisible;
     }
     playButton.hidden = false;
-    playButton.addEventListener("click", () => mount(clip, setPlayback));
+    playButton.addEventListener("click", () => mount(clip, updatePlaybackControls));
     showPreview.addEventListener("click", () => {
-      players.get(clip.id)?.pause();
+      const player = players.get(clip.id);
+      const duration = player?.getDuration();
+      const hasReachedEnd = duration !== undefined && player.getCurrentTime() === duration;
+      player?.pause();
       container.hidden = true;
       preview.hidden = false;
-      playButton.textContent = "Resume recording";
-      setPlayback(false);
+      playButton.textContent = hasReachedEnd ? "Replay recording" : "Resume recording";
+      updatePlaybackControls(false);
       playButton.focus({ preventScroll: true });
     });
   }

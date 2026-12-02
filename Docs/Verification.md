@@ -2207,24 +2207,36 @@ the vendored assets.
 The Motion clips use the default Chio theme in a real PTY. The dashboard
 fixtures exercise `--tabs` and `--text-entry` at 76 × 24 cells and `--forms`
 at 76 × 30 cells.
-Record from the release dashboard binary with the shared capture environment,
-which clears reduced-motion and stable-output overrides.
 
-```sh
-swift build -c release --product chio-dashboard
-python3 -B Scripts/docs/capture-dashboard-motion.py .build/release/chio-dashboard \
-  --showcase --output .build/motion-showcase-review
-node Scripts/docs/render-terminal-previews.cjs .build/motion-showcase-review/*-initial.cast
-for example in tabs text-entry forms; do
-  cp ".build/motion-showcase-review/$example-default.cast" "Docs/Media/motion/$example.cast"
-  cp ".build/motion-showcase-review/$example-default.png" "Docs/Media/motion/$example.png"
-done
-```
+1. Generate the clips and opening stills in a fresh directory. The shared
+   capture environment clears reduced-motion and stable-output overrides.
 
-Inspect the full logs for clean exit, terminal restoration and private data.
-Check each 5–10 second cast for intermediate terminal paint between settled
-states. Keep at least 400 ms between inputs and retain real frame timing,
-including the one-frame button press.
+   ```sh
+   swift build -c release --product chio-dashboard
+   motion_output="$(mktemp -d .build/motion-showcase-review.XXXXXX)"
+   python3 -B Scripts/docs/capture-dashboard-motion.py .build/release/chio-dashboard \
+     --showcase --output "$motion_output"
+   node Scripts/docs/render-terminal-previews.cjs "$motion_output"/*-initial.cast
+   ```
+
+2. Inspect the full logs for clean exit and terminal restoration. Check each
+   5–10 second cast for intermediate terminal paint between settled states.
+   Verify at least 400 ms between inputs and confirm real frame timing,
+   including the one-frame button press. Inspect each PNG for a complete
+   opening frame. Scan the full logs, decoded cast data and PNGs for private
+   data, including user names, host names, local paths and secrets. Check PNG
+   metadata as well as visible content.
+
+3. Replace the approved media after inspection passes. Use the same
+   `motion_output` directory from step 1.
+
+   ```sh
+   for example in tabs text-entry forms; do
+     cp "$motion_output/$example-default.cast" "Docs/Media/motion/$example.cast"
+     cp "$motion_output/$example-default.png" "Docs/Media/motion/$example.png"
+   done
+   ```
+
 Check the badge and clips in light and dark browser schemes and at 390 px.
 Verify the badge's keyboard focus and jump with reduced motion enabled, and
 exercise explicit playback, preview restoration and download links.
