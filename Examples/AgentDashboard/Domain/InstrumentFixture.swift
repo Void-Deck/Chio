@@ -13,11 +13,11 @@ struct InstrumentFixture {
     static let example: Self = {
         do {
             return try InstrumentFixture(
-                temperatures: [21.4, 22, 19.6, 24.8, 20.8, 21.4],
+                temperatures: [8, 32, 10, 36, 20, 18.8],
                 target: MeasurementGauge.TargetBand(lowerBound: 0.45, upperBound: 0.60),
                 references: MeasurementGauge.ReferenceMarks([
                     MeasurementGauge.ReferenceMark(id: "mean", label: "Mean 20.8 °C", position: 0.52),
-                    MeasurementGauge.ReferenceMark(id: "maximum", label: "Maximum 24.8 °C", position: 0.62)
+                    MeasurementGauge.ReferenceMark(id: "maximum", label: "Maximum 36.0 °C", position: 0.9)
                 ]),
                 noReferences: MeasurementGauge.ReferenceMarks([]),
                 history: HistorySeries(segments: [

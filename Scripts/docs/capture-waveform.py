@@ -25,6 +25,7 @@ from terminal_capture import capture_environment, screen_reader, terminal_events
 
 ROOT = Path(__file__).resolve().parents[2]
 GLIDE_QUIET_SECONDS = 0.4
+RIGHT = b"\x1b[C"
 
 
 
@@ -127,6 +128,7 @@ def capture(binary, output, theme):
     def phase(title, expected, keys=b"", hold=0.3, absent=(), colors=False, glide=False):
         expected = [*expected, "chio waveform · synthetic CPAP night"]
         previous = braille_colors(raw) if colors else braille_surface(raw)
+        started = round(time.monotonic() - began, 4)
         if keys:
             os.write(master, keys)
         deadline = time.monotonic() + 5
@@ -161,7 +163,7 @@ def capture(binary, output, theme):
                 assert changed_colors, f"{title} did not change colors on visible braille cells"
             else:
                 assert current != previous, f"{title} changed only labels, not braille glyphs and positions"
-        phases.append(dict(title=title, elapsed=round(time.monotonic() - began, 4),
+        phases.append(dict(title=title, started=started, elapsed=round(time.monotonic() - began, 4),
                            cells=[width, height]))
         return screen
 
@@ -184,13 +186,14 @@ def capture(binary, output, theme):
         decoder = codecs.getincrementaldecoder("utf-8")()
         phase("whole night", ["22:31–06:31 · 8h", theme], hold=1.2)
         assert any(0x2801 <= ord(c) <= 0x28FF for c in screen_reader.screen(raw)), "No waveform braille painted"
-        phase("one hour", ["02:01–03:01 · 1h"], b"+", hold=0.5, glide=True)
+        phase("one hour", ["02:01–03:01 · 1h"], b"+", hold=1.2, glide=True)
         phase("ten minutes", ["02:26–02:36 · 10m"], b"+", hold=1.2, glide=True)
         phase("two minutes", ["02:30:00–02:32:00 · 2m"], b"+", hold=1.2, glide=True)
         # Breath-level detail reads better than the whole-night band as the still.
         still(name)
-        for step, clock in enumerate(("02:30:30–02:32:30", "02:31:00–02:33:00"), 1):
-            phase(f"pan right {step}", [f"{clock} · 2m"], b"\x1b[C", hold=0.6, glide=True)
+        # A quarter-window pan crosses about 18 plot cells at this allocation.
+        phase("pan toward mask-off", ["02:30:30–02:32:30 · 2m"], RIGHT, hold=1.2, glide=True)
+        phase("pan into mask-off", ["02:31:00–02:33:00 · 2m"], RIGHT, hold=1.2, glide=True)
         next_theme = {"default": "light", "light": "btop", "btop": "default"}[theme]
         phase("theme", [f"02:31:00–02:33:00 · 2m · {next_theme}"], b"t", hold=1.2, colors=True)
         published = terminal_events(list(events))

@@ -13,11 +13,11 @@ struct MetricsExampleView {
     private let presentedProcessorPosition: Double?
 
     private static let processorFixture: [Double] = [
-        22, 28, 24, 36, 42, 34, 48, 57, 45, 38, 52, 67,
+        12, 87, 22, 94, 42, 34, 48, 57, 45, 38, 52, 67,
         74, 61, 49, 56, 78, 100, 83, 69, 55, 46, 58, 62,
     ]
     private static let memoryFixture: [Double] = [
-        48, 48, 49, 50, 51, 51, 53, 55, 54, 56, 58, 60,
+        15, 84, 25, 92, 51, 51, 53, 55, 54, 56, 58, 60,
         61, 63, 64, 65, 65, 67, 68, 69, 68, 70, 71, 71,
     ]
 

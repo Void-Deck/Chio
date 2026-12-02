@@ -50,16 +50,16 @@ struct TravelingGaugeTests {
     }
 
     @Test func instrumentsAnnounceTheDestinationTemperatureDuringTravel() {
-        // Midway from 19.6 °C to the initial 21.4 °C, on the 0–40 °C scale.
+        // Midway from 32.0 °C to the initial 8.0 °C, on the 0–40 °C scale.
         checkAccessibilityDuringTravel(
-            InstrumentsExampleView(presentedGaugePosition: 0.5125), destination: InstrumentsExampleView(),
-            reading: "Temperature: 21.4 °C")
+            InstrumentsExampleView(presentedGaugePosition: 0.5), destination: InstrumentsExampleView(),
+            reading: "Temperature: 8.0 °C")
     }
 
     @Test(arguments: [MeasurementGauge.Style.bar, .dial])
     func metricsAnnounceTheDestinationUtilizationDuringTravel(style: MeasurementGauge.Style) {
         checkAccessibilityDuringTravel(
-            MetricsExampleView(gaugeStyle: style, presentedProcessorPosition: 0.555),
+            MetricsExampleView(gaugeStyle: style, presentedProcessorPosition: 0.37),
             destination: MetricsExampleView(gaugeStyle: style), reading: "CPU utilization: 62 percent")
     }
 

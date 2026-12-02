@@ -15,13 +15,13 @@ struct InstrumentsExampleTests {
         let text = rendered.rasterSurface.lines.joined(separator: "\n")
         #expect(rendered.rasterSurface.size == size)
         #expect(text.contains("▰▱"))
-        for expected in ["instruments", "Temperature", "21.4 °C", "Reservoir", "58%", "Response time",
+        for expected in ["instruments", "Temperature", "8.0 °C", "Reservoir", "58%", "Response time",
                          "Play", "Next", "Sample", "Step", "^Q quit"] {
             #expect(text.contains(expected))
         }
         let isExpanded = size.width >= 70 && size.height >= 30
         #expect(text.contains("Mean 20.8 °C") == isExpanded)
-        #expect(text.contains("Maximum 24.8 °C") == isExpanded)
+        #expect(text.contains("Maximum 36.0 °C") == isExpanded)
         let nodes = rendered.semanticSnapshot.accessibilityNodes
         #expect(nodes.contains { $0.role == .button && $0.label == "Play" })
         #expect(nodes.contains { $0.role == .slider && $0.label == "Sample" })
@@ -46,12 +46,12 @@ struct InstrumentsExampleTests {
             }
             session.send(.key(.return))
             let next = try await recorder.wait(after: focused.sequence, description: "native action selects the next supplied observation") {
-                $0.instrumentContains("22.0 °C") && $0.instrumentFocused("Next")
+                $0.instrumentContains("32.0 °C") && $0.instrumentFocused("Next")
             }
             session.send(.key(.character("m")))
             let missing = try await recorder.wait(after: next.sequence, description: "missing current retains independent reference captions") {
                 $0.instrumentContains("Unavailable") && $0.instrumentContains("Mean 20.8 °C")
-                    && $0.instrumentContains("Maximum 24.8 °C") && $0.instrumentContains("····")
+                    && $0.instrumentContains("Maximum 36.0 °C") && $0.instrumentContains("····")
             }
             session.send(.key(.character("g")))
             let empty = try await recorder.wait(after: missing.sequence, description: "history clears independently of gauge facts") {
@@ -60,7 +60,7 @@ struct InstrumentsExampleTests {
             session.send(.key(.character("t"), modifiers: .ctrl))
             let themed = try await recorder.wait(after: empty.sequence, description: "theme retains the missing bar and native focus") {
                 $0.raster.cells != empty.raster.cells && $0.instrumentFocused("Next")
-                    && $0.focusedIdentity == focused.focusedIdentity && $0.instrumentContains("Maximum 24.8 °C")
+                    && $0.focusedIdentity == focused.focusedIdentity && $0.instrumentContains("Maximum 36.0 °C")
                     && $0.instrumentContains("····") && $0.hasThemeCanvas(.light)
             }
             surface.updateSurfaceSize(CellSize(width: 36, height: 18))
@@ -72,14 +72,14 @@ struct InstrumentsExampleTests {
             }
             session.send(.key(.character("m")))
             let restored = try await recorder.wait(after: compact.sequence, description: "current observation restores without recomputing source facts") {
-                $0.instrumentContains("22.0 °C") && $0.instrumentFocused("Next")
+                $0.instrumentContains("32.0 °C") && $0.instrumentFocused("Next")
                     && $0.instrumentContains("▰▱")
             }
             surface.updateSurfaceSize(CellSize(width: 100, height: 30))
             session.requestSurfaceRefresh()
             _ = try await recorder.wait(after: restored.sequence, description: "expanded bar and reference group return intact") {
-                $0.instrumentContains("Mean 20.8 °C") && $0.instrumentContains("Maximum 24.8 °C")
-                    && $0.instrumentContains("22.0 °C") && $0.instrumentFocused("Next")
+                $0.instrumentContains("Mean 20.8 °C") && $0.instrumentContains("Maximum 36.0 °C")
+                    && $0.instrumentContains("32.0 °C") && $0.instrumentFocused("Next")
                     && $0.instrumentContains("▰▱")
             }
             session.stop()

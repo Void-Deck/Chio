@@ -681,6 +681,8 @@ activates them. Ctrl-T cycles btop, default and light themes; Ctrl-Q quits.
 
 The application owns the sample sequence and history updates. No clock runs and
 no system metrics are collected. Resize to compare wide and compact layouts.
+The synthetic history starts at 62% CPU and 71% RAM, then steps through
+12%/15%, 87%/84%, 22%/25% and 94%/92% to show changes in workload.
 On each new reading, the bar or needle eases to its new position over 330 ms.
 Readouts, labels and accessibility values update as soon as the sample changes.
 Use `--metrics --snapshot` for a deterministic initial frame.
@@ -701,6 +703,8 @@ synthetic temperature reading, a reservoir fact, supplied mean/maximum reference
 marks and a desired band. The response-time history includes distinct same-time
 observations, a missing reading and an explicit segment break; the break does not
 assert outage duration. No system metrics or external data are collected.
+The first four temperature samples are 8.0, 32.0, 10.0 and 36.0 °C on the
+0–40 °C scale.
 
 Press `m` to toggle the missing temperature, `b` to clear/restore its target band,
 `g` to switch between supplied and empty history, and `n`
