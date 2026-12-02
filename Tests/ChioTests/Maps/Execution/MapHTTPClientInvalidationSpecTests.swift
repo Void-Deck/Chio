@@ -42,7 +42,8 @@ struct MapHTTPClientInvalidationSpecTests {
         }
     }
 
-    @Test("Every rejection path cancels once, acknowledges once and then releases the caller", arguments: Rejection.allCases)
+    @Test("Every rejection path acknowledges once, then releases the caller once with its specified error",
+          arguments: Rejection.allCases)
     func rejectionAcknowledgesOnceBeforeRelease(_ rejection: Rejection) async throws {
         try await withFixture { fixture in
             let outcome = try await observe("reject \(rejection)", fixture) { requestID, acknowledge in
@@ -67,12 +68,41 @@ struct MapHTTPClientInvalidationSpecTests {
             }
             try await fixture.releaseHold(outcome.requestID)
             #expect(outcome.isCancellationGatedOnObservedRequest)
+            #expect(outcome.isCancellationIssuedBeforeRelease)
             #expect(outcome.error is CancellationError, "\(String(describing: outcome.error))")
             #expect(outcome.events == [.acknowledged, .released])
         }
     }
 
-    @Test("Repeated cancellation racing each rejection after the fixture observes the request acknowledges once",
+    /// The fixture withholds each rejection response until every cancellation has
+    /// been issued and the caller is confirmed still unreleased, then sends it. The
+    /// cancellations therefore overlap a pending rejection on every path.
+    @Test("Repeated cancellation issued while each rejection response is withheld acknowledges once before releasing the caller",
+          arguments: Rejection.allCases)
+    func cancellationOverlappingWithheldRejection(_ rejection: Rejection) async throws {
+        try await withFixture { fixture in
+            for round in 0..<4 {
+                let outcome = try await observe("\(rejection) withheld round \(round)", fixture,
+                                                cancellation: .afterFixtureObservesRequest(cancellers: 8, releasesHeldResponse: true)) {
+                    requestID, acknowledge in
+                    try await rejection.fetch(fixture, requestID: requestID, isResponseHeld: true,
+                                              onTerminalAcknowledgement: acknowledge)
+                }
+                // Which of rejection and cancellation wins is not specified; the
+                // single acknowledgement before the single release is.
+                let error = try #require(outcome.error, "\(rejection) was admitted")
+                #expect(outcome.isCancellationGatedOnObservedRequest, "\(rejection) round \(round)")
+                #expect(outcome.isCancellationIssuedBeforeRelease, "\(rejection) round \(round)")
+                #expect(rejection.matches(error) || error is CancellationError, "\(rejection) threw \(error)")
+                #expect(outcome.events == [.acknowledged, .released], "\(rejection) round \(round): \(outcome.events)")
+            }
+        }
+    }
+
+    /// Supplementary stress. Cancellation starts after the fixture observes the
+    /// request, but the rejection may already have released the caller, so this
+    /// does not establish that cancellation overlapped the rejection.
+    @Test("Supplementary: repeated cancellation after the fixture observes each rejection request acknowledges once",
           arguments: Rejection.allCases)
     func observedCancellationRacingRejection(_ rejection: Rejection) async throws {
         try await withFixture { fixture in
@@ -81,8 +111,6 @@ struct MapHTTPClientInvalidationSpecTests {
                                                 cancellation: .afterFixtureObservesRequest(cancellers: 8)) { requestID, acknowledge in
                     try await rejection.fetch(fixture, requestID: requestID, onTerminalAcknowledgement: acknowledge)
                 }
-                // Which of rejection and cancellation wins is not specified; the
-                // single acknowledgement before the single release is.
                 let error = try #require(outcome.error, "\(rejection) was admitted")
                 #expect(outcome.isCancellationGatedOnObservedRequest, "\(rejection) round \(round)")
                 #expect(rejection.matches(error) || error is CancellationError, "\(rejection) threw \(error)")
@@ -174,7 +202,7 @@ struct MapHTTPClientInvalidationSpecTests {
         let clock = ContinuousClock()
         let start = clock.now
         await #expect(throws: FixtureError.timeout("never settles")) {
-            try await settle("never settles", timeout: .milliseconds(300)) { await latch.wait(); return 0 }
+            try await Self.settle("never settles", timeout: .milliseconds(300)) { await latch.wait(); return 0 }
         }
         let elapsed = start.duration(to: clock.now)
         #expect(elapsed >= .milliseconds(300) && elapsed < .seconds(2), "\(elapsed)")
@@ -198,6 +226,22 @@ struct MapHTTPClientInvalidationSpecTests {
         #expect(elapsed >= .milliseconds(300) && elapsed < .seconds(5), "\(elapsed)")
     }
 
+    @Test("A control read that never settles fails within its bound and still reaches fixture cleanup")
+    func controlReadReportsNonSettlingResponse() async throws {
+        let owned = Mutex<Fixture?>(nil)
+        let clock = ContinuousClock()
+        let start = clock.now
+        await #expect(throws: FixtureError.timeout("control /stall")) {
+            try await withFixture { fixture in
+                owned.withLock { $0 = fixture }
+                _ = try await fixture.controlText("/stall", timeout: .milliseconds(300))
+            }
+        }
+        let elapsed = start.duration(to: clock.now)
+        #expect(elapsed >= .milliseconds(300) && elapsed < .seconds(5), "\(elapsed)")
+        #expect(owned.withLock { $0?.isRunning } == false)
+    }
+
     // MARK: - Rejection paths named by the specification
 
     enum Rejection: String, CaseIterable, CustomStringConvertible, Sendable {
@@ -205,7 +249,7 @@ struct MapHTTPClientInvalidationSpecTests {
         case crossHostRedirect, schemeRedirect, redirectLoop, deadline
         var description: String { rawValue }
 
-        func fetch(_ fixture: Fixture, requestID: String,
+        func fetch(_ fixture: Fixture, requestID: String, isResponseHeld: Bool = false,
                    onTerminalAcknowledgement: @escaping @Sendable () -> Void) async throws -> Int {
             let (path, resource, timeout): (String, MapHTTPClient.Resource, TimeInterval) = switch self {
             case .httpStatus: ("/status", .tile, 5)
@@ -219,7 +263,8 @@ struct MapHTTPClientInvalidationSpecTests {
             case .redirectLoop: ("/loop", .tile, 5)
             case .deadline: ("/slow", .tile, 0.3)
             }
-            let response = try await MapHTTPClient.fetchResponse(try fixture.url(path, requestID: requestID), resource: resource,
+            let response = try await MapHTTPClient.fetchResponse(try fixture.url(path, requestID: requestID, isResponseHeld: isResponseHeld),
+                                                                 resource: resource,
                                                                  userAgent: "Chio Spec Tests", timeout: timeout,
                                                                  onTerminalAcknowledgement: onTerminalAcknowledgement)
             return response.data.count
@@ -253,7 +298,9 @@ struct MapHTTPClientInvalidationSpecTests {
         /// Supplementary timer races; they do not establish that a request started.
         case timed([Duration])
         /// Concurrent cancellations start only once the fixture reports the request.
-        case afterFixtureObservesRequest(cancellers: Int)
+        /// With `releasesHeldResponse`, the fixture's withheld response is released
+        /// only after every cancellation call has returned.
+        case afterFixtureObservesRequest(cancellers: Int, releasesHeldResponse: Bool = false)
     }
 
     struct Outcome: Sendable {
@@ -265,6 +312,13 @@ struct MapHTTPClientInvalidationSpecTests {
         let fixtureObservedRequest: Bool
         /// Cancellation began only after the fixture had reported the request.
         let isCancellationGatedOnObservedRequest: Bool
+        /// Every cancellation call had returned while the caller was still unreleased.
+        let isCancellationIssuedBeforeRelease: Bool
+    }
+
+    private struct CancellationRecord: Sendable {
+        var isGatedOnObservedRequest = false
+        var isIssuedBeforeRelease = false
     }
 
     /// Runs one transfer in its own task, applies the requested cancellation, and
@@ -286,10 +340,10 @@ struct MapHTTPClientInvalidationSpecTests {
             return result
         }
         defer { transfer.cancel() }
-        let canceller = Task.detached { () -> Bool in
+        let canceller = Task.detached { () -> CancellationRecord in
             switch cancellation {
             case .none, .beforeStart:
-                return false
+                return CancellationRecord()
             case .timed(let delays):
                 await withTaskGroup(of: Void.self) { group in
                     for delay in delays {
@@ -299,28 +353,34 @@ struct MapHTTPClientInvalidationSpecTests {
                         }
                     }
                 }
-                return false
-            case .afterFixtureObservesRequest(let cancellers):
+                return CancellationRecord()
+            case .afterFixtureObservesRequest(let cancellers, let releasesHeldResponse):
                 let isObserved = await fixture.waitForRequest(requestID, timeout: timeout)
                 await withTaskGroup(of: Void.self) { group in
                     for _ in 0..<cancellers { group.addTask { transfer.cancel() } }
                 }
-                return isObserved
+                let isUnreleased = events.withLock { !$0.contains(.released) }
+                if releasesHeldResponse { try? await fixture.releaseHold(requestID) }
+                return CancellationRecord(isGatedOnObservedRequest: isObserved, isIssuedBeforeRelease: isUnreleased)
             }
         }
         defer { canceller.cancel() }
-        let result = try await settle(phase, timeout: timeout) { await transfer.value }
-        let isGated = try await settle("\(phase) cancellation", timeout: timeout) { await canceller.value }
+        let result = try await Self.settle(phase, timeout: timeout) { await transfer.value }
+        let record = try await Self.settle("\(phase) cancellation", timeout: timeout) { await canceller.value }
         try await Task.sleep(for: .milliseconds(100))
         let recorded = events.withLock { $0 }
         let isObserved = try await fixture.hasObservedRequest(requestID)
         switch result {
         case .success(let count):
             return Outcome(requestID: requestID, error: nil, byteCount: count, events: recorded,
-                           fixtureObservedRequest: isObserved, isCancellationGatedOnObservedRequest: isGated)
+                           fixtureObservedRequest: isObserved,
+                           isCancellationGatedOnObservedRequest: record.isGatedOnObservedRequest,
+                           isCancellationIssuedBeforeRelease: record.isIssuedBeforeRelease)
         case .failure(let error):
             return Outcome(requestID: requestID, error: error, byteCount: nil, events: recorded,
-                           fixtureObservedRequest: isObserved, isCancellationGatedOnObservedRequest: isGated)
+                           fixtureObservedRequest: isObserved,
+                           isCancellationGatedOnObservedRequest: record.isGatedOnObservedRequest,
+                           isCancellationIssuedBeforeRelease: record.isIssuedBeforeRelease)
         }
     }
 
@@ -328,7 +388,7 @@ struct MapHTTPClientInvalidationSpecTests {
     /// runs in an unstructured task that this wait never joins, so an operation
     /// that ignores cancellation and never settles cannot hold the caller past
     /// the deadline.
-    private func settle<T: Sendable>(_ phase: String, timeout: Duration,
+    static func settle<T: Sendable>(_ phase: String, timeout: Duration,
                                      _ operation: @escaping @Sendable () async -> T) async throws -> T {
         let waiter = Mutex<CheckedContinuation<T?, Never>?>(nil)
         let timer = Mutex<Task<Void, Never>?>(nil)
@@ -389,11 +449,14 @@ struct MapHTTPClientInvalidationSpecTests {
 
     /// Sole owner of a localhost Python subprocess serving keep-alive HTTP/1.1
     /// responses. A separate control listener reports open connections and the
-    /// request IDs the server has received, and releases held responses.
+    /// request IDs the server has received, and releases held responses. Control
+    /// reads use a test-owned URLSession, never the client under test, and each
+    /// read is bounded by `settle` so a stalled control read cannot block cleanup.
     final class Fixture: @unchecked Sendable {
         private let process: Process
         private let base: URL
         private let control: URL
+        private let controlSession = URLSession(configuration: .ephemeral)
 
         init() async throws {
             let process = Process(), output = Pipe()
@@ -433,11 +496,16 @@ struct MapHTTPClientInvalidationSpecTests {
         }
 
         func url(_ path: String) throws -> URL { (try #require(URL(string: path, relativeTo: base))).absoluteURL }
-        /// Tags a request so the fixture can report whether it arrived.
-        func url(_ path: String, requestID: String) throws -> URL {
-            try url(path + (path.contains("?") ? "&" : "?") + "id=" + requestID)
+        /// Tags a request so the fixture can report whether it arrived. A held
+        /// request waits at the fixture, before any response, until released.
+        func url(_ path: String, requestID: String, isResponseHeld: Bool = false) throws -> URL {
+            try url(path + (path.contains("?") ? "&" : "?") + "id=" + requestID + (isResponseHeld ? "&hold=1" : ""))
         }
-        func stop() async { await Self.terminate(process) }
+        var isRunning: Bool { process.isRunning }
+        func stop() async {
+            controlSession.invalidateAndCancel()
+            await Self.terminate(process)
+        }
 
         func openConnections() async throws -> Int {
             Int(try await controlText("/connections")) ?? -1
@@ -458,9 +526,14 @@ struct MapHTTPClientInvalidationSpecTests {
             }
             return false
         }
-        private func controlText(_ path: String) async throws -> String {
+        func controlText(_ path: String, timeout: Duration = .seconds(2)) async throws -> String {
             let url = (try #require(URL(string: path, relativeTo: control))).absoluteURL
-            return String(decoding: try await MapHTTPClient.fetch(url, resource: .catalog).data, as: UTF8.self)
+            let session = controlSession
+            let result = try await MapHTTPClientInvalidationSpecTests.settle("control \(path)", timeout: timeout) {
+                () -> Result<Data, any Error> in
+                do { return .success(try await session.data(from: url).0) } catch { return .failure(error) }
+            }
+            return String(decoding: try result.get(), as: UTF8.self)
         }
 
         private static func terminate(_ process: Process) async {
@@ -511,6 +584,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         rid = query.get('id', [None])[0]
         if rid:
             with lock: arrivals.add(rid)
+        if 'hold' in query: hold_for(rid).wait(5)
         port = self.server.server_port
         if route == '/ok': return self.reply(200, 'application/octet-stream', b'\x08\x00')
         if route == '/empty': return self.reply(200, 'application/octet-stream', b'')
@@ -552,6 +626,7 @@ class Control(http.server.BaseHTTPRequestHandler):
         parts = urllib.parse.urlsplit(self.path)
         rid = urllib.parse.parse_qs(parts.query).get('id', [''])[0]
         if parts.path == '/release': hold_for(rid).set()
+        if parts.path == '/stall': time.sleep(30)
         with lock:
             if parts.path == '/connections': body = str(open_connections[0])
             elif parts.path == '/arrived': body = 'true' if rid in arrivals else 'false'
