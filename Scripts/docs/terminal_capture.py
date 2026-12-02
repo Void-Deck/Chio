@@ -176,7 +176,10 @@ def record_session(command, output, name, width, height, expected, steps, verify
         assert b"error:" not in diagnostic_output.lower(), "Unexpected CLI error"
         assert process.returncode == 0
         assert termios.tcgetattr(slave) == original, "Terminal settings were not restored"
-        assert b"\x1b[?1049l" in raw and b"\x1b[?25h" in raw
+        # Restoration is the final effective state, not merely an earlier command.
+        teardown = raw[teardown_start:]
+        assert b"\x1b[?1049l" in teardown, "Alternate screen was not exited during teardown"
+        assert raw.rfind(b"\x1b[?25h") > raw.rfind(b"\x1b[?25l"), "Cursor is not visible after teardown"
         clip_text = "".join(event[2] for event in published if event[1] == "o")
         for unwanted in ("\x1b[?1049l", "runtime warning", "/Users/",
                          "Browser accessibility companion", "http://127.0.0.1:", "Terminal reader available:"):
