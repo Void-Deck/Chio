@@ -12,9 +12,11 @@ import Glibc
 #endif
 
 /// Spec-derived evidence for the map transfer lifecycle in
-/// `Docs/Decisions/OnlineMaps.md`: each transfer completes its caller exactly
-/// once, only after one terminal acknowledgement, on every success and rejection
-/// path, and its URLSession is torn down so no transport connection outlives it.
+/// `Docs/Decisions/OnlineMaps.md`. The suite observes that each transfer
+/// acknowledges once and then releases its caller once, on every success,
+/// rejection and cancellation path, and that fixture connections eventually
+/// retire. It cannot observe URLSession invalidation itself: a retired
+/// connection does not show that any session was invalidated, once or at all.
 struct MapHTTPClientInvalidationSpecTests {
     @Test("Success paths acknowledge exactly once before releasing the caller")
     func successPathsAcknowledgeOnceBeforeRelease() async throws {
@@ -339,6 +341,8 @@ struct MapHTTPClientInvalidationSpecTests {
     private struct CancellationRecord: Sendable {
         var isGatedOnObservedRequest = false
         var isFirstWhilePending = false
+        /// Why a held-response gate was missed before the first `cancel()`.
+        var gateMiss: String?
     }
 
     /// Runs one transfer in its own task, applies the requested cancellation, and
@@ -375,11 +379,24 @@ struct MapHTTPClientInvalidationSpecTests {
                 }
                 return CancellationRecord()
             case .afterFixtureObservesRequest(let cancellers, let withheldResponse):
-                // Bounded well inside `heldTransportTimeout` and the fixture's hold.
-                let gateBound: Duration = withheldResponse ? Self.heldCancellationGate : timeout
-                let isObserved = await fixture.waitForRequest(requestID, timeout: gateBound)
-                let isHeldBefore = withheldResponse ? await fixture.waitForHeldResponse(requestID, timeout: gateBound) : false
+                // One monotonic deadline covers observing both the arrival and the
+                // hold, well inside `heldTransportTimeout` and the fixture's hold.
+                let clock = ContinuousClock()
+                let gateDeadline = clock.now.advanced(by: withheldResponse ? Self.heldCancellationGate : timeout)
+                let isObserved = await fixture.waitForRequest(requestID, until: gateDeadline)
+                let isHeldBefore = withheldResponse && isObserved
+                    ? await fixture.waitForHeldResponse(requestID, until: gateDeadline) : false
                 let isPendingBefore = events.withLock { $0.isEmpty }
+                if withheldResponse {
+                    let isWithinGate = clock.now < gateDeadline
+                    guard isObserved, isHeldBefore, isPendingBefore, isWithinGate else {
+                        // Bail before the first evidential cancel; cancel only to clean up.
+                        transfer.cancel()
+                        try? await fixture.releaseHold(requestID)
+                        return CancellationRecord(gateMiss: "observed \(isObserved), held \(isHeldBefore), "
+                            + "pending \(isPendingBefore), within gate \(isWithinGate)")
+                    }
+                }
                 transfer.cancel()
                 // The hold ends only on release or after five seconds, so holding
                 // before and after the call means no response reached the client.
@@ -395,6 +412,7 @@ struct MapHTTPClientInvalidationSpecTests {
         defer { canceller.cancel() }
         let result = try await Self.settle(phase, timeout: timeout) { await transfer.value }
         let record = try await Self.settle("\(phase) cancellation", timeout: timeout) { await canceller.value }
+        if let gateMiss = record.gateMiss { throw FixtureError.gateMissed("\(phase): \(gateMiss)") }
         try await Task.sleep(for: .milliseconds(100))
         let recorded = events.withLock { $0 }
         let isObserved = try await fixture.hasObservedRequest(requestID)
@@ -467,7 +485,7 @@ struct MapHTTPClientInvalidationSpecTests {
 
     // MARK: - Local HTTP fixture
 
-    enum FixtureError: Error, Equatable { case timeout(String), startup(String) }
+    enum FixtureError: Error, Equatable { case timeout(String), startup(String), gateMissed(String) }
 
     private func withFixture(_ operation: (Fixture) async throws -> Void) async throws {
         let fixture = try await Fixture()
@@ -538,32 +556,34 @@ struct MapHTTPClientInvalidationSpecTests {
         func openConnections() async throws -> Int {
             Int(try await controlText("/connections")) ?? -1
         }
-        func hasObservedRequest(_ requestID: String) async throws -> Bool {
-            try await controlText("/arrived?id=\(requestID)") == "true"
+        func hasObservedRequest(_ requestID: String, timeout: Duration = .seconds(2)) async throws -> Bool {
+            try await controlText("/arrived?id=\(requestID)", timeout: timeout) == "true"
         }
         func releaseHold(_ requestID: String) async throws {
             _ = try await controlText("/release?id=\(requestID)")
         }
         /// Whether the fixture is currently withholding this request's response.
-        func isHoldingResponse(_ requestID: String) async throws -> Bool {
-            try await controlText("/held?id=\(requestID)") == "true"
+        func isHoldingResponse(_ requestID: String, timeout: Duration = .seconds(2)) async throws -> Bool {
+            try await controlText("/held?id=\(requestID)", timeout: timeout) == "true"
         }
-        /// Polls until the fixture is withholding the response or the deadline passes.
-        func waitForHeldResponse(_ requestID: String, timeout: Duration) async -> Bool {
-            let clock = ContinuousClock()
-            let deadline = clock.now.advanced(by: timeout)
-            while clock.now < deadline && !Task.isCancelled {
-                if (try? await isHoldingResponse(requestID)) == true { return true }
-                try? await Task.sleep(for: .milliseconds(5))
-            }
-            return false
+        /// Polls until the fixture is withholding the response or `deadline` passes.
+        func waitForHeldResponse(_ requestID: String, until deadline: ContinuousClock.Instant) async -> Bool {
+            await poll(until: deadline) { try await self.isHoldingResponse(requestID, timeout: $0) }
         }
-        /// Polls until the fixture reports the request or the deadline passes.
-        func waitForRequest(_ requestID: String, timeout: Duration) async -> Bool {
+        /// Polls until the fixture reports the request or `deadline` passes.
+        func waitForRequest(_ requestID: String, until deadline: ContinuousClock.Instant) async -> Bool {
+            await poll(until: deadline) { try await self.hasObservedRequest(requestID, timeout: $0) }
+        }
+        /// Each control read gets only the remaining budget, and a positive read
+        /// that completes after `deadline` does not count.
+        private func poll(until deadline: ContinuousClock.Instant,
+                          _ read: @escaping @Sendable (Duration) async throws -> Bool) async -> Bool {
             let clock = ContinuousClock()
-            let deadline = clock.now.advanced(by: timeout)
-            while clock.now < deadline && !Task.isCancelled {
-                if (try? await hasObservedRequest(requestID)) == true { return true }
+            while !Task.isCancelled {
+                let remaining = clock.now.duration(to: deadline)
+                guard remaining > .zero else { return false }
+                let isPositive = (try? await read(remaining)) == true
+                if isPositive { return clock.now < deadline }
                 try? await Task.sleep(for: .milliseconds(5))
             }
             return false
