@@ -70,7 +70,7 @@
       players.get(recording.id)?.dispose();
       players.delete(recording.id);
       playButton.textContent = "Retry original recording";
-      message.textContent = "The original recording could not load. You can still download it and play it with asciinema.";
+      message.textContent = "The original recording could not load.";
       message.hidden = false;
       updatePlaybackControls(false);
       if (restoreFocus && !recording.hidden) playButton.focus({ preventScroll: true });
@@ -125,7 +125,11 @@
     const hasKnownTheme = [...themeSelect.options].some(option => option.value === requestedTheme);
     themeSelect.value = hasKnownTheme ? requestedTheme : "default";
     const requestedID = location.hash.slice(1);
-    const selected = recordings.find(recording => recording.id === requestedID) ?? recordings[0];
+    let selected = recordings.find(recording => recording.id === requestedID);
+    if (!selected && document.getElementById(requestedID)) {
+      selected = recordings.find(recording => !recording.hidden);
+    }
+    selected ??= recordings[0];
     const selectedLink = links.find(link => link.dataset.demo === selected.id);
     const selectedGroup = selectedLink.closest("[data-recording-group]");
     const activeElement = document.activeElement;
