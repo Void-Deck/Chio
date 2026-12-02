@@ -388,7 +388,7 @@ extension MapHTTPClient.Transfer: URLSessionDataDelegate {
         if !isRedirectPermitted { state.firstFailure = MapHTTPClient.Failure.rejectedRedirect }
         // Invoking the handler queues corelibs' redirect decision. Keep that
         // enqueue ordered before external cancellation can record its flag, and
-        // before this rejection requests task/session cancellation. Reversing the
+        // before this rejection cancels the task. Reversing the
         // order makes HTTPURLProtocol's waiting-state guard trap on Linux.
         completionHandler(isRedirectPermitted ? request : nil)
         lock.unlock()

@@ -12,13 +12,16 @@ import Glibc
 #endif
 
 /// Spec-derived evidence for the map transfer lifecycle in
-/// `Docs/Decisions/OnlineMaps.md`. The suite observes that each transfer
-/// acknowledges once and then releases its caller once on the fixture's
-/// success cases, ten rejection cases (HTTP status, routing status, MIME,
-/// declared, streamed and decompressed size, cross-host, scheme and looping
-/// redirects, and deadline) and cancellation cases, and that fixture
-/// connections eventually retire. The invalid-response path is not exercised. It cannot observe URLSession invalidation itself: a retired
-/// connection does not show that any session was invalidated, once or at all.
+/// `Docs/Decisions/OnlineMaps.md`. For transfers that start, the suite observes
+/// that each one acknowledges once and then releases its caller once: the
+/// fixture's success cases, ten rejection cases (HTTP status, routing status,
+/// MIME, declared, streamed and decompressed size, cross-host, scheme and
+/// looping redirects, and deadline) and in-flight cancellation. Cancellation
+/// before start releases the caller once and may skip the acknowledgement.
+/// The invalid-response path is not exercised. Fixture connections eventually
+/// retire, but the suite cannot observe URLSession invalidation itself: a
+/// retired connection does not show that any session was invalidated, once or
+/// at all.
 struct MapHTTPClientInvalidationSpecTests {
     @Test("Success paths acknowledge exactly once before releasing the caller")
     func successPathsAcknowledgeOnceBeforeRelease() async throws {
