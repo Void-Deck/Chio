@@ -2177,9 +2177,10 @@ in each theme.
 
 ### Demo site
 
-The [showcase](https://void-deck.github.io/Chio/) assembles eighteen recordings and 54
-three-theme previews from `Docs/Media`, using the pinned local asciinema player
-in `Docs/Site`. Its upstream license remains with the vendored assets. The catalog
+The [showcase](https://void-deck.github.io/Chio/) assembles twenty catalog
+recordings and 60 stills across three themes from `Docs/Media`. It uses the
+pinned local asciinema player in `Docs/Site`. Its upstream license
+remains with the vendored assets. The catalog
 opens on Maps and separates Chio views, styles for native SwiftTUI controls and
 example apps. Featured Maps and DotMatrix previews above the catalog link to
 their matching entries. With scripts, activation retains the selected theme,
@@ -2199,6 +2200,58 @@ selected preview. Fragment links/history, script-free previews/downloads and
 missing-asset fallbacks remain supported. The build gives owned CSS/JavaScript
 content-hashed names. The player's NPT-poster limitation is recorded alongside
 the vendored assets.
+
+#### Catalog motion recordings
+
+The catalog's “Now with Motion” ribbon marks SwiftTUI focus, selection or
+enablement changes in Chio-styled controls, waveform viewport glide and gauge
+travel. Tabs and Text entry use the Native styles catalog. Waveform, Timed
+instruments and Metrics retain their PR #54 media. DotMatrix's frame sequence
+comes from the example app.
+
+This refresh uses the pinned SwiftTUI 0.26.0 from release products on macOS.
+The new Forms, Markdown, Scrolling and Disclosure groups casts return from
+compact to their starting sizes. The Inbox and Diff casts include a brief btop
+repaint as the shipped theme cycle returns from light to default.
+
+1. Build release binaries and capture in a fresh directory. The shared runner
+   clears reduced-motion and stable-output overrides, collects real PTY
+   output, and retains full logs, binary hashes and phase times. It changes
+   the slave terminal allocation with `TIOCSWINSZ`, records the Asciicast v2
+   resize event, and signals the child with `SIGWINCH` so SwiftTUI redraws.
+
+   ```sh
+   swift build -c release --product chio-dashboard
+   swift build -c release --product chio-maps
+   motion_output="$(mktemp -d .build/catalog-motion-review.XXXXXX)"
+   python3 -B Scripts/docs/capture-dashboard-motion.py .build/release/chio-dashboard \
+     --maps-binary .build/release/chio-maps --output "$motion_output" \
+     --examples maps markdown choices forms pagination timers keyboard-help files \
+       feedback viewport tree tabs text-entry dashboard inbox diff
+   node Scripts/docs/render-terminal-previews.cjs "$motion_output"/*-initial.cast
+   ```
+
+2. Compare against the current committed casts before replacing media. For this
+   refresh the baseline is `f36839b`, including the former Tabs and Text entry
+   clips. Check the ordered screen states, theme changes, terminal sizes and
+   duration. Compare intermediate paint at specific cells, and verify at least
+   400 ms between motion steps. Inspect clean exits, terminal restoration and
+   the settled preview frames. Scan the decoded casts, full logs, displayed
+   frames and PNG metadata for personal paths, user names, host names and
+   secrets. The file picker uses a synthetic directory in `/tmp`.
+
+3. After inspection, copy the complete interaction casts into `Docs/Media`
+   and the three settled stills into `Docs/Media/themes`. Use the light cast
+   for Feedback and the default cast for the other entries. The Markdown cast
+   is published as `markdown-links.cast` and Feedback as `feedback-light.cast`.
+   Use the default stills for the new Tabs and Text entry fallback images.
+
+4. Assemble and audit the site. In headless Chromium, follow the hero badge,
+   check the gallery ribbons in light and dark browser schemes and at 390 px,
+   and play two refreshed casts. Verify keyboard focus, reduced-motion ribbon
+   behavior and clearance above playback controls.
+
+#### Style comparison and catalog checks
 
 The separate [style comparison](https://void-deck.github.io/Chio/appearance.html)
 compares six actual terminal captures (default, opencode and btop at 100 × 30 and

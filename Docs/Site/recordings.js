@@ -70,7 +70,7 @@
       players.get(recording.id)?.dispose();
       players.delete(recording.id);
       playButton.textContent = "Retry original recording";
-      message.textContent = "The original recording could not load. You can still download it and play it with asciinema.";
+      message.textContent = "The original recording could not load.";
       message.hidden = false;
       describePreview(recording);
       if (restoreFocus && !recording.hidden) playButton.focus({ preventScroll: true });

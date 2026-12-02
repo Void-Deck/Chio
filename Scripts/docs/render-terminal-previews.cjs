@@ -78,7 +78,9 @@ async function main() {
         await page.evaluate(() => document.fonts.ready);
         const terminal = page.locator('.ap-term');
         const rendered = await terminal.innerText();
-        if (!rendered.includes('chio') || /runtime warning|collection\.unboundedRealization|error:/i.test(rendered)) {
+        const showsExample = rendered.includes('chio')
+          || (rendered.includes('Keyboard shortcuts') && rendered.includes('Close'));
+        if (!showsExample || /runtime warning|collection\.unboundedRealization|error:/i.test(rendered)) {
           throw new Error(`Initial frame is missing Chio content or contains diagnostics: ${file}`);
         }
         await terminal.screenshot({ path: output, animations: 'disabled' });
