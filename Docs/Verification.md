@@ -5,6 +5,111 @@ Current requirements for implementation, dependency and visible example changes.
 revision-specific results. For documentation-only changes, check links, anchors
 and preservation of current contracts.
 
+## SwiftTUI 0.27.0 qualification
+
+The uncommitted candidate is based on
+`c8e6ebb3fd0e9f7c78978bf182a0257bfedae359`. SwiftPM resolves exact SwiftTUI
+0.27.0 at `72e35cd327eaf4a17ca301a82f07cdb1e55dd1c5`. The lockfile's origin
+hash and the SwiftTUI entry change. The other seven entries, including the
+transitive ArgumentParser 1.8.2, Async Algorithms 1.1.7, Collections 1.7.5 and
+swift-cmark 0.9.0, retain their exact revisions.
+[Native integration](Decisions/NativeIntegration.md#0270-integration-audit)
+records the release-note audit.
+
+### Local checks
+
+macOS arm64 uses full Xcode with Apple Swift 6.4.4 for the release and
+compiler-backed gates. The published [EngineeringRules v0.3.0](https://github.com/Void-Deck/EngineeringRules/releases/tag/v0.3.0)
+matches the reviewed copy at `63e024af42fd6dc1002ae78ad71f3d64ece60261`. The
+reviewed rules preparation and
+`Scripts/ci/check-rules.sh` pass. SwiftRules checks 446 files and one Chio release
+compiler configuration, with the one existing baseline finding and no new
+violations. The documentation checker covers 68 documents, 14 modules and
+25 deliverables with zero findings. Site assembly, 13 build-cache tests and
+16 rules-tool tests pass.
+
+`Scripts/ci/verify.sh` passes with `--disable-sandbox` on SwiftPM invocations.
+The online preflight passes 26 tests. The six-target release suite passes
+1,126 tests with one case-insensitive-filesystem skip. The four example
+products build in release. All 24 snapshots, 16 dashboard workflows,
+three appearance sessions, four DotMatrix sessions, three Waveform sessions, fixture checks
+and the offline, search, routing, loopback HTTP, cache and pack map probes
+complete. No body-time state or duplicate-identity diagnostic appears in the
+test log or retained PTY output.
+
+FilePicker reports no pending wake and renders no frames during its two-second
+virtual idle period. The compiler-selection fixture suite passes seven tests.
+The offline raster helper passes 11 tests and skips its Pillow-dependent
+image-rendering test.
+
+The Linux start probe used a new disposable Apple container with the
+CI-pinned Swift 6.4.0 Noble image. The container service returned
+`Operation not permitted` before guest startup. Linux build and execution
+remain unverified. No other containers were used.
+
+### ChioPerf comparison
+
+The [retained baseline](Performance/README.md) uses SwiftTUI 0.26.0 on
+Chio `3ff71e9ac663399463c9d42a4b9e35028f867010`. The local run uses the
+stamping and comparison procedure in `Scripts/perf/run-baseline.sh` with
+the candidate manifest and lockfile overlaid on a disposable checkout of
+`HEAD`. The stamp records the base source tree, the 0.27.0 revision and the
+exact lockfile hash. Both reports use the same harness source and workload
+fingerprints, Mac15,14 with 28 logical cores, macOS 27.2.1 and Apple Swift
+6.4.2. The benchmark uses the matching Command Line Tools compiler with
+explicit Swift Testing framework and interop library paths.
+
+Each run matches all 70 retained workloads with one warm-up and seven
+measured samples, with no skips, failures or unmatched workloads.
+`current.json` and `current.md` under `.build/chio-perf/` contain the
+final repeat at one-minute load 3.286. Initial frame counts, interaction
+frame counts and interaction wake steps match the retained baseline on
+every workload in all three runs. No workload has an idle wake. FilePicker 100
+retains 15 initial frames, one
+interaction frame and zero interaction wake steps in every sample.
+
+The two post-gate runs reproduce faster initialization for
+`instrument-readout-4`, from 3.386 ms to 2.502 ms (−26.1%) and 2.484 ms
+(−26.7%). No slowdown above 20% repeats. The table records all the slower
+medians that crossed the threshold. Reports for the earlier runs are retained
+under `.build/adoption-027/`. The retained baseline uses an earlier Chio source
+revision, so the comparison does not isolate dependency-only timing changes.
+
+| Run | Workload | Median changes greater than 20% |
+| --- | --- | --- |
+| Initial, load 5.899, standalone build active | `form-secure` | Initialization 9.731 → 11.849 ms (+21.8%) |
+| Initial | `markdown-200-blocks` | Frame step 661.070 → 811.046 ms (+22.7%) |
+| First post-gate, load 1.702 | `tabs` | Initialization +28.6%, interaction +26.1%, frame step +24.6% |
+| First post-gate | `link` | Initialization +28.1%, interaction +27.4%, frame step +24.8% |
+| First post-gate | `progress-measurement` | Initialization +20.7%, interaction +22.8%, frame step +22.8% |
+| First post-gate | `spinner-finished` | Initialization +24.8% |
+| Final repeat, load 3.286 | All workloads | No median slowdown above 20% |
+
+### Showcase and terminal comparison
+
+Paired macOS PTY probes build the dashboard from the same Chio source on both
+pins. All 24 plain-text snapshots match. In the paused failed-scenario
+dashboard at 100 × 30, the settled glyphs
+match on both terminal profiles in all three gallery themes. True-color cell
+paint matches. In ANSI16, 37 default, one light and 55 btop cells change
+foreground color. The new values include bright blue in place of dark gray
+and bright cyan or yellow in place of gray. These are native palette
+quantization changes. The committed gallery uses true-color terminal capture.
+
+The Dashboard with `--cursor-follows-focus` and Text entry with and without
+the flag show the hardware cursor inside synchronized output on 0.27.0.
+On 0.26.0 the show commands in those cases were outside the content frames.
+Settled glyphs, paint and cursor visibility match in these sessions. Existing
+gallery assets were retained. The comparison samples dashboard and editor
+presentation, and does not replay every gallery clip.
+
+The paused dashboard also exits with status zero and restores termios,
+the alternate screen and cursor visibility after separate SIGINT, SIGTERM and
+SIGHUP signals. Both pins produce identical Bash completion for the dashboard's
+ArgumentParser command, including Chio and SwiftTUI options. The paired PTYs
+report no body-time state warning. The probes do not cover an attached terminal,
+crash signals, stalled terminal output or browser IME.
+
 ## SwiftTUI 0.26.0 qualification
 
 The candidate pins `19192379632e5faabea1b9563428892f699bd319` over Chio

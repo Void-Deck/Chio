@@ -1,13 +1,13 @@
 # Native integration boundaries
 
-**Status:** The current candidate adopts exact SwiftTUI 0.26.0 at
-`19192379632e5faabea1b9563428892f699bd319`. It retains the native corrections
+**Status:** The current candidate adopts exact SwiftTUI 0.27.0 at
+`72e35cd327eaf4a17ca301a82f07cdb1e55dd1c5`. It retains the native corrections
 below and the earlier 0.20.1 two-axis End and selected-row List focus behavior.
 It retains native 0.22.0 tab-strip keys and activation-only arrow focus (STUI-1524):
 Space commits a strip tab, Return opens or commits More, Home/End leave the strip
 cursor unchanged, and a Button keeps focus on a declined arrow. Chio adds no
-handlers for either. The [adoption decision](Dependencies.md#swifttui-0260-adoption) and
-[qualification](../Verification.md#swifttui-0260-qualification) own this change.
+handlers for either. The [adoption decision](Dependencies.md#swifttui-0270-adoption) and
+[qualification](../Verification.md#swifttui-0270-qualification) own the current change.
 
 Published Chio 0.2.2 uses SwiftTUI
 `3999a9a57dde52fb00aa98952460b0819a0641bf`, containing merged #58/#59/#60/#62/#63.
@@ -233,6 +233,41 @@ height remains necessary for bounded realization in both controls. See the
 [native probe](../Verification.md#swifttui-0260-qualification) for the comparison.
 Removing the ideal-height argument would also change explicit vertical
 `fixedSize` from a one-cell results pane to the full intrinsic List height.
+
+## 0.27.0 integration audit
+
+The [upstream changelog](https://github.com/SwiftTUI/swift-tui/blob/0.27.0/CHANGELOG.md)
+and the 0.27.0 source at `72e35cd327eaf4a17ca301a82f07cdb1e55dd1c5` define
+the scope. [Qualification](../Verification.md#swifttui-0270-qualification)
+records executed checks and their limits.
+
+| Upstream change | Chio integration |
+| --- | --- |
+| Tile patterns and Canvas cell colors | No Chio path uses `TileStyle.Pattern`, `CellContent`, `CanvasCell` or the new `CanvasContext.setCell(_:at:)` overload. DotMatrix and MeasurementGauge use the existing `setCell(at:character:foreground:…)` form. |
+| STUI-1645 touch drag regions | No Chio path consumes wire frames or `dragRegions`. The examples use native hosting, and the showcase plays recorded terminal output. |
+| Testing SPI motion mode | `RunLoopTestHarness(size:motion:content:)` selects runtime-wide motion. Existing Chio tests set `accessibilityReduceMotion` on the tested subtree, including the shared style motion rules and gauge and waveform fixtures. That directly tests environment-driven behavior. The source-compatible initializer stays in use. |
+| STUI-1684 Foundation-free runtime and image modules | Chio imports the native runtime and keeps explicit Foundation imports at its own file, map, timing and serialization boundaries. The owned sources neither import `SwiftTUIAnimatedImage` directly nor rely on it for animated input. The platform builds in Verification check the dependency integration. |
+| STUI-1635 generated DocC | No Chio path builds or packages SwiftTUI's DocC. Chio documents its components in repository Markdown and validates those links with its own gate. |
+| STUI-1537 WebHost 0.22.2 and IME | The example commands call `WebHostCLIRunner`, so browser launches inherit the bundled IME fix. No Chio path implements a `swifttui.companion/1` client or supplies its own editor composition handler. Browser IME confirmation requires interactive browser coverage. |
+| STUI-1328 sheet and cover retention | Workspace tabs hold counters, search, notes and settings without presenting a tab-owned sheet or cover. Dashboard palette, report and creation covers, Inbox reader and Help cover are mounted outside those tabs. Tab persistence and presented-surface workflows are exercised separately. |
+| STUI-880 and STUI-798 retained actions and lifecycle release | Chio binds state and invokes actions from native key, focus and presentation callbacks. FilePicker and online Maps use native tasks. Palette dismissal and cover handoff, prompt dismissal and map task cancellation exercise those boundaries. The palette still uses retained bindings for its batched input contract. Registration counts and a live environment change behind an inactive tab are outside those checks. |
+| STUI-1617 per-row hidden separators | No Chio path applies `.listRowSeparator(.hidden, edges:)`. `ChioListStyle` sets `showsRowSeparators: false` for the whole List. Existing list tests check row positions, scrolling, focus and resize with that style. |
+| STUI-1636 selective row decoration and preferences | Searchable rows author selected backgrounds, checkmarks and disabled state, and Markdown tables author a row background. Their existing render and interaction checks cover visible decoration through changing input. These paths author no custom row preference, and the checks do not isolate preference replay. |
+| STUI-1674 duplicate IDs across collection windows | Review of `ForEach`, `List`, `Table` and explicit `.id` in sources, examples and benchmarks found no duplicate IDs within an owned collection. Fixtures use distinct domain IDs, enumerated indices, file URLs or validated map identities. Both searchable controls already require stable, unique IDs. Native validation covers membership handed to the List. The palette hands its own visible slice to `ForEach`, so native validation does not cover commands outside that slice. |
+| STUI-1638 ANSI16 status hues | Chio supplies theme RGB values for statuses and submits them through native terminal paint. SwiftTUI owns ANSI16 quantization. The showcase uses true-color recordings. See Verification for the paired terminal comparison. |
+| STUI-1689 cursor presentation | The example commands forward `SwiftTUIOptions`, including opt-in `--cursor-follows-focus`. Native text controls can also present a hardware caret with the default option. SwiftTUI moves cursor presentation into the frame write. Chio retains native focus and the same CLI option. |
+| STUI-1660, STUI-1661, STUI-1662, STUI-1666 terminal restoration | Chio examples use native terminal sessions through `WebHostCLIRunner`. The PTY gate checks keyboard exit and mode restoration. Chio owns no attach proxy or terminal-mode handler. Attached-session and crash restoration remain upstream coverage. |
+| STUI-1663 bounded writes during stalls | Cursor output and native editor clipboard and hover behavior inherit SwiftTUI's timeouts. Chio issues no independent terminal control writes. Regular draining PTYs do not force stalled output. |
+| STUI-1664 and STUI-1665 completion and argument dispatch | The example entry points own ArgumentParser commands or delegate to one, parse their own flags and pass a resolved configuration to `WebHostCLIRunner`. No Chio entry point uses SwiftTUI `App.main` with its default options. The existing parser tests and terminal launches cover owned option routing. |
+| STUI-1670 toolbar reconciliation and STUI-1671 semantic navigation routes | No Chio path authors a `NavigationStack` or a `.toolbar` or reads semantic navigation routes. Tabs, covers and scroll routes still use their existing native APIs. |
+| STUI-1673 body-time state writes | The state-owner audit found reads and binding construction during evaluation. Search selection reconciliation, palette movement, file loads and map updates commit in input, lifecycle or task callbacks. No direct or projected `@State` write during evaluation was found. See Verification for the runtime diagnostic scan. |
+| STUI-1637 changed `AnimatableArray` length | No Chio path uses `AnimatableArray`. The waveform example animates its viewport with a fixed `AnimatablePair`; traveling gauges animate a scalar position. Waveform and HistoryChart data stay on the supplied samples. |
+| STUI-1639 reuse unchanged control bodies | Styled controls beside animating indicators inherit the native reuse optimization. Waveform viewport and gauge indicator tests check frames and retargeting, and chart tests check supplied samples. The suite does not count body evaluations. |
+| STUI-1549 interrupted opacity, offset and scale; spring reversals | No Chio path uses a spring or a nonidentity presence transition. Styles use keyed paint and opacity content transitions. The waveform retarget suite tests a separate fixed-pair viewport animation. |
+| STUI-1583 custom conditional transitions; STUI-1564 child writes during parent animation; STUI-1350 branch transitions | No Chio path uses a custom transition or an authored `withAnimation` around a production branch switch. The palette marks both row branches with `.identity`. Ordinary input and lifecycle writes can occur while native style motion is pending. Chio does not ask child writes to inherit a parent animation transaction. Benchmark tests use explicit transactions in synthetic settling fixtures. The [motion contract](Motion.md) still governs Chio's style and data presentation. |
+| STUI-837, STUI-1560, STUI-1586 deadlines and wake release | ScrollViews, styled controls and native input inherit SwiftTUI's scheduler. The map's single tap needs no inter-tap timer. The style suite samples the 33 ms cadence, and the style, waveform and gauge suites check settlement. FilePicker and ChioPerf check idle wakes. No Chio fixture combines momentum, a timed gesture and animation to isolate their deadlines. |
+| STUI-737 dropped-frame invalidations; STUI-762 lazy-row lifecycle under exit overlays | Native async rendering inherits invalidation replay. Chio supplies neither a fixture that forces a dropped frame nor an authored lazy collection with an animated removal overlay. |
+| STUI-1360 oversized durations | Chio motion curves use 165–330 ms and the timer example schedules short ticks. No Chio path supplies an animation or timeline duration above `Int64.max` seconds. |
 
 ## 0.26.0 integration audit
 

@@ -69,7 +69,8 @@ the **6.4 release compiler line** in [`.swift-version`](.swift-version); see
          revision: "62d78fe90bcae214fa2648eb56a3ea521929889b")
 ```
 
-Direct SwiftTUI dependencies must use `exact: "0.26.0"`.
+Direct SwiftTUI dependencies for this published revision must use `exact: "0.26.0"`.
+This source checkout uses SwiftTUI `exact: "0.27.0"`.
 Resolve the manifest and lockfile together. Version-based Chio requirements remain
 unsupported by the revision-pinned dependency graph.
 [Migration and verification](Docs/Releases/0.3.0.md) describe the release and its limits.

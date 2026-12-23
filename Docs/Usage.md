@@ -21,6 +21,8 @@ uses these immutable requirements:
 
 Resolve the manifest and `Package.resolved` together. The
 [0.3.0 release record](Releases/0.3.0.md) owns migration and verification evidence.
+When using this source checkout instead of the published revision above, use
+`exact: "0.27.0"` for a direct SwiftTUI requirement.
 SwiftPM version requirements such as `from: "0.3.0"` cannot consume this revision-pinned graph.
 See the [migration notes](Releases/0.2.0.md#migration-from-010) when upgrading from 0.1.0.
 
