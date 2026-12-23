@@ -45,12 +45,17 @@ This refresh follows the SwiftTUI 0.27.0 pin and the Xcode compiler update
 from Swift 6.4.2 to 6.4.4. Against the previous report at `3ff71e9`, all 70
 workloads matched with identical frame and wake counts. Five medians rose
 more than 20%: command palette interaction and frame step at 25 and 100
-commands, and secure field initialization. A same-compiler comparison on
-Swift 6.4.4 measured `3ff71e9` (SwiftTUI 0.26.0) and `17ad4aa` (0.27.0) back
-to back. Palette medians were equal or slightly faster on 0.27.0, so the
-palette change comes from the compiler. Secure field initialization rose from
-9.9 ms to 12.2 ms on 0.27.0. An earlier run during a concurrent build flagged
-22 workloads and was discarded.
+commands, and secure field initialization. A focused comparison on Swift 6.4.4 measured `3ff71e9` (SwiftTUI 0.26.0) and
+`17ad4aa` (0.27.0) back to back. It changes the Chio source and the SwiftTUI pin
+together, so it cannot isolate the compiler. Palette interaction medians were
+178.9, 270.6 and 782.7 ms on `3ff71e9` and 172.5, 263.4 and 762.4 ms on
+`17ad4aa` for 25, 100 and 500 commands. Frame-step medians were 10.625,
+18.315 and 51.389 ms against 10.729, 16.547 and 51.269 ms. Similar palette
+medians on both revisions suggest that the compiler update explains most of
+the palette change. That is a hypothesis; a fixed-source compiler comparison
+would confirm it. Secure field initialization rose from 9.9 ms to 12.2 ms with
+the 0.27.0 revision. An earlier run during a concurrent build recorded 22
+per-metric findings across 12 workloads and was discarded.
 
 ## Compare a candidate
 
