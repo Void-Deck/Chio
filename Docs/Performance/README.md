@@ -42,8 +42,9 @@ initialization, interaction and frame-step p95.
 ## Refresh against the previous baseline
 
 This refresh follows the SwiftTUI 0.27.0 pin and the Xcode compiler update
-from Swift 6.4.2 to 6.4.4. Against the previous report at `3ff71e9`, all 70
-workloads matched with identical frame and wake counts. Five medians rose
+from Swift 6.4.2 to 6.4.4. Against the previous report, which measured `3ff71e9`
+([JSON at `c8e6ebb`](https://github.com/Void-Deck/Chio/blob/c8e6ebb3fd0e9f7c78978bf182a0257bfedae359/Docs/Performance/baseline.json)),
+all 70 workloads matched with identical frame and wake counts. Five medians rose
 more than 20%: command palette interaction and frame step at 25 and 100
 commands, and secure field initialization. A focused comparison on Swift 6.4.4 measured `3ff71e9` (SwiftTUI 0.26.0) and
 `17ad4aa` (0.27.0) back to back. It changes the Chio source and the SwiftTUI pin
