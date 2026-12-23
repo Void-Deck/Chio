@@ -21,7 +21,15 @@ unverified for all five, and the handoff state differs:
 - blackbox2: brief sent; its session was offline, so delivery is unconfirmed.
 - Pitwall, Marquee and Blackbox: no handoff yet; each needs its own session.
 
-## Current maintenance: SwiftTUI 0.26.0
+## Current maintenance: SwiftTUI 0.27.0
+
+The candidate advances only the exact SwiftTUI dependency to 0.27.0.
+[Dependencies](Decisions/Dependencies.md#swifttui-0270-adoption) records the pin,
+and [Verification](Verification.md#swifttui-0270-qualification) records the
+platform and performance results. Required gates and independent review precede
+PR readiness.
+
+## Delivered maintenance: SwiftTUI 0.26.0
 
 The exact SwiftTUI pin advances from `0.25.2` to `0.26.0` with the other
 dependency revisions fixed. Keep the one-cell ideal height for SearchableList

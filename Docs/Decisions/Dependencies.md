@@ -21,7 +21,7 @@ retain their revision requirements:
 
 | Dependency | Pin and reason |
 | --- | --- |
-| SwiftTUI 0.26.0 | Exact release at `19192379632e5faabea1b9563428892f699bd319`. Retains the native keyboard contracts and includes scroll-hosted list windowing and focus fixes. |
+| SwiftTUI 0.27.0 | Exact release at `72e35cd327eaf4a17ca301a82f07cdb1e55dd1c5`. Includes native terminal, collection and animation corrections. |
 | Swift Markdown 0.9.0 | `25cb61d3482054b09ae76ca4f281b1bfe7fe5a43`; revision permits conditional Windows unsafe flags |
 | Tree-sitter 0.26.13 | `d97971e24500218865c05ed1febdee2acf41bae1`; last release with upstream SwiftPM manifest |
 | tree-sitter-swift 0.7.4 | `82bb3a533e0801fd2bbaa11dc49676e10bf41948`; generated C grammar |
@@ -31,7 +31,7 @@ mixed version/revision graph. Use the immutable Chio revision recorded in the se
 GitHub release notes.
 The other direct revision requirements remain unchanged. Consumers with their own
 SwiftTUI requirement must align it with the chosen Chio revision, then resolve
-their lockfile and verify their workflows. This candidate uses `exact: "0.26.0"`.
+their lockfile and verify their workflows. This candidate uses `exact: "0.27.0"`.
 SwiftTUI still requires swift-collections within `1.7.5..<1.7.6` and
 swift-async-algorithms from 1.1.7.
 [Chio 0.2.2](../Releases/0.2.2.md) retains its recorded SwiftTUI revision requirement;
@@ -45,6 +45,16 @@ neither a Swift wrapper nor grammar generation. The grammar copies unused querie
 Chio does no query-resource I/O and generates no Objective-C/Foundation accessor.
 Build evidence is recorded in [0.1.0](../Releases/0.1.0.md); the current static Linux
 blocker is below. Ordinary glibc support does not establish static-musl distribution.
+
+## SwiftTUI 0.27.0 adoption
+
+The manifest and lockfile advance SwiftTUI to
+`72e35cd327eaf4a17ca301a82f07cdb1e55dd1c5`. All seven other lockfile pins
+retain their revisions. The published [Chio 0.3.0](../Releases/0.3.0.md)
+revision still requires SwiftTUI 0.26.0.
+[Native integration](NativeIntegration.md#0270-integration-audit) records the
+release-note audit. [Verification](../Verification.md#swifttui-0270-qualification)
+records Chio's qualification.
 
 ## SwiftTUI 0.26.0 adoption
 
@@ -114,8 +124,9 @@ edge while keeping the horizontal offset. Home still resets every authored axis;
 horizontal-only views and focused horizontal indicators retain trailing-edge End.
 Chio follows upstream and adds no key handling of its own.
 SwiftTUI 0.19.5 (`STUI-1290`) gives a List with a selection initial and Tab focus
-at its selected row. Selection and focus remain distinct. Both behaviors remain
-current on the 0.26.0 pin.
+at its selected row. Selection and focus remain distinct. Both behaviors were
+recorded on the 0.26.0 pin; the [0.27.0 integration audit](NativeIntegration.md#0270-integration-audit)
+records the current native contract.
 
 That adoption advanced only the requirement and SwiftTUI lockfile entry.
 [Its qualification](../Verification.md#earlier-swifttui-0201-qualification) is
