@@ -124,8 +124,9 @@ edge while keeping the horizontal offset. Home still resets every authored axis;
 horizontal-only views and focused horizontal indicators retain trailing-edge End.
 Chio follows upstream and adds no key handling of its own.
 SwiftTUI 0.19.5 (`STUI-1290`) gives a List with a selection initial and Tab focus
-at its selected row. Selection and focus remain distinct. Both behaviors remain
-current on the 0.26.0 pin.
+at its selected row. Selection and focus remain distinct. Both behaviors were
+recorded on the 0.26.0 pin; the [0.27.0 integration audit](NativeIntegration.md#0270-integration-audit)
+records the current native contract.
 
 That adoption advanced only the requirement and SwiftTUI lockfile entry.
 [Its qualification](../Verification.md#earlier-swifttui-0201-qualification) is

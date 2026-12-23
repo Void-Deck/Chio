@@ -7,8 +7,10 @@ and preservation of current contracts.
 
 ## SwiftTUI 0.27.0 qualification
 
-The uncommitted candidate is based on
-`c8e6ebb3fd0e9f7c78978bf182a0257bfedae359`. SwiftPM resolves exact SwiftTUI
+The qualified candidate is commit
+`23cc0cf51f73ad57ea53e7f9405f8113d3ef07c7` on base
+`c8e6ebb3fd0e9f7c78978bf182a0257bfedae359`. The local gates below ran on the
+candidate's manifest and lockfile before that commit; its tree is identical. SwiftPM resolves exact SwiftTUI
 0.27.0 at `72e35cd327eaf4a17ca301a82f07cdb1e55dd1c5`. The lockfile's origin
 hash and the SwiftTUI entry change. The other seven entries, including the
 transitive ArgumentParser 1.8.2, Async Algorithms 1.1.7, Collections 1.7.5 and
@@ -52,8 +54,8 @@ remain unverified. No other containers were used.
 The [retained baseline](Performance/README.md) uses SwiftTUI 0.26.0 on
 Chio `3ff71e9ac663399463c9d42a4b9e35028f867010`. The local run uses the
 stamping and comparison procedure in `Scripts/perf/run-baseline.sh` with
-the candidate manifest and lockfile overlaid on a disposable checkout of
-`HEAD`. The stamp records the base source tree, the 0.27.0 revision and the
+the candidate manifest and lockfile overlaid on a disposable checkout of base
+`c8e6ebb3fd0e9f7c78978bf182a0257bfedae359`. The stamp records the base source tree, the 0.27.0 revision and the
 exact lockfile hash. Both reports use the same harness source and workload
 fingerprints, Mac15,14 with 28 logical cores, macOS 27.2.1 and Apple Swift
 6.4.2. The benchmark uses the matching Command Line Tools compiler with
