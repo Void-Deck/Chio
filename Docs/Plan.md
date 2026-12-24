@@ -8,25 +8,15 @@ checks live in [Verification](Verification.md). Earlier release records preserve
 [0.3.0](Releases/0.3.0.md), [0.2.2](Releases/0.2.2.md), [0.2.0](Releases/0.2.0.md) and
 [0.1.0](Releases/0.1.0.md).
 
-## Current release preparation: Chio 0.4.0
+## Chio 0.4.0 publication and downstream adoption
 
-The [release record](Releases/0.4.0.md) owns scope, migration and limits.
-After the preparation PR merges, the coordinator publishes `v0.4.0` as
-**Chio 0.4.0** through Q. The publication PR records the immutable Chio
-revision for installation.
+[Chio 0.4.0](https://github.com/Void-Deck/Chio/releases/tag/v0.4.0) was published on
+2026-12-24 as `v0.4.0` at `b9d188050cc1df0c214bcec7449e2ab8b3a4a707`. The
+[release record](Releases/0.4.0.md) covers installation, migration and limits.
+Direct SwiftTUI requirements use `exact: "0.27.0"`.
 
-## Chio 0.3.0 publication and downstream adoption
-
-[Chio 0.3.0](https://github.com/Void-Deck/Chio/releases/tag/v0.3.0) was published on 2026-11-29 as
-`v0.3.0` at `62d78fe90bcae214fa2648eb56a3ea521929889b`. The
-[release record](Releases/0.3.0.md) covers installation, migration and limits.
-
-Each consumer repository's own session owns its adoption. Adoption is
-unverified for all five, and the handoff state differs:
-
-- wiretap2: brief acknowledged and queued by its session.
-- blackbox2: brief sent; its session was offline, so delivery is unconfirmed.
-- Pitwall, Marquee and Blackbox: no handoff yet; each needs its own session.
+Consumer upgrades to Chio 0.4.0 are in progress. Each consumer owns its
+upgrade and application qualification.
 
 ## Delivered maintenance: SwiftTUI 0.27.0
 
