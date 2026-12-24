@@ -6,8 +6,9 @@ cross-cutting architecture and indexes the detailed decisions.
 
 [Plan](Plan.md) owns active work and open questions; [Verification](Verification.md)
 owns current checks; [Usage](Usage.md) and [Examples](Examples.md) own public recipes
-and launch workflows. The [0.3.0 release record](Releases/0.3.0.md) owns current
-release scope and migration. Earlier records preserve the
+and launch workflows. The [0.4.0 release record](Releases/0.4.0.md) owns the
+prepared release scope and migration. Earlier records preserve
+[0.3.0](Releases/0.3.0.md) scope and migration, the
 [0.2.2](Releases/0.2.2.md) dependency qualification, [0.2.0](Releases/0.2.0.md)
 scope and evidence, and the [0.1.0](Releases/0.1.0.md) baseline.
 

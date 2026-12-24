@@ -5,8 +5,15 @@
 This document tracks active work, next steps and open questions. Current contracts
 live in [Design](Design.md) and its decision index; implementation and showcase
 checks live in [Verification](Verification.md). Earlier release records preserve
-[0.2.2](Releases/0.2.2.md), [0.2.0](Releases/0.2.0.md) and
+[0.3.0](Releases/0.3.0.md), [0.2.2](Releases/0.2.2.md), [0.2.0](Releases/0.2.0.md) and
 [0.1.0](Releases/0.1.0.md).
+
+## Current release preparation: Chio 0.4.0
+
+The [release record](Releases/0.4.0.md) owns scope, migration and limits.
+After the preparation PR merges, the coordinator publishes `v0.4.0` as
+**Chio 0.4.0** through Q. The publication PR records the immutable Chio
+revision for installation.
 
 ## Chio 0.3.0 publication and downstream adoption
 
@@ -21,13 +28,13 @@ unverified for all five, and the handoff state differs:
 - blackbox2: brief sent; its session was offline, so delivery is unconfirmed.
 - Pitwall, Marquee and Blackbox: no handoff yet; each needs its own session.
 
-## Current maintenance: SwiftTUI 0.27.0
+## Delivered maintenance: SwiftTUI 0.27.0
 
-The candidate advances only the exact SwiftTUI dependency to 0.27.0.
+Main advances the exact SwiftTUI dependency to 0.27.0 in [PR #70](https://github.com/Void-Deck/Chio/pull/70).
 [Dependencies](Decisions/Dependencies.md#swifttui-0270-adoption) records the pin,
 and [Verification](Verification.md#swifttui-0270-qualification) records the
-platform and performance results. Required gates and independent review precede
-PR readiness.
+platform and performance results. The [0.4.0 release record](Releases/0.4.0.md)
+includes the adoption.
 
 ## Delivered maintenance: SwiftTUI 0.26.0
 

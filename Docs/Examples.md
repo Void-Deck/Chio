@@ -734,6 +734,10 @@ deterministic initial state. See [usage](Usage.md#instruments-and-time-aware-his
 seeking, and fullscreen playback. These are recorded examples; run the binary to
 interact with the controls yourself.
 
+The refreshed gallery shows motion in controls and views, including tab focus,
+gauge travel and Waveform viewport glides. The recordings and updated example
+fixtures are in the source checkout and planned for [Chio 0.4.0](Releases/0.4.0.md).
+
 The gallery opens on Maps under **Views**, alongside Markdown, searchable choices,
 metrics and other reusable Chio views. **Native styles** demonstrates Chio styling
 on SwiftTUI controls. **Example apps** contains the dashboard, inbox and diff
