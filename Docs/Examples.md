@@ -2,8 +2,9 @@
 
 [Back to Chio](../README.md) · [API usage](Usage.md)
 
-Run these commands from a checkout of the repository. All examples are local;
-the dashboard simulates agents, while file selection reads your filesystem.
+Run these commands from a checkout of [Chio v0.4.0](Releases/0.4.0.md).
+All examples are local; the dashboard simulates agents, while file selection
+reads your filesystem.
 
 ## Compare themes
 
@@ -73,7 +74,7 @@ so its selector does not yet offer opencode for every example.
 
 ## Dot matrix
 
-Included in Chio 0.3.0. Run the DotMatrix example from the source checkout.
+Included in Chio 0.4.0. Run the DotMatrix example from the source checkout.
 
 ```sh
 swift run -c release chio-matrix --theme btop
@@ -736,7 +737,7 @@ interact with the controls yourself.
 
 The refreshed gallery shows motion in controls and views, including tab focus,
 gauge travel and Waveform viewport glides. The recordings and updated example
-fixtures are in the source checkout and planned for [Chio 0.4.0](Releases/0.4.0.md).
+fixtures are included in [Chio 0.4.0](Releases/0.4.0.md).
 
 The gallery opens on Maps under **Views**, alongside Markdown, searchable choices,
 metrics and other reusable Chio views. **Native styles** demonstrates Chio styling
@@ -853,7 +854,7 @@ asciinema play Docs/Media/choices.cast
 
 The standalone [Waveform example](../Examples/Waveform/README.md) presents a
 synthetic eight-hour CPAP night through the public view. No recordings, devices
-or clinical interpretation are involved. Included in Chio 0.3.0.
+or clinical interpretation are involved. Included in Chio 0.4.0.
 
 ```sh
 swift run -c release chio-waveform --theme default
