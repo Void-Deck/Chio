@@ -51,8 +51,9 @@ remain unverified. No other containers were used.
 
 ### ChioPerf comparison
 
-The [retained baseline](Performance/README.md) uses SwiftTUI 0.26.0 on
-Chio `3ff71e9ac663399463c9d42a4b9e35028f867010`. The local run uses the
+The comparison used the baseline then retained, which measured SwiftTUI 0.26.0 on
+Chio `3ff71e9ac663399463c9d42a4b9e35028f867010`
+([report at `c8e6ebb`](https://github.com/Void-Deck/Chio/blob/c8e6ebb3fd0e9f7c78978bf182a0257bfedae359/Docs/Performance/baseline.json)). The local run uses the
 stamping and comparison procedure in `Scripts/perf/run-baseline.sh` with
 the candidate manifest and lockfile overlaid on a disposable checkout of base
 `c8e6ebb3fd0e9f7c78978bf182a0257bfedae359`. The stamp records the base source tree, the 0.27.0 revision and the
