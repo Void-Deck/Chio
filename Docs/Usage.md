@@ -9,26 +9,25 @@ rendering, layout, state, input, focus, and scrolling.
 The package exports one `Chio` library. Applications also depend on SwiftTUI
 for the native views and runtime. See [Package.swift](../Package.swift) for the
 current dependency pins and [the design](Design.md) for interaction contracts.
-The published [0.3.0 release](https://github.com/Void-Deck/Chio/releases/tag/v0.3.0)
+The published [0.4.0 release](https://github.com/Void-Deck/Chio/releases/tag/v0.4.0)
 uses these immutable requirements:
 
 ```swift
 .package(url: "https://github.com/Void-Deck/Chio.git",
-         revision: "62d78fe90bcae214fa2648eb56a3ea521929889b"),
+         revision: "b9d188050cc1df0c214bcec7449e2ab8b3a4a707"),
 .package(url: "https://github.com/SwiftTUI/swift-tui.git",
-         exact: "0.26.0"),
+         exact: "0.27.0"),
 ```
 
 Resolve the manifest and `Package.resolved` together. The
-[0.3.0 release record](Releases/0.3.0.md) owns migration and verification evidence.
-When using this source checkout instead of the published revision above, use
-`exact: "0.27.0"` for a direct SwiftTUI requirement.
-SwiftPM version requirements such as `from: "0.3.0"` cannot consume this revision-pinned graph.
+[0.4.0 release record](Releases/0.4.0.md) owns migration and verification evidence.
+Consumer upgrades to Chio 0.4.0 are in progress.
+SwiftPM version requirements such as `from: "0.4.0"` cannot consume this revision-pinned graph.
 See the [migration notes](Releases/0.2.0.md#migration-from-010) when upgrading from 0.1.0.
 
 ## Dot matrix
 
-`DotMatrix` is included in Chio 0.3.0. The application supplies RGB and intensity data:
+`DotMatrix` is included in Chio 0.4.0. The application supplies RGB and intensity data:
 
 ```swift
 let frame = try DotMatrixFrame(matrix: [
@@ -412,7 +411,7 @@ framework is added. See [the instruments example](Examples.md#instruments) and
 
 ## Waveform
 
-`Waveform` is included in Chio 0.3.0. Supply checked fixed-rate samples, an explicit window and scale:
+`Waveform` is included in Chio 0.4.0. Supply checked fixed-rate samples, an explicit window and scale:
 
 ```swift
 let samples = try WaveformSamples(start: .zero, rate: 25, values: [0, 2, -1, nil, 3])

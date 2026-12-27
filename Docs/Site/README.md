@@ -18,7 +18,7 @@ previews reuse the approved recording stills; native links open the existing
 catalog entries, where commands, playback and API details remain authoritative.
 The rows stack on narrow screens. These featured stills retain their captured
 appearance; the shared theme selector controls the catalog previews. The featured
-DotMatrix introduction labels the component “Included in Chio 0.3.0”.
+DotMatrix introduction labels the component “Included in Chio 0.4.0”.
 
 The catalog assembles 20 terminal recordings and 60 static previews across three themes from
 `Docs/Media`. The pinned local player
@@ -49,8 +49,8 @@ gaps and supplied events without clinical interpretation. See the
 
 The hero's “Now with Motion” badge opens Maps in the catalog. A matching
 ribbon marks recordings that show SwiftTUI motion through Chio styles and views.
-The refreshed gallery is in the source checkout and planned for
-[Chio 0.4.0](../Releases/0.4.0.md).
+Chio 0.4.0 includes the refreshed gallery. See the
+[published installation instructions](../Releases/0.4.0.md#installation-and-migration).
 Tabs and Text entry sit under Native styles, with the same theme selector,
 playback and downloads as the other entries. Timed instruments and Metrics
 show larger reading changes, and the Waveform clip holds each glide at rest
