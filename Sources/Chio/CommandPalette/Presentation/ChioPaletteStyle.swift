@@ -104,7 +104,7 @@ private struct ChioPaletteBody {
         return .handled
     }
 
-    private func row(_ command: PaletteStyleConfiguration.Command, isSelected: Bool, hasDescriptions: Bool) -> some View {
+    private func row(_ command: PaletteStyleConfiguration.Command, isSelected: Bool, showsDescriptions: Bool) -> some View {
         command.route {
             Button { command.perform() } label: {
                 HStack(alignment: .top, spacing: 1) {
@@ -114,7 +114,7 @@ private struct ChioPaletteBody {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: command.name)
                             .foregroundStyle(command.isEnabled ? theme.colors.foreground : theme.colors.mutedText)
-                        if hasDescriptions {
+                        if showsDescriptions {
                             Text(verbatim: command.description ?? "")
                                 .foregroundStyle(theme.colors.mutedText)
                         }
@@ -123,7 +123,7 @@ private struct ChioPaletteBody {
                     .truncationMode(.tail)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: hasDescriptions ? 2 : 1, alignment: .topLeading)
+                .frame(height: showsDescriptions ? 2 : 1, alignment: .topLeading)
                 .background {
                     Rectangle()
                         .fill(isSelected ? theme.colors.selectedSurface : theme.colors.surface)
@@ -152,7 +152,7 @@ extension ChioPaletteBody: View {
         let start = windowStart(count: rows.count, selectedIndex: selectedIndex, preferredStart: visibleStart)
         let visible = Array(rows.dropFirst(start).prefix(availableRows))
         // Spend a second row on descriptions only when every match still fits.
-        let hasDescriptions = configuration.terminalSize.height >= 26 && rows.count <= availableRows / 2
+        let showsDescriptions = configuration.terminalSize.height >= 26 && rows.count <= availableRows / 2
 
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: configuration.title).bold().foregroundStyle(theme.colors.heading)
@@ -171,7 +171,7 @@ extension ChioPaletteBody: View {
                         .transition(.identity)
                 } else {
                     ForEach(visible) { command in
-                        row(command, isSelected: command.id == selectedID, hasDescriptions: hasDescriptions)
+                        row(command, isSelected: command.id == selectedID, showsDescriptions: showsDescriptions)
                             .transition(.identity)
                     }
                 }
