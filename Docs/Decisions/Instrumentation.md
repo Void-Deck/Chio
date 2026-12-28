@@ -48,9 +48,9 @@ subcell writes share one cell's paint; independently colored overlaps are unclai
 ## Measurement gauges and numeric readouts
 
 `MeasurementGauge(position:style:)` presents an application-normalized position.
-A known position must be finite and in `0...1`; construction traps otherwise.
-`nil` means a missing reading, distinct from zero. Applications own scale
-normalization, units, thresholds, out-of-range policy and surrounding labels.
+Bars and dials clamp finite positions to `0...1` in both the drawing and the
+accessibility summary. NaN, either infinity and `nil` all mean a missing reading.
+Applications own scale normalization, units, thresholds and surrounding labels.
 The view owns no sampler, clock or monitoring state.
 
 `.bar` is the default and uses one reading row. Bars have a one-column minimum,
@@ -173,8 +173,8 @@ A future container needs repeated shared fitting policy beyond these recipes.
 
 <a id="proposed-target-band-gauge"></a>
 
-The existing initializer and position preconditions remain intact. Bar targets and
-references merged first. The accepted dial follow-up colors the existing arc's
+Every gauge initializer applies the same position handling. Target bands and
+reference marks retain their throwing validation. The accepted dial follow-up colors the existing arc's
 target segment without extra brackets, ticks or reference markers. Independent
 reference marks remain bar-only. This supersedes the earlier bar-only target
 scope; the rejected compact dial geometry is not reintroduced.

@@ -119,13 +119,11 @@ extension OpenMapTilesAdapter: MapSourceAdapter {
         for layer in layers {
             for (ordinal, feature) in layer.features.enumerated() {
                 guard let kind = kind(layer: layer.name, feature: feature) else { continue }
-                let name: String
-                switch feature.properties["name"] {
-                case nil: name = ""
-                case .string(let text): name = text
+                let name: String = switch feature.properties["name"] {
+                case nil: ""
+                case .string(let text): MapFeature.isNameValid(text) ? text : ""
                 case .signed, .unsigned, .number, .boolean: throw ValidationError.invalidValue
                 }
-                try MapFeature.validateName(name)
                 // Selected layer schema must reject before any geometry allowance
                 // can turn an incompatible wire type into a lower-zoom retry.
                 switch kind {
@@ -163,7 +161,7 @@ extension OpenMapTilesAdapter: MapSourceAdapter {
                     }
                 }
                 for (part, geometry) in geometries.enumerated() {
-                    // Validate names/identities as well as geometry even offscreen.
+                    // Check feature identities even for parts outside the viewport.
                     let candidate = try MapFeature(id: "\(prefix)/\(part)", kind: kind, name: name, geometry: geometry)
                     guard try admits(geometry) else { continue }
                     vertices += geometry.vertexCount

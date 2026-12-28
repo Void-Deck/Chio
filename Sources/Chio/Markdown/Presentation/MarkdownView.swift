@@ -136,13 +136,17 @@ private struct MarkdownBlock {
         for span in spans {
             switch span {
             case let .text(value, attributes):
-                var fragment = Text(verbatim: value)
-                if attributes.contains(.strong) { fragment = fragment.bold() }
-                if attributes.contains(.emphasis) { fragment = fragment.italic() }
+                let content = Text(verbatim: value)
+                    .bold(attributes.contains(.strong))
+                    .italic(attributes.contains(.emphasis))
+                // Passing false would clear strikethrough inherited from the caller.
+                let decorated = attributes.contains(.strikethrough) ? content.strikethrough() : content
                 // An active link's style owns its paint, including focus feedback.
-                if attributes.contains(.code) && !isInLink {
-                    fragment = fragment.foregroundStyle(theme.colors.accent)
+                let fragment = if attributes.contains(.code) && !isInLink {
+                    decorated.foregroundStyle(theme.colors.accent)
                         .cellBackground(theme.colors.selectedSurface)
+                } else {
+                    decorated
                 }
                 interpolation.appendInterpolation(fragment)
             case let .link(label, destination, _):

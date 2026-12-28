@@ -11,6 +11,9 @@ applications retain it until content changes. Third-party AST/parser types remai
 internal. `MarkdownView` consumes the document/theme; apps supply vertical scrolling.
 Native views compose headings, rich paragraphs, emphasis, code, lists/tasks,
 quotes, rules and tables. Each paragraph is one rich Text with native span wrapping.
+The parser recognizes both `~text~` and `~~text~~` as strikethrough. Both use native
+strikethrough and combine with strong, emphasis and inline code. Strikethrough
+works in active and passive links, list items, quotes and table body cells.
 Smart punctuation is disabled. Quotes use a text marker because pinned leading-edge
 borders disappear on one-row content. Images show alt/source; HTML stays literal.
 
@@ -39,7 +42,7 @@ width is approximate. Highlighting preserves those semantics, adding no renderer
 
 Tables retain cells/native alignments and compose native Table/TableRow, with
 horizontal scrolling for readable narrow-screen columns. Body cells retain rich
-styling; native headers accept uniform plain labels. Tables are eager, not large
+styling; native headers show plain labels without strikethrough. Tables are eager, not large
 data grids. `ChioTableStyle` supplies semantic headers/rounded borders, but native
 chrome masks border/background paint. Public row backgrounds preserve Markdown
 body contrast; no replacement table conceals the upstream limitation.

@@ -28,6 +28,10 @@ Filtering preserves a visible selected ID, otherwise chooses the first result
 or nil. Filtering never activates an item. Activation reads the current retained
 query and reconciles selection, including rapid input and rejected query writes.
 Empty source data and unmatched queries have distinct messages.
+An empty source leaves the selection binding untouched and Return activates
+nothing. When items return, the list keeps a selected ID that still matches.
+Otherwise it selects the first match or clears selection. A nonempty source with
+no matches clears selection.
 
 Selection is the application's binding; native focus owns the keyboard. Native
 row focus enters and follows the selected row, and focus in the search field

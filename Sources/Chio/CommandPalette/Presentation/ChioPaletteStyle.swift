@@ -44,18 +44,16 @@ private struct ChioPaletteBody {
         SearchMatcher.filtered(configuration.commands, query: query, filter: .fuzzy, searchText: \.name)
     }
 
-    private var showsDescriptions: Bool { configuration.terminalSize.height >= 26 }
-    private var rowHeight: Int { showsDescriptions ? 2 : 1 }
-    private var maximumVisibleRows: Int {
+    private var availableRows: Int {
         let height = min(16, max(8, configuration.terminalSize.height - 4))
-        return max(1, (height - 7) / rowHeight)
+        return height - 7
     }
 
     private func windowStart(count: Int, selectedIndex: Int, preferredStart: Int) -> Int {
-        let start = min(max(0, preferredStart), max(0, count - maximumVisibleRows))
+        let start = min(max(0, preferredStart), max(0, count - availableRows))
         if selectedIndex < start { return selectedIndex }
-        if selectedIndex >= start + maximumVisibleRows {
-            return selectedIndex - maximumVisibleRows + 1
+        if selectedIndex >= start + availableRows {
+            return selectedIndex - availableRows + 1
         }
         return start
     }
@@ -106,7 +104,7 @@ private struct ChioPaletteBody {
         return .handled
     }
 
-    private func row(_ command: PaletteStyleConfiguration.Command, isSelected: Bool) -> some View {
+    private func row(_ command: PaletteStyleConfiguration.Command, isSelected: Bool, showsDescriptions: Bool) -> some View {
         command.route {
             Button { command.perform() } label: {
                 HStack(alignment: .top, spacing: 1) {
@@ -125,7 +123,7 @@ private struct ChioPaletteBody {
                     .truncationMode(.tail)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: rowHeight, alignment: .topLeading)
+                .frame(height: showsDescriptions ? 2 : 1, alignment: .topLeading)
                 .background {
                     Rectangle()
                         .fill(isSelected ? theme.colors.selectedSurface : theme.colors.surface)
@@ -152,7 +150,9 @@ extension ChioPaletteBody: View {
         let selectedID = SearchSelection.reconciled(selection, visibleIDs: matchedIDs)
         let selectedIndex = rows.firstIndex { $0.id == selectedID } ?? 0
         let start = windowStart(count: rows.count, selectedIndex: selectedIndex, preferredStart: visibleStart)
-        let visible = Array(rows.dropFirst(start).prefix(maximumVisibleRows))
+        let visible = Array(rows.dropFirst(start).prefix(availableRows))
+        // Spend a second row on descriptions only when every match still fits.
+        let showsDescriptions = configuration.terminalSize.height >= 26 && rows.count <= availableRows / 2
 
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: configuration.title).bold().foregroundStyle(theme.colors.heading)
@@ -171,7 +171,7 @@ extension ChioPaletteBody: View {
                         .transition(.identity)
                 } else {
                     ForEach(visible) { command in
-                        row(command, isSelected: command.id == selectedID)
+                        row(command, isSelected: command.id == selectedID, showsDescriptions: showsDescriptions)
                             .transition(.identity)
                     }
                 }

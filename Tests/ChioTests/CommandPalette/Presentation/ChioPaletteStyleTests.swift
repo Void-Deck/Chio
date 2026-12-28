@@ -4,6 +4,41 @@ import Testing
 
 @MainActor
 struct ChioPaletteStyleTests {
+    // Supplementary raster check of the native dropdown at its fixed viewport cap.
+    @Test(arguments: [25, 26, 40, 60])
+    func tallDropdown(height: Int) {
+        let commands = Text("Workspace")
+            .panel(id: "tall-palette")
+            .paletteCommand(name: "Alpha", description: "Details of Alpha") {}
+            .paletteCommand(name: "Ant") {}
+            .paletteCommand(name: "Ape") {}
+            .paletteCommand(name: "Ark") {}
+            .paletteCommand(name: "Bee") {}
+            .paletteCommand(name: "Crow") {}
+            .paletteCommand(name: "Dog") {}
+            .paletteCommand(name: "Elm") {}
+            .paletteCommand(name: "Fox") {}
+            .paletteSheet("Commands", isPresented: .constant(true))
+            .environment(\.terminalSize, CellSize(width: 48, height: height))
+        let proposal = ProposedSize(width: 48, height: height)
+        let full = DefaultRenderer().render(commands.paletteStyle(ChioPaletteStyle()), proposal: proposal)
+        let fullText = full.rasterSurface.lines.joined(separator: "\n")
+        for name in ["Alpha", "Ant", "Ape", "Ark", "Bee", "Crow", "Dog", "Elm", "Fox"] {
+            #expect(fullText.contains(name))
+        }
+        #expect(!fullText.contains("Details of Alpha"))
+        #expect(fullText.contains("esc close"))
+
+        let filtered = DefaultRenderer().render(
+            commands.paletteStyle(ChioPaletteStyle(initialQuery: "a")), proposal: proposal
+        )
+        let filteredText = filtered.rasterSurface.lines.joined(separator: "\n")
+        #expect(filteredText.contains("Details of Alpha") == (height >= 26))
+        #expect(filteredText.contains("Ark"))
+        #expect(!filteredText.contains("Fox"))
+        #expect(filteredText.contains("esc close"))
+    }
+
     // Supplementary coverage for the review probe's fading command rows.
     @Test("Filtering and scrolling replace palette rows on the key frame at full text opacity",
           arguments: [false, true])

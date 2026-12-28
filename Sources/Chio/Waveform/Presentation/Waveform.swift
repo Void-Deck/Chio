@@ -61,8 +61,10 @@ extension Waveform: View {
                 VStack(spacing: 0) {
                     if !events.isEmpty, size.height > 0 {
                         HStack(spacing: 0) {
-                            ForEach(Array(row.cells.enumerated()), id: \.offset) { entry in
-                                Text(String(entry.element.character)).foregroundStyle(color(entry.element.tone))
+                            ForEach(Array(row.glyphs.enumerated()), id: \.offset) { entry in
+                                Text(String(entry.element.character))
+                                    .foregroundStyle(color(entry.element.tone))
+                                    .fixedSize(horizontal: true, vertical: false)
                             }
                         }.frame(height: 1)
                     }

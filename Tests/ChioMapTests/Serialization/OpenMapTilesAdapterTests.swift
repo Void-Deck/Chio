@@ -172,7 +172,7 @@ struct OpenMapTilesAdapterTests {
         #expect(throws: MapValidationError.budgetExceeded) { try adapter.adapt(visibleOver, intersecting: request) }
     }
 
-    @Test("Selected offscreen geometry and feature names still validate before spatial admission")
+    @Test("Unusable offscreen names leave visible features intact while malformed geometry rejects")
     func invalidOffscreenCandidate() throws {
         let tile = try MapTileCoordinate(zoom: 14, x: 12919, y: 8133)
         let adapter = OpenMapTilesAdapter(tile: tile, metadata: try credit())
@@ -187,7 +187,10 @@ struct OpenMapTilesAdapterTests {
         for invalidName in ["Bad\nname", String(repeating: "a", count: 257)] {
             let input = Data(layer("transportation", type: 2, featureWords: [visible, [9,0,0,10,2,2]],
                                    sourceClass: "primary", names: ["Visible", invalidName]))
-            #expect(throws: MapValidationError.invalidIdentity) { try adapter.adapt(input, intersecting: request) }
+            let whole = try adapter.adapt(input).dataset
+            #expect(whole.features.map(\.name) == ["Visible", ""])
+            let selected = try adapter.adapt(input, intersecting: request)
+            #expect(selected.features == Array(whole.features.prefix(1)))
         }
         // A valid offscreen line in an area layer must still reject its schema mismatch.
         let wrongType = Data(layer("water", type: 2, words: [9,0,0,10,2,2]))
@@ -229,8 +232,8 @@ struct OpenMapTilesAdapterTests {
         }
     }
 
-    @Test("Invalid selected string names reject before oversized visible or offscreen geometry budgets")
-    func invalidOversizedNames() throws {
+    @Test("Unusable names leave visible and offscreen geometry budgets in force")
+    func oversizedGeometryWithUnusableNames() throws {
         let tile = try MapTileCoordinate(zoom: 14, x: 12919, y: 8133)
         let adapter = OpenMapTilesAdapter(tile: tile, metadata: try credit())
         let request = try centeredRequest(tile: tile)
@@ -243,8 +246,8 @@ struct OpenMapTilesAdapterTests {
                 #expect(throws: OpenMapTilesAdapter.ValidationError.budgetExceeded) {
                     try MapboxVectorTileDecoder.geometry(feature, extent: 4096)
                 }
-                #expect(throws: MapValidationError.invalidIdentity) { try adapter.adapt(input) }
-                #expect(throws: MapValidationError.invalidIdentity) {
+                #expect(throws: OpenMapTilesAdapter.ValidationError.budgetExceeded) { try adapter.adapt(input) }
+                #expect(throws: OpenMapTilesAdapter.ValidationError.budgetExceeded) {
                     try adapter.adapt(input, intersecting: request)
                 }
             }

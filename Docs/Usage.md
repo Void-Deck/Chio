@@ -99,6 +99,11 @@ and `.onResultKeyPress` for application shortcuts that must not consume search
 text. Native row focus chrome currently remains an upstream styling boundary;
 see [the design](Design.md).
 
+An empty source leaves the selection binding untouched and Return activates
+nothing. When items return, the list keeps a selected ID that still matches,
+otherwise it selects the first match or clears selection. A nonempty source
+with no matches clears selection.
+
 This recipe uses one-line rows for a compact presentation. Applications own
 row content and available width; SwiftTUI owns measured-row navigation and focus.
 See [native list contracts and evidence](Decisions/NativeIntegration.md#tall-list-rows)
@@ -242,9 +247,9 @@ VStack(alignment: .leading) {
 one foreground; the needle wins overlapping paint and can hide a narrow target.
 Keep numeric captions, especially for monochrome terminals. References stay
 bar-only. Metrics demonstrates target dials; bars remain its default.
-Supply a finite position in `0...1`, or `nil` for a missing reading. Normalize
-measurements and decide how to handle out-of-range data in your application before
-construction. The bar uses one row, with a one-column minimum, twenty-column
+Normalize measurements to `0...1` in your application. The gauge clamps finite
+positions to that range in the drawing and accessibility summary. NaN, either
+infinity and `nil` all display as a missing reading. The bar uses one row, with a one-column minimum, twenty-column
 preferred width and 512-column limit. The dial plot stays 20 × 5 cells, centered
 in surplus width. Four columns per row assumes cells are approximately twice as
 tall as they are wide; actual fonts differ. Bars and plain dials remain accented at one. These
@@ -430,6 +435,8 @@ Each braille dot column preserves the known samples' minimum and maximum;
 `nil` marks a gap. Bipolar mode draws a muted zero axis. Magnitude mode fills
 from the lower bound; `.automatic(padding:)` derives bounds from visible samples.
 Optional checked `WaveformEvent` ranges supply labels and semantic tones.
+Labels use terminal cell width and leave a blank cell between neighbors.
+Events whose labels do not fit use a `▾` marker.
 Applications own sampling, interpretation, panning, zoom, captions and counts.
 The view is passive and performs no clinical interpretation.
 
@@ -525,6 +532,9 @@ metadata requires attribution, license and source URLs, and a source revision;
 neither adapter loads files, makes requests, stitches tiles or chooses provider
 resolution. Applications choose when to acquire sources and retain responsibility
 for provider choice and data licenses.
+The OpenMapTiles adapter keeps feature geometry when a string name exceeds
+256 UTF-8 bytes or contains a control scalar below 32 or equal to 127. It uses
+an empty name for that feature. Numeric and Boolean names still reject the tile.
 See the [runnable example](Examples.md#maps) and its
 [fixture provenance](../Examples/Maps/Fixtures/Provenance.md).
 
@@ -834,6 +844,8 @@ for parent-owned expansion choices and native scrolling.
 
 `ChioPaletteStyle` styles SwiftTUI's native command palette. Apply `.style(...)`
 after `.paletteSheet(...)` so the palette declaration receives the theme's style.
+The palette shows up to nine names. At terminal heights of 26 or more, it adds
+descriptions only when every matching command fits with a second row.
 Keep command registration and presentation in native SwiftTUI APIs; the
 [dashboard example](Examples.md#dashboard) demonstrates filtering and activation.
 
@@ -972,10 +984,11 @@ struct ReportView: View {
 }
 ```
 
-The first Markdown slice supports headings, paragraphs, strong/emphasized text,
+Markdown supports headings, paragraphs, strong text, emphasis, strikethrough,
 inline and fenced code, lists, quotes, rules, and aligned tables with native
-horizontal scrolling. Table body cells retain rich text; native headers use plain
-labels with themed colors. Passive links and images show readable labels and destinations;
+horizontal scrolling. `~text~` and `~~text~~` combine with strong, emphasis and inline code,
+including in active and passive links. Table body cells retain rich text.
+Native headers show plain labels with themed colors. Passive links and images show readable labels and destinations;
 HTML is literal. Native table border colors remain an upstream styling limitation.
 
 Swift fences highlight automatically: the first word of the fence information

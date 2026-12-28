@@ -63,15 +63,18 @@ reuses the renderer's sequential longitude unwrapping, whole-hole branch alignme
 and world copies. Polygon admission checks every accepted ring; containment in
 the exterior is not a construction or decoding guarantee. Crossing
 lines, enclosing polygons and all retained holes remain whole; identities retain
-their original multipart indices. Malformed selected geometry or names reject
+their original multipart indices. Malformed selected geometry rejects
 even outside the viewport. No clipping or simplification happens at acquisition. Coarse Cartesian edges
 are subdivided before canonical longitude conversion to retain their direction;
 this adds collinear points without changing provider shapes. See the geometry
 constraints in [geographic maps](GeographicMaps.md#work-bounds).
 
-Absent names normalize to empty strings; a present name must be a string.
-Numeric/Boolean selected names reject with `invalidValue`, including offscreen
-features. This corrects their previous silent normalization to unnamed features.
+Absent names use empty strings. A string longer than 256 UTF-8 bytes or containing
+a scalar below 32 or equal to 127 also becomes empty. The adapter keeps the
+feature's geometry and leaves other features intact. This applies to whole-tile
+adaptation and to online and offline pack loading. A valid 256-byte name is kept.
+Numeric and Boolean names still reject with `invalidValue`, including offscreen
+features. Direct `MapFeature` construction and decoding still reject unusable names.
 
 The unchanged 4,000-feature/200,000-vertex limits apply to the retained aggregate.
 Raw wire, record, path and polygon bounds still apply before culling. The public

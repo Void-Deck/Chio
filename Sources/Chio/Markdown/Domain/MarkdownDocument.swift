@@ -67,6 +67,7 @@ public struct MarkdownDocument {
         static let strong = Attributes(rawValue: 1 << 0)
         static let emphasis = Attributes(rawValue: 1 << 1)
         static let code = Attributes(rawValue: 1 << 2)
+        static let strikethrough = Attributes(rawValue: 1 << 3)
     }
 }
 
@@ -144,6 +145,8 @@ private extension MarkdownDocument {
             return inlineChildren(of: node, attributes: attributes.union(.strong))
         case is Markdown.Emphasis:
             return inlineChildren(of: node, attributes: attributes.union(.emphasis))
+        case is Markdown.Strikethrough:
+            return inlineChildren(of: node, attributes: attributes.union(.strikethrough))
         case let code as Markdown.InlineCode:
             return [.text(code.code, attributes.union(.code))]
         case is Markdown.SoftBreak:
@@ -160,7 +163,7 @@ private extension MarkdownDocument {
         case let html as Markdown.InlineHTML:
             return [.text(html.rawHTML, attributes)]
         default:
-            // Strikethrough and future inline containers retain their readable descendants.
+            // Unknown inline containers can still carry readable descendants.
             if !node.isEmpty { return inlineChildren(of: node, attributes: attributes) }
             return [.text(node.format(), attributes)]
         }

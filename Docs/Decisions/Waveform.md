@@ -149,8 +149,10 @@ public struct WaveformEvent {
   maximum's row. The trace uses the style's accent.
 - An event is visible when its range intersects the window. Its anchor cell is
   `max(0, floor((start − s) / (e − s) · width))`, limited to the last cell. Visible events are processed in
-  order of start time, then input order. A label occupies `label.count` cells
-  from its anchor. It is drawn only when it ends at or before the row's end,
+  order of start time, then input order. A label occupies its native terminal
+  cell width from its anchor. For example, `睡` occupies two cells. A label
+  that occupies zero terminal cells draws a `▾` marker at its anchor. The complete
+  label is drawn only when it ends at or before the row's end,
   starts at least two cells after the previous occupied cell, and leaves at least
   one blank cell before the next visible event's anchor. Otherwise the event draws
   `▾` at its anchor. A marker in an already occupied marker cell keeps the more

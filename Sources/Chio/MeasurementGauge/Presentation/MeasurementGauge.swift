@@ -3,8 +3,8 @@ import SwiftTUIViews
 
 /// A passive indication of a supplied measurement's position on its scale.
 ///
-/// A known position must be finite and in `0...1`; `nil` means a missing reading,
-/// distinct from zero. Applications own normalization, units, out-of-range policy
+/// Finite positions are clamped to `0...1`. Nonfinite positions and `nil` mean
+/// a missing reading, distinct from zero. Applications own normalization, units
 /// and surrounding labels. This view owns no clock, sampling or measurement state.
 ///
 /// Target bands and bar references are independent of the reading and use the
@@ -62,13 +62,11 @@ public struct MeasurementGauge {
     }
 
     private init(position: Double?, targetBand: TargetBand?, referenceMarks: [ReferenceMark], style: Style) {
-        if let position {
-            let isFinite = position.isFinite
-            let isWithinScale = (0...1).contains(position)
-            precondition(isFinite && isWithinScale,
-                         "MeasurementGauge position must be finite and in 0...1; use nil for a missing reading.")
+        self.position = if let position, position.isFinite {
+            min(1, max(0, position))
+        } else {
+            nil
         }
-        self.position = position
         self.targetBand = targetBand
         self.referenceMarks = referenceMarks
         self.style = style
