@@ -25,6 +25,7 @@ WORKFLOW_COMMAND = b"::error::"
 STAND_IN = r'''
 import os
 from pathlib import Path
+import signal
 import sys
 import time
 
@@ -50,6 +51,9 @@ if SCENARIO == "small-failure":
 
 operation, pack_path = sys.argv[1:3]
 if operation == "--write-tile-pack":
+    if SCENARIO == "prepare-signal":
+        write_markers()
+        os.kill(os.getpid(), signal.SIGKILL)
     if SCENARIO == "prepare-overflow":
         Path(__file__).with_suffix(".pid").write_text(str(os.getpid()))
         write_oversized_output()
@@ -60,9 +64,14 @@ if operation == "--write-tile-pack":
     print("Prepared offline world tile pack")
     sys.exit(0)
 
-if operation == "--tile-pack" and SCENARIO == "invalid-overflow":
-    write_oversized_output()
-    sys.exit(23)
+if operation == "--tile-pack":
+    if SCENARIO == "invalid-overflow":
+        write_oversized_output()
+        sys.exit(23)
+    if SCENARIO == "invalid-timeout":
+        write_markers()
+        time.sleep(7)
+        sys.exit(23)
 
 sys.exit(2)
 '''
@@ -70,8 +79,8 @@ sys.exit(2)
 PROBE_SHIM = r'''
 import os
 from pathlib import Path
-import signal
 import sys
+import time
 
 
 arguments = sys.argv[1:]
@@ -85,8 +94,12 @@ if script_arguments:
         if "--verify" in options:
             sys.exit(0)
         Path(options[options.index("--config-file") + 1]).write_text("{}\n", encoding="utf-8")
-        Path(options[options.index("--ready-file") + 1]).write_text("ready\n", encoding="utf-8")
-        signal.pause()
+        ready_file = Path(options[options.index("--ready-file") + 1])
+        ready_file.write_text("ready\n", encoding="utf-8")
+        deadline = time.monotonic() + 22
+        while time.monotonic() < deadline and ready_file.exists():
+            time.sleep(0.1)
+        sys.exit(0)
     if name in ("terminal-probe.py", "cache-probe.py", "pack-probe.py"):
         sys.exit(0)
 
@@ -104,10 +117,11 @@ class PackCaptureTests(unittest.TestCase):
         self.stand_in = self.root / "stand-in.py"
 
     def write_stand_in(self, scenario):
-        self.stand_in.write_text(
-            "#!/usr/bin/env python3\n" + f"SCENARIO = {scenario!r}\n" + STAND_IN,
-            encoding="utf-8",
-        )
+        if scenario == "launch-failure":
+            source = "stand-in without an executable format\n"
+        else:
+            source = "#!/usr/bin/env python3\n" + f"SCENARIO = {scenario!r}\n" + STAND_IN
+        self.stand_in.write_text(source, encoding="utf-8")
         self.stand_in.chmod(0o700)
 
     def capture(self, command, *, cwd=None, env=None):
@@ -120,10 +134,15 @@ class PackCaptureTests(unittest.TestCase):
                 try:
                     status = probe.wait(timeout=20)
                 except subprocess.TimeoutExpired:
+                    self.signal_process_group(probe.pid, signal.SIGTERM)
+                    try:
+                        probe.wait(timeout=1)
+                    except subprocess.TimeoutExpired:
+                        pass
                     raise AssertionError("probe command exceeded the test deadline") from None
                 finally:
                     if probe.returncode is None:
-                        self.stop_process_group(probe.pid)
+                        self.signal_process_group(probe.pid, signal.SIGKILL)
             elapsed = time.monotonic() - start
             stdout.seek(0)
             stderr.seek(0)
@@ -174,9 +193,9 @@ class PackCaptureTests(unittest.TestCase):
         return env
 
     @staticmethod
-    def stop_process_group(pid):
+    def signal_process_group(pid, signum):
         try:
-            os.killpg(pid, signal.SIGKILL)
+            os.killpg(pid, signum)
         except ProcessLookupError:
             pass
 
@@ -216,6 +235,9 @@ class PackCaptureTests(unittest.TestCase):
             ("cache", "small-failure", (b"child-exit=23", b"cause=child-exited")),
             ("pack", "small-failure", (b"child-exit=23", b"cause=child-exited")),
             ("pack", "prepare-overflow", (b"cause=output-limit",)),
+            ("pack", "prepare-signal", (b"child-signal=9", b"cause=child-exited")),
+            ("pack", "launch-failure", (b"child-launch=failed", b"cause=launch-failed")),
+            ("pack", "invalid-timeout", (b"child-timeout=5s", b"cause=child-timeout")),
         )
         for phase, scenario, outcome in cases:
             with self.subTest(phase=phase, scenario=scenario):
