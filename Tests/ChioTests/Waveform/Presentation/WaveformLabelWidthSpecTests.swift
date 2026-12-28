@@ -53,6 +53,15 @@ struct WaveformLabelWidthSpecTests {
         #expect(text(try eventRow([(start: 0, label: label, tone: .muted)], width: cells - 1)) == "▾")
     }
 
+    @Test("A label that takes no cells cannot be read, so its event is a marker in its tone colour")
+    func labelWithoutCells() throws {
+        let loneAccent = "\u{301}"
+        let row = try eventRow([(start: 4, label: loneAccent, tone: .error)], width: 20)
+
+        #expect(text(row) == "    ▾")
+        #expect(row[4].style?.foregroundColor == ChioStyle.default.colors.error)
+    }
+
     @Test("The spoken summary names a wide label whether it is drawn or replaced by a marker", arguments: [40, 11])
     func spokenSummary(width: Int) throws {
         let frame = try rendered([(start: 0, label: apnea, tone: .warning)], width: width)

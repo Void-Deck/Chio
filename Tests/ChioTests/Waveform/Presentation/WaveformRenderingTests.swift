@@ -30,8 +30,8 @@ struct WaveformRenderingTests {
         }
         let window = try HistoryInterval(start: .zero, end: .seconds(10))
         let row = WaveformEventRow(events: events, window: window, width: 3)
-        #expect(row.cells[0].character == "▾")
-        #expect(row.cells[0].tone == .error)
+        #expect(row.glyphs[0].character == "▾")
+        #expect(row.glyphs[0].tone == .error)
     }
 
     @Test func wideEventLabelLeavesItsNeighborOneCell() throws {

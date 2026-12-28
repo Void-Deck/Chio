@@ -36,11 +36,13 @@ struct FilePickerFolderChangeSpecTests {
         }
         #expect(!emptyFolder.isButtonEnabled("Choose"))
 
-        while recorder.latest?.isButtonFocused("Parent") != true {
+        // The picker has far fewer than twelve controls, so Tab reaches Parent well within this limit.
+        for _ in 0..<12 where recorder.latest?.isButtonFocused("Parent") != true {
             let focus = recorder.latest?.focusedIdentity
             session.send(.key(.tab))
             _ = try await recorder.wait(description: "Tab moves the focus") { $0.focusedIdentity != focus }
         }
+        try #require(recorder.latest?.isButtonFocused("Parent") == true, "Tab did not reach Parent")
         session.send(.key(.return))
         let returned = try await recorder.wait(description: "both folders are listed again with one highlighted") {
             $0.shows("2 of 2 items") && ($0.highlights("Night 1") || $0.highlights("Night 2"))

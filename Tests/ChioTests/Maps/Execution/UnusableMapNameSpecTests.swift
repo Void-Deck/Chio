@@ -24,7 +24,7 @@ struct UnusableMapNameSpecTests {
         #expect(source.dataset.features.map(\.name).sorted() == ["", "", "Phetkasem Road"])
     }
 
-    @Test("Online and pack loads show the map around an unusable name, on or off screen", arguments: unusableNames)
+    @Test("The online loader, given fixture bytes, and a pack show the map around an unusable name, on or off screen", arguments: unusableNames)
     func loadedTile(unusableName: String) async throws {
         let namedTile = tileData(parkName: unusableName, cornerRoadName: unusableName)
         let unnamedTile = tileData(parkName: "", cornerRoadName: "")
@@ -76,6 +76,7 @@ struct UnusableMapNameSpecTests {
         }
     }
 
+    /// Loads through the online loader with `data` in place of a server's reply. No HTTP request is made.
     private func onlineLoad(_ data: Data) async throws -> MapSource {
         let source = try OpenMapTilesSource(template: "https://example.test/{z}/{x}/{y}.pbf", zoomRange: 14...14,
                                             metadata: metadata())
