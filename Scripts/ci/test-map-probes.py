@@ -36,6 +36,7 @@ COMMANDS = {
 
 PROBE_DOUBLE = r"""
 import argparse
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -85,6 +86,10 @@ if phase in scenario["noisy_phases"]:
 
 if action.startswith("exit="):
     raise SystemExit(int(action.removeprefix("exit=")))
+if action == "malformed-failure-record":
+    descriptor = int(os.environ["CHIO_MAP_FAILURE_FD"])
+    os.write(descriptor, b"exit=23\n::error::fixture-output token=synthetic-map-probe-secret\xff\x00")
+    raise SystemExit(23)
 if action == "signal":
     os.kill(os.getpid(), signal.SIGKILL)
 
@@ -105,6 +110,16 @@ def wait_for(predicate):
     return False
 
 
+def exit_with_peer(child, status):
+    lock = Path(f"{child}.exit.lock")
+    with lock.open("w") as lease:
+        fcntl.flock(lease, fcntl.LOCK_EX)
+        Path(f"{child}.exit-ready").touch()
+        if wait_for(Path("release-both").is_file):
+            os._exit(status)
+    raise SystemExit(88)
+
+
 if phase == "fixture-startup":
     if action == "ignore-term":
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -119,6 +134,8 @@ if phase == "fixture-startup":
         ready.write_text("{}")
     if action == "exit-after-ready":
         raise SystemExit(27)
+    if action == "exit-together":
+        exit_with_peer("fixture", 27)
     if wait_for(lambda: action == "exit-during-online" and Path("online.pid").is_file()):
         raise SystemExit(27)
 elif phase == "online":
@@ -129,6 +146,9 @@ elif phase == "online":
     if action == "wait":
         publish_pid("online.pid")
         wait_for(lambda: False)
+    elif action == "exit-together":
+        publish_pid("online.pid")
+        exit_with_peer("online", 29)
     else:
         os.kill(int(Path("fixture.pid").read_text()), 0)
 elif phase == "cache":
@@ -204,7 +224,7 @@ class MapProbeTests(unittest.TestCase):
             os.utime(ready, (1_700_000_000, 1_700_000_000))
 
     def run_probes(self, *, actions=None, noisy_phases=(), can_launch=True,
-                   has_stale_readiness=False, cancel_online=False):
+                   has_stale_readiness=False, before_wait=None):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
             self.prepare_checkout(root, actions or {}, noisy_phases, can_launch, has_stale_readiness)
@@ -215,8 +235,8 @@ class MapProbeTests(unittest.TestCase):
                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             ) as process:
                 try:
-                    if cancel_online:
-                        self.cancel_online(process, root)
+                    if before_wait is not None:
+                        before_wait(process, root)
                     stdout, stderr = process.communicate(timeout=14)
                 finally:
                     if process.poll() is None:
@@ -234,13 +254,13 @@ class MapProbeTests(unittest.TestCase):
                     children[child] = is_process_alive(int(receipt.read_text()))
             self.assertFalse(any(children.values()), "coordinator left a child running")
             if (root / "map.started").is_file():
-                self.assert_map_executable_stopped(root)
+                self.assert_exit_lock_released(root / "map.lock", time.monotonic() + 1,
+                                               "coordinator left the map executable running")
             return ProbeRun(process.returncode, stderr, elapsed, commands, children)
 
-    def assert_map_executable_stopped(self, root):
+    def assert_exit_lock_released(self, lock, deadline, message):
         # The lock is released at exit even when the OS has yet to reap the process.
-        deadline = time.monotonic() + 1
-        with (root / "map.lock").open("r+") as lease:
+        with lock.open("r+") as lease:
             while time.monotonic() < deadline:
                 try:
                     fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -248,7 +268,37 @@ class MapProbeTests(unittest.TestCase):
                     time.sleep(0.02)
                 else:
                     return
-        self.fail("coordinator left the map executable running after the probe exited")
+        self.fail(message)
+
+    def release_simultaneous_failures(self, process, root):
+        children = ("fixture", "online")
+        deadline = time.monotonic() + 8
+        for child in children:
+            while not (root / f"{child}.exit-ready").is_file():
+                if process.poll() is not None or time.monotonic() >= deadline:
+                    self.fail("both children did not reach the exit barrier")
+                time.sleep(0.02)
+        try:
+            process.send_signal(signal.SIGSTOP)
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline:
+                waited, status = os.waitpid(process.pid, os.WNOHANG | os.WUNTRACED)
+                if waited:
+                    if not os.WIFSTOPPED(status):
+                        process.returncode = os.waitstatus_to_exitcode(status)
+                        self.fail("coordinator exited before the simultaneous failures")
+                    break
+                time.sleep(0.02)
+            else:
+                self.fail("coordinator did not stop at the exit barrier")
+            (root / "release-both").touch()
+            for child in children:
+                self.assert_exit_lock_released(root / f"{child}.exit.lock", deadline,
+                                               f"{child} did not exit at the barrier")
+            # Exit releases file locks before the kernel publishes the wait status.
+            time.sleep(0.05)
+        finally:
+            process.send_signal(signal.SIGCONT)
 
     def cancel_online(self, process, root):
         deadline = time.monotonic() + 8
@@ -312,6 +362,12 @@ class MapProbeTests(unittest.TestCase):
         self.assert_failure(run, "cache", "exit=23", exit_status=23)
         self.assert_commands(run, "cache")
 
+    def test_malformed_failure_record_preserves_exit_and_reports_unknown_cause(self):
+        run = self.run_probes(actions={"cache": "malformed-failure-record"})
+        self.assert_failure(run, "cache", "exit=23", exit_status=23)
+        self.assertTrue(b"cause=unknown" in run.stderr.split(), "malformed failure metadata was accepted")
+        self.assert_commands(run, "cache")
+
     def test_early_fixture_death_discards_hostile_output_even_on_zero_exit(self):
         for status in (0, 17):
             with self.subTest(exit_status=status):
@@ -348,6 +404,18 @@ class MapProbeTests(unittest.TestCase):
         self.assert_failure(run, "search", f"signal={killed}", exit_status=128 + killed)
         self.assert_commands(run, "search")
 
+    def test_joint_fixture_and_online_failure_preserves_the_online_status(self):
+        run = self.run_probes(
+            actions={"fixture-startup": "exit-together", "online": "exit-together"},
+            before_wait=self.release_simultaneous_failures,
+        )
+        self.assert_failure(run, "online", "exit=29", exit_status=29)
+        fields = run.stderr.split()
+        self.assertTrue(b"fixture-exit=27" in fields, "fixture exit was not reported")
+        self.assertTrue(b"cause=fixture-exited" in fields, "fixture exit was not identified")
+        self.assert_commands(run, "online")
+        self.assertEqual(run.children, {"fixture": False, "online": False})
+
     def test_interpreter_launch_failure_uses_a_safe_diagnostic(self):
         run = self.run_probes(can_launch=False)
         self.assert_failure(run, "offline", "launch=failed")
@@ -375,7 +443,8 @@ class MapProbeTests(unittest.TestCase):
 
     def test_term_cancellation_stops_active_probe_and_fixture(self):
         run = self.run_probes(
-            actions={"online": "wait"}, noisy_phases=("fixture-startup", "online"), cancel_online=True,
+            actions={"online": "wait"}, noisy_phases=("fixture-startup", "online"),
+            before_wait=self.cancel_online,
         )
         terminated = signal.SIGTERM.value
         self.assert_failure(run, "online", f"signal={terminated}",

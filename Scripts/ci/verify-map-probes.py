@@ -4,6 +4,7 @@
 from contextlib import contextmanager, suppress
 import os
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
@@ -22,10 +23,33 @@ class ProbeFailure(Exception):
         self.status = status
 
     @classmethod
-    def exited(cls, phase, status, cause="unknown"):
+    def exited(cls, phase, status, cause="unknown", detail=""):
         if status < 0:
-            return cls(phase, f"signal={-status}", cause, 128 - status)
-        return cls(phase, f"exit={status}", cause, status or 1)
+            return cls(phase, f"signal={-status}{detail}", cause, 128 - status)
+        return cls(phase, f"exit={status}{detail}", cause, status or 1)
+
+
+def child_outcome(reader):
+    """Only a single, complete observation can add detail to a failed probe."""
+    try:
+        record = os.read(reader, 32)
+    except OSError:
+        return "unknown", ""
+    if record == b"overflow":
+        return "output-limit", ""
+    if record == b"launch":
+        return "launch-failed", " child-launch=failed"
+    if record == b"timeout=5":
+        return "child-timeout", " child-timeout=5s"
+    if record == b"timeout=15":
+        return "child-timeout", " child-timeout=15s"
+    if re.fullmatch(rb"exit=-?[0-9]{1,3}", record):
+        status = int(record[5:])
+        if 0 <= status <= 255:
+            return "child-exited", f" child-exit={status}"
+        if -signal.NSIG < status < 0:
+            return "child-exited", f" child-signal={-status}"
+    return "unknown", ""
 
 
 def signal_group(process, signum):
@@ -62,10 +86,10 @@ class MapProbes:
 
     def check_cancellation(self, phase):
         if self.cancellation is not None:
-            raise ProbeFailure.exited(phase, -self.cancellation, "cancelled")
+            raise ProbeFailure(phase, f"signal={self.cancellation}", "cancelled", 128 + self.cancellation)
 
     @contextmanager
-    def child(self, phase, *arguments):
+    def child(self, phase, *arguments, **options):
         self.check_cancellation(phase)
         try:
             # The probes own their bounded evidence files. Neither stream is a
@@ -73,6 +97,7 @@ class MapProbes:
             process = subprocess.Popen(
                 ["python3", "-B", *arguments], start_new_session=True,
                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                **options,
             )
         except OSError:
             raise ProbeFailure(phase, "launch=failed", "cannot-start") from None
@@ -92,18 +117,44 @@ class MapProbes:
             raise ProbeFailure(cleanup, "cleanup=failed", "unknown") from None
         self.check_cancellation(cleanup)
 
-    def run(self, phase, *arguments, server=None):
-        with self.child(phase, *arguments) as probe:
+    def run(self, phase, *arguments, server=None, outcome_reader=None, **options):
+        with self.child(phase, *arguments, **options) as probe:
             while True:
                 self.check_cancellation(phase)
                 status = probe.poll()
+                fixture_status = server.poll() if server is not None else None
+                if fixture_status is not None:
+                    if status:
+                        detail = (f" fixture-signal={-fixture_status}" if fixture_status < 0
+                                  else f" fixture-exit={fixture_status}")
+                        raise ProbeFailure.exited(phase, status, "fixture-exited", detail)
+                    raise ProbeFailure.exited(phase, fixture_status, "fixture-exited")
                 if status:
+                    if outcome_reader is not None:
+                        raise ProbeFailure.exited(phase, status, *child_outcome(outcome_reader))
                     raise ProbeFailure.exited(phase, status)
-                if server is not None and server.poll() is not None:
-                    raise ProbeFailure.exited(phase, server.returncode, "fixture-exited")
                 if status == 0:
                     return
                 time.sleep(0.05)
+
+    def storage(self, phase):
+        # A probe may report one observed map process outcome. A nonblocking
+        # pipe bounds even a broken writer and never waits for inherited EOF.
+        try:
+            reader, writer = os.pipe()
+        except OSError:
+            raise ProbeFailure(phase, "setup=failed", "diagnostic-pipe") from None
+        try:
+            os.set_blocking(reader, False)
+            os.set_blocking(writer, False)
+            env = dict(os.environ, CHIO_MAP_FAILURE_FD=str(writer))
+            self.run(phase, f"Scripts/maps/{phase}-probe.py", self.binary,
+                     "--output-dir", RESULTS / phase, outcome_reader=reader, env=env, pass_fds=(writer,))
+        except OSError:
+            raise ProbeFailure(phase, "setup=failed", "diagnostic-pipe") from None
+        finally:
+            os.close(reader)
+            os.close(writer)
 
     def online(self):
         self.run("fixture-verification", FIXTURE, "--verify")
@@ -143,8 +194,8 @@ class MapProbes:
         self.run("search", TERMINAL, self.binary, "--place-search", "--output-dir", RESULTS / "search")
         self.run("routing", TERMINAL, self.binary, "--routing", "--output-dir", RESULTS / "routing")
         self.online()
-        self.run("cache", "Scripts/maps/cache-probe.py", self.binary, "--output-dir", RESULTS / "cache")
-        self.run("pack", "Scripts/maps/pack-probe.py", self.binary, "--output-dir", RESULTS / "pack")
+        self.storage("cache")
+        self.storage("pack")
 
 
 if __name__ == "__main__":

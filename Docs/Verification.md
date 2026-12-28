@@ -2115,8 +2115,15 @@ through the online check. The server stops before the cache probe starts.
 The runner discards both child streams. On failure it reports a fixed phase,
 the observed probe exit or signal, a launch or deadline failure when applicable,
 and a fixed cause or `unknown`. A premature server exit fails even with status
-zero. Cleanup cannot replace the first failure. The status belongs to the
-invoked script. Use the separate reports and bounded terminal captures in
+zero. If the online probe and server both fail before the same poll, the
+probe status stays primary and the message includes the server status.
+Cleanup cannot replace the first failure.
+
+The status belongs to the invoked script. The cache and pack probes can also
+report an executable exit, signal, launch failure, timeout or output limit
+through a separate nonblocking pipe. The runner reads at most 32 bytes and
+accepts only fixed outcomes and bounded numbers. It ignores missing or
+malformed details. Use the separate reports and bounded terminal captures in
 `.build/ci-results/maps` for details about the map executable. Treat these
 artifacts as untrusted data and never replay them into a workflow log.
 Pack preparation and invalid-input checks cap combined stdout and stderr at

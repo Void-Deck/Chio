@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Exercise tile-pack probe capture with a deterministic stand-in executable."""
+"""Exercise map-probe failure diagnostics with a deterministic stand-in executable."""
 
 import json
 import os
 from pathlib import Path
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -13,7 +14,9 @@ import time
 import unittest
 
 
-PACK_PROBE = Path(__file__).resolve().parents[1] / "maps" / "pack-probe.py"
+SCRIPTS = Path(__file__).resolve().parents[1]
+MAP_PROBES = SCRIPTS / "ci" / "verify-map-probes.py"
+PACK_PROBE = SCRIPTS / "maps" / "pack-probe.py"
 CONSOLE_LIMIT = 64 * 1024
 STDOUT_MARKER = b"synthetic-private-stdout"
 STDERR_MARKER = b"synthetic-private-stderr"
@@ -41,11 +44,12 @@ def write_oversized_output():
         os.write(2, chunk)
 
 
+if SCENARIO == "small-failure":
+    write_markers()
+    sys.exit(23)
+
 operation, pack_path = sys.argv[1:3]
 if operation == "--write-tile-pack":
-    if SCENARIO == "small-failure":
-        write_markers()
-        sys.exit(23)
     if SCENARIO == "prepare-overflow":
         Path(__file__).with_suffix(".pid").write_text(str(os.getpid()))
         write_oversized_output()
@@ -63,6 +67,33 @@ if operation == "--tile-pack" and SCENARIO == "invalid-overflow":
 sys.exit(2)
 '''
 
+PROBE_SHIM = r'''
+import os
+from pathlib import Path
+import signal
+import sys
+
+
+arguments = sys.argv[1:]
+script_arguments = arguments[1:] if arguments[:1] == ["-B"] else arguments
+if script_arguments:
+    script, *options = script_arguments
+    name = Path(script).name
+    if name == f"{SELECTED_PROBE}-probe.py":
+        os.execv(PYTHON, [PYTHON, "-B", str(Path(MAPS) / name), *options])
+    if name == "online-fixture-server.py":
+        if "--verify" in options:
+            sys.exit(0)
+        Path(options[options.index("--config-file") + 1]).write_text("{}\n", encoding="utf-8")
+        Path(options[options.index("--ready-file") + 1]).write_text("ready\n", encoding="utf-8")
+        signal.pause()
+    if name in ("terminal-probe.py", "cache-probe.py", "pack-probe.py"):
+        sys.exit(0)
+
+# This includes invocations of the stand-in through its env-based shebang.
+os.execv(PYTHON, [PYTHON, *arguments])
+'''
+
 
 class PackCaptureTests(unittest.TestCase):
     def setUp(self):
@@ -72,33 +103,42 @@ class PackCaptureTests(unittest.TestCase):
         self.output = self.root / "probe-output"
         self.stand_in = self.root / "stand-in.py"
 
-    def run_probe(self, scenario):
+    def write_stand_in(self, scenario):
         self.stand_in.write_text(
             "#!/usr/bin/env python3\n" + f"SCENARIO = {scenario!r}\n" + STAND_IN,
             encoding="utf-8",
         )
         self.stand_in.chmod(0o700)
-        with tempfile.TemporaryFile() as console:
+
+    def capture(self, command, *, cwd=None, env=None):
+        with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
             start = time.monotonic()
             with subprocess.Popen(
-                [sys.executable, str(PACK_PROBE), str(self.stand_in), "--output-dir", str(self.output)],
-                stdout=console,
-                stderr=subprocess.STDOUT,
+                command, cwd=cwd, env=env, stdout=stdout, stderr=stderr,
                 start_new_session=True,
             ) as probe:
-                self.addCleanup(self.stop_process_group, probe.pid)
                 try:
                     status = probe.wait(timeout=20)
                 except subprocess.TimeoutExpired:
-                    self.stop_process_group(probe.pid)
-                    raise AssertionError("pack probe exceeded the test deadline") from None
+                    raise AssertionError("probe command exceeded the test deadline") from None
+                finally:
+                    if probe.returncode is None:
+                        self.stop_process_group(probe.pid)
             elapsed = time.monotonic() - start
-            console.seek(0)
-            output = console.read(CONSOLE_LIMIT + 1)
+            stdout.seek(0)
+            stderr.seek(0)
+            output = stdout.read(CONSOLE_LIMIT + 1)
+            diagnostic = stderr.read(CONSOLE_LIMIT + 1)
+        self.assertLessEqual(len(output) + len(diagnostic), CONSOLE_LIMIT, "console output was oversized")
+        self.assert_safe(output + diagnostic)
+        return status, output, diagnostic, elapsed
 
+    def run_probe(self, scenario):
+        self.write_stand_in(scenario)
+        status, stdout, stderr, elapsed = self.capture(
+            [sys.executable, str(PACK_PROBE), str(self.stand_in), "--output-dir", str(self.output)],
+        )
         self.assertNotEqual(status, 0, "pack probe must fail")
-        self.assertLessEqual(len(output), CONSOLE_LIMIT, "console output was oversized")
-        self.assert_safe(output)
 
         try:
             with (self.output / "pack-probe.json").open("rb") as report_file:
@@ -112,7 +152,26 @@ class PackCaptureTests(unittest.TestCase):
         failure = report.get("failure")
         self.assertTrue(isinstance(failure, str) and failure.strip(), "failure cause is missing")
         self.assert_safe(failure.encode("utf-8", errors="replace"))
-        return output.lower(), failure.lower(), elapsed
+        return (stdout + stderr).lower(), failure.lower(), elapsed
+
+    def coordinator_environment(self, directory, phase):
+        shim_source = directory / "probe-shim.py"
+        shim_source.write_text(
+            f"SELECTED_PROBE = {phase!r}\n"
+            f"PYTHON = {sys.executable!r}\n"
+            f"MAPS = {str(SCRIPTS / 'maps')!r}\n"
+            + PROBE_SHIM,
+            encoding="utf-8",
+        )
+        python = directory / "python3"
+        python.write_text(
+            f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -B {shlex.quote(str(shim_source))} "$@"\n',
+            encoding="utf-8",
+        )
+        python.chmod(0o700)
+        env = os.environ.copy()
+        env["PATH"] = str(directory) + os.pathsep + env.get("PATH", os.defpath)
+        return env
 
     @staticmethod
     def stop_process_group(pid):
@@ -151,6 +210,29 @@ class PackCaptureTests(unittest.TestCase):
         console, failure, _ = self.run_probe("invalid-overflow")
         self.assertTrue(b"output limit" in console, "console omitted the invalid pack output limit")
         self.assertTrue("output limit" in failure, "report omitted the invalid pack output limit")
+
+    def test_coordinator_reports_specific_probe_failures(self):
+        cases = (
+            ("cache", "small-failure", (b"child-exit=23", b"cause=child-exited")),
+            ("pack", "small-failure", (b"child-exit=23", b"cause=child-exited")),
+            ("pack", "prepare-overflow", (b"cause=output-limit",)),
+        )
+        for phase, scenario, outcome in cases:
+            with self.subTest(phase=phase, scenario=scenario):
+                self.write_stand_in(scenario)
+                with tempfile.TemporaryDirectory(dir=self.root) as temporary:
+                    directory = Path(temporary)
+                    status, _, stderr, _ = self.capture(
+                        [sys.executable, "-B", str(MAP_PROBES), str(self.stand_in)],
+                        cwd=directory,
+                        env=self.coordinator_environment(directory, phase),
+                    )
+                self.assertEqual(status, 1, "map probe coordinator must fail")
+                expected = (f"phase={phase}".encode(), b"exit=1", *outcome)
+                self.assertTrue(
+                    any(all(field in line.split() for field in expected) for line in stderr.splitlines()),
+                    "coordinator stderr omitted the phase, exit status or cause",
+                )
 
 
 if __name__ == "__main__":
