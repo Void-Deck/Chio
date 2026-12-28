@@ -18,6 +18,7 @@ import pty
 import select
 import signal
 import socketserver
+import stat
 import struct
 import subprocess
 import sys
@@ -35,6 +36,29 @@ PHASE_TIMEOUT = 15
 FAILURE_TIMEOUT = 5
 OUTPUT_LIMIT = 8 * 1024 * 1024
 REQUEST_LIMIT = 32
+
+
+def child_failure(message, observation):
+    # Send only the first structured observation. Keep assertion text and
+    # captured terminal bytes on the probe's normal evidence channels.
+    descriptor = os.environ.get("CHIO_MAP_FAILURE_FD")
+    if descriptor is not None:
+        try:
+            writer = int(descriptor)
+            if writer > 2 and stat.S_ISFIFO(os.fstat(writer).st_mode) and not os.get_blocking(writer):
+                os.write(writer, observation.encode("ascii"))
+        except (OSError, ValueError, OverflowError):
+            pass
+    raise AssertionError(message)
+
+
+def launch_child(command, **options):
+    environment = options.pop("env", os.environ).copy()
+    environment.pop("CHIO_MAP_FAILURE_FD", None)
+    try:
+        return subprocess.Popen(command, env=environment, **options)
+    except OSError:
+        child_failure("Could not launch the map executable", "launch")
 
 
 def load_script(name, path):
@@ -109,8 +133,8 @@ class Session:
             environment = dict(os.environ, TERM="xterm-256color", COLORTERM="truecolor")
             for name in ("NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "FORCE_COLOR"):
                 environment.pop(name, None)
-            self.process = subprocess.Popen(command, stdin=self.slave, stdout=self.slave,
-                                            stderr=self.slave, env=environment)
+            self.process = launch_child(command, stdin=self.slave, stdout=self.slave,
+                                        stderr=self.slave, env=environment)
         except BaseException:
             os.close(self.master)
             os.close(self.slave)
@@ -126,7 +150,7 @@ class Session:
                 return False
             raise
         if len(self.output) + len(chunk) > OUTPUT_LIMIT:
-            raise AssertionError("PTY output exceeds 8 MiB per child")
+            child_failure("PTY output exceeds 8 MiB per child", "overflow")
         self.output.extend(chunk)
         return bool(chunk)
 
@@ -150,14 +174,23 @@ class Session:
                                     for row in screen.splitlines()[3:23])
                     assert any(any(char != ' ' for char in row) for row in samples), "World geography is empty"
                     return samples
-            assert self.process.poll() is None, f"{self.name} exited before loading: {self.process.returncode}"
-        raise AssertionError(f"{self.name} did not load within {PHASE_TIMEOUT}s")
+            self.check_running()
+        self.render_timeout(expected)
+
+    def render_timeout(self, expected):
+        child_failure(f"{self.name} did not render {expected} within {PHASE_TIMEOUT}s", f"timeout={PHASE_TIMEOUT}")
+
+    def check_running(self):
+        status = self.process.poll()
+        if status is not None:
+            child_failure(f"{self.name} exited before rendering: {status}", f"exit={status}")
 
     def exited(self, timeout=PHASE_TIMEOUT):
         deadline = time.monotonic() + timeout
         while self.process.poll() is None and time.monotonic() < deadline:
             self.receive(min(0.1, deadline - time.monotonic()))
-        assert self.process.poll() is not None, f"{self.name} did not exit within {timeout}s"
+        if self.process.poll() is None:
+            child_failure(f"{self.name} did not exit within {timeout}s", f"timeout={timeout}")
         self.process.wait(timeout=1)
         while self.receive(0):
             pass
@@ -165,7 +198,9 @@ class Session:
 
     def graceful_exit(self):
         os.write(self.master, b"q")
-        assert self.exited() == 0, f"{self.name} did not exit successfully"
+        status = self.exited()
+        if status != 0:
+            child_failure(f"{self.name} did not exit successfully: {status}", f"exit={status}")
         assert b"\x1b[?1049l" in self.output, "Alternate screen not restored"
         assert b"\x1b[?25h" in self.output, "Cursor not restored"
         assert termios.tcgetattr(self.slave) == self.original_modes, "Original terminal attributes not restored"

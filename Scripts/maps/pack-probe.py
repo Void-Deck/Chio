@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import os
+import selectors
 import signal
 from pathlib import Path
 import subprocess
@@ -35,6 +36,37 @@ def pack_hashes(path):
     return {path.name: hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
+def run_pack_command(harness, command, timeout):
+    """Preserve stdout and stderr separately under one per-process byte budget."""
+    deadline = time.monotonic() + timeout
+    stdout, stderr = bytearray(), bytearray()
+    with harness.launch_child(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
+        try:
+            with selectors.DefaultSelector() as streams:
+                streams.register(child.stdout, selectors.EVENT_READ, stdout)
+                streams.register(child.stderr, selectors.EVENT_READ, stderr)
+                while streams.get_map():
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise subprocess.TimeoutExpired(command, timeout)
+                    for stream, _ in streams.select(remaining):
+                        budget = harness.OUTPUT_LIMIT - len(stdout) - len(stderr)
+                        chunk = os.read(stream.fd, min(65_536, budget + 1))
+                        if not chunk:
+                            streams.unregister(stream.fd)
+                        elif len(chunk) > budget:
+                            harness.child_failure("Pack command exceeded the 8 MiB output limit", "overflow")
+                        else:
+                            stream.data.extend(chunk)
+            status = child.wait(timeout=max(0, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            harness.child_failure(f"Pack command timed out after {timeout}s", f"timeout={timeout}")
+        finally:
+            if child.poll() is None:
+                child.kill()
+    return subprocess.CompletedProcess(command, status, stdout, stderr)
+
+
 def wait_screen(session, required):
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
@@ -43,8 +75,8 @@ def wait_screen(session, required):
         if all(text in screen for text in required) and "Preparing map" not in screen:
             session.loaded_screen = screen
             return screen
-        assert session.process.poll() is None, f"{session.name} exited before rendering"
-    raise AssertionError(f"{session.name} did not render {required} within 15 seconds")
+        session.check_running()
+    session.render_timeout(required)
 
 
 def geography(screen):
@@ -68,10 +100,13 @@ def probe(binary, output_dir):
     validations = report["validations"]
     sessions = []
     try:
-        prepared = subprocess.run([str(binary), "--write-tile-pack", str(pack_file)],
-                                  capture_output=True, timeout=15, check=False)
+        prepared = run_pack_command(harness, [str(binary), "--write-tile-pack", str(pack_file)],
+                                    harness.PHASE_TIMEOUT)
         (output_dir / "prepare.log").write_bytes(prepared.stdout + prepared.stderr)
-        assert prepared.returncode == 0, "Pack preparation failed"
+        if prepared.returncode:
+            status = prepared.returncode
+            outcome = f"signal={-status}" if status < 0 else f"exit={status}"
+            harness.child_failure(f"Pack preparation failed with {outcome}", f"exit={status}")
         assert b"Prepared offline world tile pack" in prepared.stdout, "Preparation diagnostic missing"
         assert b"\x1b[?1049h" not in prepared.stdout + prepared.stderr, "Preparation entered interactive UI"
         original = pack_hashes(pack_file)
@@ -82,8 +117,8 @@ def probe(binary, output_dir):
         alias = root / "pack-link"
         alias.symlink_to(pack_file)
         for invalid in [fifo, alias, root]:
-            rejected = subprocess.run([str(binary), "--tile-pack", str(invalid)],
-                                      capture_output=True, timeout=5, check=False)
+            rejected = run_pack_command(harness, [str(binary), "--tile-pack", str(invalid)],
+                                        harness.FAILURE_TIMEOUT)
             assert rejected.returncode != 0, f"Invalid pack path accepted: {invalid.name}"
             assert b"\x1b[?1049h" not in rejected.stdout + rejected.stderr, "Invalid path entered UI"
         fifo.unlink()
@@ -130,8 +165,8 @@ def probe(binary, output_dir):
             for conflicting in [["--online"], ["--snapshot"], ["--snapshot-json"], ["--benchmark"],
                                 ["--source", "openfreemap"], ["--tile-source", "unused.json"],
                                 ["--tile-cache", str(root / "unused-cache")]]:
-                rejected = subprocess.run([str(binary), option, str(pack_file)] + conflicting,
-                                          capture_output=True, timeout=5, check=False)
+                rejected = run_pack_command(harness, [str(binary), option, str(pack_file)] + conflicting,
+                                            harness.FAILURE_TIMEOUT)
                 assert rejected.returncode != 0, f"Ambiguous flags accepted: {option} {conflicting}"
                 assert b"\x1b[?1049h" not in rejected.stdout + rejected.stderr, "Invalid flags entered UI"
         validations["ambiguous_flags_rejected_before_ui"] = True

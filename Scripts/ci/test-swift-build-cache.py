@@ -227,6 +227,7 @@ class SwiftBuildCacheTests(unittest.TestCase):
     def test_gate_separates_build_roles_and_keeps_script_inputs_unchanged(self):
         scripts = Path(__file__).resolve().parent
         shutil.copyfile(scripts / "verify.sh", self.root / "Scripts/ci/verify.sh")
+        shutil.copyfile(scripts / "verify-map-probes.py", self.root / "Scripts/ci/verify-map-probes.py")
         shutil.copyfile(scripts.parent / "check-swift-version.sh", self.root / "Scripts/check-swift-version.sh")
         self.write(".swift-version", "6.4\n")
         shutil.copyfile(scripts / "terminal-smoke.py", self.root / "Scripts/ci/terminal-smoke.py")
@@ -248,7 +249,7 @@ elif "--show-bin-path" in arguments:
         for name in ("chio-dashboard", "chio-matrix"):
             self.write("bin/" + name, "#!/bin/sh\nexit 0\n").chmod(0o755)
         python = self.write("bin/python3", "#!" + sys.executable + "\n" + '''
-import json, pathlib, subprocess, sys, time
+import json, os, pathlib, subprocess, sys, time
 arguments = sys.argv[1:]
 with open(".build/python-commands.jsonl", "a") as log:
     log.write(json.dumps(arguments) + "\\n")
@@ -256,7 +257,10 @@ flags = []
 while arguments and arguments[0].startswith("-"):
     flags.append(arguments.pop(0))
 script = arguments.pop(0)
-if script == "Scripts/maps/terminal-probe.py":
+if script == "Scripts/ci/verify-map-probes.py":
+    # Run the real coordinator with this double still first on PATH.
+    os.execv(sys.executable, [sys.executable, *flags, script, *arguments])
+elif script == "Scripts/maps/terminal-probe.py":
     imported = subprocess.run([sys.executable, "-E", *flags, "-c", IMPORT_PARSER,
                                script, *flags], capture_output=True, text=True)
     if imported.returncode:

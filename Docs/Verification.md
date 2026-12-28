@@ -2104,9 +2104,41 @@ Repeat with `light` and `btop`, then pass those initial casts to
 Inspect all three rendered images and the complete recording before replacing
 the gallery assets. Keep reports and intermediate captures under ignored `.build`.
 
+#### Map probe failures in CI
+
+After the release map build, [verify-map-probes.py](../Scripts/ci/verify-map-probes.py)
+runs the offline, search, routing, fixture verification, online, cache and pack
+checks in order. It removes stale readiness before launch. The loopback server
+must publish a nonempty readiness file within five seconds and stay alive
+through the online check. The server stops before the cache probe starts.
+
+The runner discards both child streams. On failure it reports a fixed phase,
+the observed probe exit or signal, a launch or deadline failure when applicable,
+and a fixed cause or `unknown`. A premature server exit fails even with status
+zero. If the online probe and server both fail before the same poll, the
+probe status stays primary and the message includes the server status.
+Cleanup cannot replace the first failure.
+
+The status belongs to the invoked script. The cache and pack probes can also
+report an executable exit, signal, launch failure, timeout or output limit
+through a separate nonblocking pipe. The runner reads at most 32 bytes and
+accepts only fixed outcomes and bounded numbers. It ignores missing or
+malformed details. Use the separate reports and bounded terminal captures in
+`.build/ci-results/maps` for details about the map executable. Treat these
+artifacts as untrusted data and never replay them into a workflow log.
+Pack preparation and invalid-input checks cap combined stdout and stderr at
+8 MiB per command, with their existing 15-second and five-second deadlines.
+
+Run `python3 -B Scripts/ci/test-map-probes.py` and
+`python3 -B Scripts/ci/test-pack-capture.py` for the failure cases.
+These tests use local subprocesses. The full gate also exercises the release
+binary and retained tiles on loopback.
+
+#### HTTP fixture lifetime
+
 Both HTTP fixtures bind numeric loopback directly, preserving the OS-selected
 ephemeral port without Python HTTPServer's reverse-DNS lookup. Fixture readiness
-must not depend on the runner's DNS configuration. Startup failure diagnostics
+must not depend on the runner's DNS configuration. Swift test startup diagnostics
 retain bounded child output and identify progress through imports and binding.
 Test owners await child shutdown even after cancellation or a thrown operation.
 Cleanup retains a five-second bound and reports signal results and observed process

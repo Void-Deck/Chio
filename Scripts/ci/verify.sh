@@ -5,6 +5,8 @@ cd "$(dirname "$0")/../.."
 bash Scripts/check-swift-version.sh
 python3 Scripts/test-swift-version.py
 python3 -B Scripts/docs/test-render-raster.py
+python3 -B Scripts/ci/test-map-probes.py
+python3 -B Scripts/ci/test-pack-capture.py
 testing_flags=()
 if [[ "$(uname -s)" == Darwin ]]; then
   # Some Apple 6.4 toolchains do not discover their installed Testing macros.
@@ -116,36 +118,5 @@ python3 Scripts/maps/prepare-fixtures.py --verify
 swift build "${product_build[@]}" --force-resolved-versions --jobs "${SWIFT_BUILD_JOBS:-2}" \
   -c release --product chio-maps
 map_binary="$(swift build "${product_build[@]}" -c release --show-bin-path)/chio-maps"
-# Shared parser imports must not add bytecode to the exact build-input inventory.
-python3 -B Scripts/maps/terminal-probe.py "$map_binary" --output-dir .build/ci-results/maps
-python3 -B Scripts/maps/terminal-probe.py "$map_binary" --place-search --output-dir .build/ci-results/maps/search
-python3 -B Scripts/maps/terminal-probe.py "$map_binary" --routing --output-dir .build/ci-results/maps/routing
-
-# Real HTTP acquisition against retained bytes, never a live provider in CI.
-python3 Scripts/maps/online-fixture-server.py --verify
-online_directory=.build/ci-results/maps/online
-mkdir -p "$online_directory"
-rm -f "$online_directory/ready.json"
-python3 Scripts/maps/online-fixture-server.py \
-  --config-file "$online_directory/source.json" --ready-file "$online_directory/ready.json" \
-  > "$online_directory/server.log" 2>&1 &
-online_server_pid=$!
-stop_online_server() {
-  kill "$online_server_pid" 2>/dev/null || true
-  wait "$online_server_pid" 2>/dev/null || true
-}
-trap stop_online_server EXIT
-for attempt in {1..50}; do
-  [[ -s "$online_directory/ready.json" ]] && break
-  kill -0 "$online_server_pid" 2>/dev/null || { cat "$online_directory/server.log"; exit 1; }
-  sleep 0.1
-done
-[[ -s "$online_directory/ready.json" ]] || { echo "Online fixture did not start within five seconds"; exit 1; }
-python3 -B Scripts/maps/terminal-probe.py "$map_binary" \
-  --online-source "$online_directory/source.json" --output-dir "$online_directory"
-stop_online_server
-trap - EXIT
-
-# Separate executable launches prove disk reuse and cooperative ownership.
-python3 -B Scripts/maps/cache-probe.py "$map_binary" --output-dir .build/ci-results/maps/cache
-python3 -B Scripts/maps/pack-probe.py "$map_binary" --output-dir .build/ci-results/maps/pack
+# Hand cancellation and the final gate status directly to the map probe owner.
+exec python3 -B Scripts/ci/verify-map-probes.py "$map_binary"
