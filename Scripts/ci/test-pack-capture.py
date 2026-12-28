@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Exercise tile-pack probe capture with a deterministic stand-in executable."""
+
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+
+PACK_PROBE = Path(__file__).resolve().parents[1] / "maps" / "pack-probe.py"
+CONSOLE_LIMIT = 64 * 1024
+STDOUT_MARKER = b"synthetic-private-stdout"
+STDERR_MARKER = b"synthetic-private-stderr"
+WORKFLOW_COMMAND = b"::error::"
+
+STAND_IN = r'''
+import os
+from pathlib import Path
+import sys
+import time
+
+
+def write_markers():
+    os.write(1, b"\xff\n::error::synthetic-private-stdout\n")
+    os.write(2, b"\xfe\n::error::synthetic-private-stderr\n")
+
+
+def write_oversized_output():
+    write_markers()
+    # Each stream stays below 8 MiB, but together they cross that limit.
+    chunk = b"p" * (64 * 1024)
+    for _ in range(80):
+        os.write(1, chunk)
+    for _ in range(64):
+        os.write(2, chunk)
+
+
+operation, pack_path = sys.argv[1:3]
+if operation == "--write-tile-pack":
+    if SCENARIO == "small-failure":
+        write_markers()
+        sys.exit(23)
+    if SCENARIO == "prepare-overflow":
+        Path(__file__).with_suffix(".pid").write_text(str(os.getpid()))
+        write_oversized_output()
+        # Stay alive so the harness can distinguish an early stop from a timeout.
+        time.sleep(18)
+        sys.exit(23)
+    Path(pack_path).write_bytes(b"stand-in pack")
+    print("Prepared offline world tile pack")
+    sys.exit(0)
+
+if operation == "--tile-pack" and SCENARIO == "invalid-overflow":
+    write_oversized_output()
+    sys.exit(23)
+
+sys.exit(2)
+'''
+
+
+class PackCaptureTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="pack-capture-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.output = self.root / "probe-output"
+        self.stand_in = self.root / "stand-in.py"
+
+    def run_probe(self, scenario):
+        self.stand_in.write_text(
+            "#!/usr/bin/env python3\n" + f"SCENARIO = {scenario!r}\n" + STAND_IN,
+            encoding="utf-8",
+        )
+        self.stand_in.chmod(0o700)
+        with tempfile.TemporaryFile() as console:
+            start = time.monotonic()
+            with subprocess.Popen(
+                [sys.executable, str(PACK_PROBE), str(self.stand_in), "--output-dir", str(self.output)],
+                stdout=console,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            ) as probe:
+                self.addCleanup(self.stop_process_group, probe.pid)
+                try:
+                    status = probe.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    self.stop_process_group(probe.pid)
+                    raise AssertionError("pack probe exceeded the test deadline") from None
+            elapsed = time.monotonic() - start
+            console.seek(0)
+            output = console.read(CONSOLE_LIMIT + 1)
+
+        self.assertNotEqual(status, 0, "pack probe must fail")
+        self.assertLessEqual(len(output), CONSOLE_LIMIT, "console output was oversized")
+        self.assert_safe(output)
+
+        try:
+            with (self.output / "pack-probe.json").open("rb") as report_file:
+                report_bytes = report_file.read(CONSOLE_LIMIT + 1)
+            self.assertLessEqual(len(report_bytes), CONSOLE_LIMIT, "failure report was oversized")
+            report = json.loads(report_bytes)
+        except (OSError, ValueError):
+            raise AssertionError("pack probe must write a readable failure report") from None
+        self.assertTrue(isinstance(report, dict), "failure report must be an object")
+        self.assertTrue(report.get("status") == "failed", "failure report must have failed status")
+        failure = report.get("failure")
+        self.assertTrue(isinstance(failure, str) and failure.strip(), "failure cause is missing")
+        self.assert_safe(failure.encode("utf-8", errors="replace"))
+        return output.lower(), failure.lower(), elapsed
+
+    @staticmethod
+    def stop_process_group(pid):
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+    def assert_safe(self, output):
+        for marker in (STDOUT_MARKER, STDERR_MARKER, WORKFLOW_COMMAND, b"\xff", b"\xfe"):
+            self.assertTrue(marker not in output, "diagnostic exposed untrusted child output")
+
+    def test_small_preparation_failure_preserves_private_log(self):
+        console, failure, _ = self.run_probe("small-failure")
+        for diagnostic in (console.decode("ascii", errors="replace"), failure):
+            self.assertTrue(re.search(r"\b23\b", diagnostic), "diagnostic omitted the child exit status")
+
+        with (self.output / "prepare.log").open("rb") as log:
+            private_output = log.read(CONSOLE_LIMIT + 1)
+        self.assertLessEqual(len(private_output), CONSOLE_LIMIT, "small preparation log grew unexpectedly")
+        stdout_position = private_output.find(STDOUT_MARKER)
+        stderr_position = private_output.find(STDERR_MARKER)
+        self.assertGreaterEqual(stdout_position, 0, "private log omitted preparation stdout")
+        self.assertGreater(stderr_position, stdout_position, "private log omitted or reordered stderr")
+
+    def test_preparation_overflow_stops_and_reaps_child(self):
+        console, failure, elapsed = self.run_probe("prepare-overflow")
+        self.assertTrue(b"output limit" in console, "console omitted the preparation output limit")
+        self.assertTrue("output limit" in failure, "report omitted the preparation output limit")
+        self.assertLess(elapsed, 12, "pack probe waited for the preparation deadline on overflow")
+        child_pid = int(self.stand_in.with_suffix(".pid").read_text(encoding="ascii"))
+        with self.assertRaises(ProcessLookupError, msg="overflowing preparation child still exists"):
+            os.kill(child_pid, 0)
+
+    def test_overflow_during_invalid_pack_rejection_fails_probe(self):
+        console, failure, _ = self.run_probe("invalid-overflow")
+        self.assertTrue(b"output limit" in console, "console omitted the invalid pack output limit")
+        self.assertTrue("output limit" in failure, "report omitted the invalid pack output limit")
+
+
+if __name__ == "__main__":
+    unittest.main()
