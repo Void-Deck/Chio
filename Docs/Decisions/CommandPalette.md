@@ -13,8 +13,12 @@ and `paletteCommand`, without a Chio registry or coordinator.
 Fuzzy filtering preserves stable command IDs. The native editor keeps editing
 focus while arrows/Tab move selection; Return activates natively and Escape
 dismisses. Disabled commands remain visible/inert; unmatched queries show feedback.
-A bounded window reveals selection; short terminals omit descriptions but retain
-names/help. `initialQuery` seeds each opening. Resolved editor bindings prevent
+A bounded window reveals selection. SwiftTUI 0.27.0 caps the dropdown viewport at
+20 rows. The command list has `min(16, max(8, terminalHeight - 4)) - 7` lines,
+up to nine, and retains the keyboard help row. Names take priority. At terminal
+heights of 26 or more, descriptions appear only when every match fits in two rows
+per command. Filtering can reveal descriptions as the result set shrinks.
+`initialQuery` seeds each opening. Resolved editor bindings prevent
 reopening from activating earlier-lifetime state.
 
 The dashboard queues an action until native presentation becomes false, allowing

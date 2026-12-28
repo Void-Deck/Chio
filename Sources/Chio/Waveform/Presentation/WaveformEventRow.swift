@@ -1,3 +1,5 @@
+import SwiftTUIViews
+
 /// Pure stable event ordering and cell placement.
 struct WaveformEventRow {
     struct Cell {
@@ -30,31 +32,38 @@ struct WaveformEventRow {
             if position >= Double(width - 1) { return width - 1 }
             return Int(position.rounded(.down))
         }
-        var output = Array(repeating: Cell(character: " ", tone: .muted), count: width)
+        var output = [Cell?](repeating: Cell(character: " ", tone: .muted), count: width)
         var lastOccupiedCell = -2
         for (index, event) in visible.enumerated() {
             let anchor = anchors[index]
             let nextAnchor = index + 1 < anchors.count ? anchors[index + 1] : width + 1
-            let labelEnd = anchor + event.label.count - 1
-            let fitsInRow = labelEnd < width
-            let clearsPreviousCell = anchor >= lastOccupiedCell + 2
-            let clearsNextAnchor = labelEnd + 1 < nextAnchor
-            if fitsInRow && clearsPreviousCell && clearsNextAnchor {
-                for (offset, character) in event.label.enumerated() {
-                    output[anchor + offset] = Cell(character: character, tone: event.tone)
+            let label = layoutText(for: event.label, width: nil)
+            let labelEnd = anchor + label.size.width - 1
+            let hasRowSpace = labelEnd < width
+            let hasLeadingGap = anchor >= lastOccupiedCell + 2
+            let hasTrailingGap = labelEnd + 1 < nextAnchor
+            if hasRowSpace && hasLeadingGap && hasTrailingGap {
+                var column = anchor
+                for cluster in label.lines.flatMap(\.clusters) where cluster.cellWidth > 0 {
+                    output[column] = Cell(character: cluster.character, tone: event.tone)
+                    let nextColumn = column + cluster.cellWidth
+                    // A wide glyph paints its own continuation cells.
+                    for continuation in (column + 1)..<nextColumn { output[continuation] = nil }
+                    column = nextColumn
                 }
                 lastOccupiedCell = labelEnd
             } else {
-                let existingCell = output[anchor]
-                let isExistingMarker = existingCell.character == "▾"
-                let isExistingMoreSevere = Self.severity(existingCell.tone) > Self.severity(event.tone)
-                let keepsExistingTone = isExistingMarker && isExistingMoreSevere
-                let tone = keepsExistingTone ? existingCell.tone : event.tone
+                let tone = if let cell = output[anchor], cell.character == "▾",
+                              Self.severity(cell.tone) > Self.severity(event.tone) {
+                    cell.tone
+                } else {
+                    event.tone
+                }
                 output[anchor] = Cell(character: "▾", tone: tone)
                 lastOccupiedCell = max(lastOccupiedCell, anchor)
             }
         }
-        cells = output
+        cells = output.compactMap { $0 }
     }
 
     private static func severity(_ tone: WaveformEvent.Tone) -> Int {

@@ -13,6 +13,12 @@ Filtering preserves a visible selection, otherwise chooses the first result or
 can act, using the query retained by the binding even when writes are rejected or
 transformed. External query/data changes also reconcile during rendering.
 
+While the source is empty, the list never writes the selection binding and Return
+activates nothing. When items return, the list preserves a selected ID that still
+matches, then falls back to the first result or nil if needed. A nonempty source
+with no matches clears selection. FilePicker clears its candidate when it starts
+loading another folder.
+
 | Focus | Input | Behavior |
 | --- | --- | --- |
 | Results | Arrows / Enter | Native row navigation / activate selected ID |

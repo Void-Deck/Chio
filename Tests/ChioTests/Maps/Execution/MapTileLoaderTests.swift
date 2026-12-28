@@ -140,19 +140,22 @@ struct MapTileLoaderTests {
         #expect(attempts.withLock { $0 } == [14])
     }
 
-    @Test("Invalid selected string names reject oversized paths without source zoom retry")
-    func invalidOversizedNamesDoNotRetry() async throws {
+    @Test("Unusable names leave oversized path fallback in force")
+    func unusableNamesAllowFallback() async throws {
         for name in ["Bad\nname", String(repeating: "a", count: 257)] {
             let attempts = Mutex<Set<Int>>([])
             let loader = MapTileLoader(source: try source(), transport: { url, _ in
-                _ = try attempts.withLock { $0.insert((try #require(Int(url.pathComponents[2])))) }
+                let zoom = try #require(Int(url.pathComponents[2]))
+                _ = attempts.withLock { $0.insert(zoom) }
+                let vertices = zoom == 14 ? MapLimits.pathVertices + 1 : 2
                 return MapHTTPClient.Response(data: try visibleTransportationTile(
-                    url: url, features: 1, vertices: MapLimits.pathVertices + 1, name: name), headers: [:])
+                    url: url, features: 1, vertices: vertices, name: name), headers: [:])
             })
-            await #expect(throws: MapValidationError.invalidIdentity) {
-                try await loader.load(request(span: 0.001))
-            }
-            #expect(attempts.withLock { $0 } == [14])
+            let snapshot = try await loader.load(request(span: 0.001))
+            #expect(snapshot.attainedZoom == 13)
+            #expect(attempts.withLock { $0 } == [14, 13])
+            #expect(!snapshot.source.dataset.features.isEmpty)
+            #expect(snapshot.source.dataset.features.allSatisfy { $0.name.isEmpty })
         }
     }
 

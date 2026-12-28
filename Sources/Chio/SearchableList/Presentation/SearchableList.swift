@@ -20,6 +20,7 @@ extension Focus: Hashable {}
 ///
 /// Items must have stable, unique IDs. Filtering preserves a visible selection,
 /// otherwise selects the first result, and never calls the activation action.
+/// An empty source leaves the selection binding untouched.
 /// Rows are passive presentation; put buttons and editors outside the list.
 /// Tab and arrows use native focus navigation. Native row focus enters and follows
 /// the selected row. Enter activates the selected item. Focus in the search field
@@ -49,8 +50,14 @@ public struct SearchableList<Item: Identifiable, RowContent: View> where Item.ID
         searchText: @escaping (Item) -> String,
         @ViewBuilder rowContent: @escaping @MainActor (Item) -> RowContent
     ) where Items.Element == Item {
-        self.items = Array(items)
-        self.selection = selection
+        let items = Array(items)
+        self.items = items
+        // A reload must not lose the user's selection.
+        self.selection = if items.isEmpty {
+            Binding(get: { selection.wrappedValue }, set: { _ in })
+        } else {
+            selection
+        }
         externalQuery = query
         self.prompt = prompt
         self.searchText = searchText
@@ -239,8 +246,9 @@ extension SearchableList: View {
         .onAppear {
             focus = .results
         }
-        .onChange(of: visibleIDs, initial: true) { _, ids in
-            selection.wrappedValue = SearchSelection.reconciled(selection.wrappedValue, visibleIDs: ids)
+        // Reconcile when the source returns, even if the query still has no matches.
+        .onChange(of: items.isEmpty ? nil : visibleIDs, initial: true) { _, ids in
+            selection.wrappedValue = SearchSelection.reconciled(selection.wrappedValue, visibleIDs: ids ?? [])
         }
         .onChange(of: selection.wrappedValue) {
             let reconciled = SearchSelection.reconciled(selection.wrappedValue, visibleIDs: visibleIDs)

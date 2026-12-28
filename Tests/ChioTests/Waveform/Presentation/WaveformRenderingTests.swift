@@ -34,6 +34,26 @@ struct WaveformRenderingTests {
         #expect(row.cells[0].tone == .error)
     }
 
+    @Test func wideEventLabelLeavesItsNeighborOneCell() throws {
+        let samples = try WaveformSamples(start: .zero, rate: 1, values: [0])
+        let window = try HistoryInterval(start: .zero, end: .seconds(14))
+        let scale = try WaveformScale.fixed(lower: -1, upper: 1)
+        let events = [
+            try WaveformEvent(start: .zero, duration: .seconds(1), label: "睡眠時無呼吸", tone: .warning),
+            try WaveformEvent(start: .seconds(13), duration: .seconds(1), label: "X", tone: .error)
+        ]
+        let raster = DefaultRenderer().render(
+            Waveform(samples, window: window, scale: scale, mode: .bipolar, events: events)
+                .frame(width: 14, height: 2),
+            proposal: ProposedSize(width: 14, height: 2)
+        ).rasterSurface
+        let row = try #require(raster.cells.first)
+        #expect(row.enumerated().filter { $0.element.spanWidth == 2 }.map(\.offset) == [0, 2, 4, 6, 8, 10])
+        #expect(row.filter { $0.spanWidth == 2 }.map(\.character) == Array("睡眠時無呼吸"))
+        #expect(row[12].character == " ")
+        #expect(row[13].character == "X")
+    }
+
     @Test func rendersFullSyntheticNight() throws {
         let values: [Double?] = (0..<720_000).map { index in index == 360_000 ? 40 : Double(index % 20) - 10 }
         let samples = try WaveformSamples(start: .zero, rate: 25, values: values)

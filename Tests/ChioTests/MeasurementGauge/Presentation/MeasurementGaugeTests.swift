@@ -246,22 +246,20 @@ struct MeasurementGaugeTests {
         }
     }
 
-    @Test("Construction rejects nonfinite and out-of-scale positions")
-    func invalidInput() async {
-        await #expect(processExitsWith: .failure) {
-            await MainActor.run { _ = MeasurementGauge(position: .nan) }
-        }
-        await #expect(processExitsWith: .failure) {
-            await MainActor.run { _ = MeasurementGauge(position: .infinity) }
-        }
-        await #expect(processExitsWith: .failure) {
-            await MainActor.run { _ = MeasurementGauge(position: -.infinity, style: .dial) }
-        }
-        await #expect(processExitsWith: .failure) {
-            await MainActor.run { _ = MeasurementGauge(position: -Double.leastNonzeroMagnitude) }
-        }
-        await #expect(processExitsWith: .failure) {
-            await MainActor.run { _ = MeasurementGauge(position: Double(1).nextUp, style: .dial) }
+    @Test("Bars and dials clamp finite readings and use the missing state for nonfinite readings")
+    func normalizedInput() {
+        let readings: [(Double, Double?)] = [
+            (.nan, nil), (.infinity, nil), (-.infinity, nil),
+            (-Double.leastNonzeroMagnitude, 0), (Double(1).nextUp, 1)
+        ]
+        for style in [MeasurementGauge.Style.bar, .dial] {
+            for (position, expected) in readings {
+                let actual = render(position, style: style)
+                let reference = render(expected, style: style)
+                #expect(actual.rasterSurface == reference.rasterSurface)
+                #expect(actual.semanticSnapshot.accessibilityNodes.map(\.label)
+                    == reference.semanticSnapshot.accessibilityNodes.map(\.label))
+            }
         }
     }
 
@@ -494,18 +492,14 @@ struct MeasurementGaugeTests {
         #expect(recovered.rasterSurface == first.rasterSurface)
     }
 
-    @Test("The target overload retains the legacy reading preconditions")
-    func invalidTargetedPosition() async {
-        await #expect(processExitsWith: .failure) {
-            await MainActor.run { _ = MeasurementGauge(position: .nan, targetBand: nil) }
-        }
-        await #expect(processExitsWith: .failure) {
-            await MainActor.run { _ = MeasurementGauge(position: Double(1).nextUp, targetBand: nil) }
-        }
-        await #expect(processExitsWith: .failure) {
-            let empty = try MeasurementGauge.ReferenceMarks([])
-            await MainActor.run { _ = MeasurementGauge(position: .nan, referenceMarks: empty) }
-        }
+    @Test("Gauges normalize readings with targets and references")
+    func normalizedAnnotatedInput() throws {
+        let band = try MeasurementGauge.TargetBand(lowerBound: 0.25, upperBound: 0.75)
+        let reference = try MeasurementGauge.ReferenceMark(id: "goal", label: "Goal", position: 0.5)
+        let marks = try MeasurementGauge.ReferenceMarks([reference])
+        #expect(render(.nan, targetBand: band).rasterSurface == render(nil, targetBand: band).rasterSurface)
+        #expect(render(Double(1).nextUp, targetBand: band).rasterSurface == render(1, targetBand: band).rasterSurface)
+        #expect(render(.nan, referenceMarks: marks).rasterSurface == render(nil, referenceMarks: marks).rasterSurface)
     }
 
     @Test("Explicit empty references preserve the target and legacy no-reference contracts")

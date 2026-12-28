@@ -26,9 +26,10 @@ views; reserve the complete plot and caption height.
 
 ## Behavior and ownership
 
-Known positions must be finite and in `0...1`; invalid positions fail a construction
-precondition. `nil` means missing, independently of known targets or references.
-Applications own normalization, units, out-of-range policy and statistics.
+Bars and dials clamp finite positions to `0...1` in the drawing and accessibility
+summary. NaN, either infinity and `nil` all mean a missing reading, independently
+of known targets or references.
+Applications own normalization, units and statistics.
 
 `TargetBand` throws unless its finite normalized bounds strictly increase.
 `ReferenceMark` throws for an invalid position or empty caption; `ReferenceMarks`

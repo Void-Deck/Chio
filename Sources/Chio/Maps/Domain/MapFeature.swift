@@ -8,19 +8,15 @@ public struct MapFeature {
         guard !id.isEmpty, id.utf8.count <= 256,
               !id.unicodeScalars.contains(where: { $0.value < 32 || $0.value == 127 })
         else { throw MapValidationError.invalidIdentity }
-        try Self.validateName(name)
+        guard Self.isNameValid(name) else { throw MapValidationError.invalidIdentity }
         self.id = id
         self.kind = kind
         self.name = name
         self.geometry = geometry
     }
 
-    /// Adapters validate selected labels before geometry resource admission.
-    /// Construction and decoding retain the same canonical name restriction.
-    static func validateName(_ name: String) throws {
-        guard name.utf8.count <= 256,
-              !name.unicodeScalars.contains(where: { $0.value < 32 || $0.value == 127 })
-        else { throw MapValidationError.invalidIdentity }
+    static func isNameValid(_ name: String) -> Bool {
+        name.utf8.count <= 256 && !name.unicodeScalars.contains { $0.value < 32 || $0.value == 127 }
     }
 
     public enum Kind: String {

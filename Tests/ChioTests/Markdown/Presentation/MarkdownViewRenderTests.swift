@@ -5,6 +5,35 @@ import Testing
 
 @MainActor
 struct MarkdownViewRenderTests {
+    // Supplementary check of the native paint on each side of link interpolation.
+    @Test(arguments: [false, true])
+    func strikePaint(isInteractive: Bool) throws {
+        let document = MarkdownDocument("[~~***bold*** `code`~~](#details) ~zinc~ plain")
+        let view = if isInteractive {
+            MarkdownView(document, openLink: OpenLinkAction { _ in true })
+        } else {
+            MarkdownView(document)
+        }
+        let raster = DefaultRenderer().render(view, proposal: ProposedSize(width: 48, height: 5)).rasterSurface
+        let cells = raster.cells.flatMap { $0 }
+        let bold = try #require(cells.first { $0.character == "b" })
+        #expect(bold.style?.strikethroughStyle != nil)
+        #expect(bold.style?.emphasis.contains(.bold) == true)
+        #expect(bold.style?.emphasis.contains(.italic) == true)
+        let code = try #require(cells.first { $0.character == "c" })
+        #expect(code.style?.strikethroughStyle != nil)
+        let single = try #require(cells.first { $0.character == "z" })
+        #expect(single.style?.strikethroughStyle != nil)
+        let plain = try #require(cells.first { $0.character == "p" })
+        #expect(plain.style?.strikethroughStyle == nil)
+
+        let inherited = DefaultRenderer().render(
+            view.strikethrough(), proposal: ProposedSize(width: 48, height: 5)
+        )
+        let inheritedPlain = try #require(inherited.rasterSurface.cells.flatMap { $0 }.first { $0.character == "p" })
+        #expect(inheritedPlain.style?.strikethroughStyle != nil)
+    }
+
     @Test("Swift token cells resolve all syntax roles from the current theme",
           arguments: [ChioStyle.default, .light, .btop,
                       ChioStyle.default.replacing(syntax: ChioStyle.SyntaxColors(
