@@ -51,6 +51,10 @@ initializer default, or pass the surrounding `chioStyle` to match the subtree.
 For direct slider and stepper style calls, pass the theme those controls
 previously inherited.
 
+Sliders and steppers inside `.style(theme)` now draw with that theme, like every
+other control. Setting `EnvironmentValues.chioStyle` inside the scope no longer
+recolors them. Use a nested `.style(...)` to change controls in part of a view.
+
 | Controls | Required initializer signature |
 | --- | --- |
 | `ChioButtonStyle`, `ChioDisclosureGroupStyle`, `ChioPromptStyle`, `ChioTextEditorStyle`, `ChioTextFieldStyle`, `ChioSpinnerStyle`, `ChioLinkStyle`, `ChioListStyle`, `ChioScrollViewStyle`, `ChioTableStyle`, `ChioTabViewStyle` | `init(theme: ChioStyle)` |

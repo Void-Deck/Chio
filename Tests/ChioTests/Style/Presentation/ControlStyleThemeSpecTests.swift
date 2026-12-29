@@ -53,9 +53,9 @@ struct ControlStyleThemeSpecTests {
     @Test("The instrument style takes no theme and follows the surrounding one", arguments: SpecTheme.allCases)
     func instrumentLabeledContent(theme: SpecTheme) throws {
         let reading = LabeledContent("Temperature", value: "21.4").labeledContentStyle(.instrument)
-        let letters = try frame(of: reading.style(theme.style)).cells.joined().filter { $0.character != " " }
-        let label = letters.prefix("Temperature".count)
-        let value = letters.dropFirst("Temperature".count)
+        let textCells = try frame(of: reading.style(theme.style)).cells.joined().filter { $0.character != " " }
+        let label = textCells.prefix("Temperature".count)
+        let value = textCells.dropFirst("Temperature".count)
 
         #expect(String(label.map(\.character)) == "Temperature")
         #expect(label.allSatisfy { $0.style?.foregroundColor == theme.style.colors.mutedText })
