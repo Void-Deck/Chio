@@ -13,9 +13,16 @@ cancel_setup() {
   # GNU timeout forwards TERM to the package group and enforces --kill-after.
   kill -TERM "$monitor" 2>/dev/null || true
   wait "$monitor" 2>/dev/null || true
+  stop_package_helpers "$monitor"
   printf 'CI setup failed operation=%s signal=%s cause=cancelled next=check-job-cancellation\n' \
     "$operation" "$signal" >&2
   exit "$((128 + signal))"
+}
+
+stop_package_helpers() {
+  # GNU timeout leads its own group. It can finish before a helper that
+  # ignored TERM, even with --kill-after, once apt-get has exited.
+  kill -KILL -- "-$1" 2>/dev/null || true
 }
 
 run_apt() {
@@ -30,6 +37,7 @@ run_apt() {
     cancel_setup "$pending"
   fi
   wait "$monitor" 2>/dev/null || status=$?
+  stop_package_helpers "$monitor"
   trap - HUP INT TERM
   if [[ "$status" -eq 0 ]]; then
     return 0

@@ -108,6 +108,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import signal
 import sys
 import time
 
@@ -121,12 +122,23 @@ if "update" in args:
     if os.environ.get("FIXTURE_APT_FAULT") == "live":
         marker = Path(os.environ["FIXTURE_PROBE_READY"])
         stop = Path(os.environ["FIXTURE_STOP_PROBE"])
-        with open(os.environ["FIXTURE_PACKAGE_LOCK"], "wb") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            marker.touch()
-            deadline = time.monotonic() + 12
+        deadline = time.monotonic() + 12
+
+        def wait_for_fixture_cleanup():
             while time.monotonic() < deadline and not stop.exists():
                 time.sleep(0.02)
+
+        with open(os.environ["FIXTURE_PACKAGE_LOCK"], "wb") as package_lock:
+            fcntl.flock(package_lock, fcntl.LOCK_EX)
+            if os.fork() == 0:
+                package_lock.close()
+                signal.signal(signal.SIGTERM, signal.SIG_IGN)
+                with open(os.environ["FIXTURE_PACKAGE_DESCENDANT_LOCK"], "wb") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    marker.touch()
+                    wait_for_fixture_cleanup()
+                os._exit(0)
+            wait_for_fixture_cleanup()
         sys.exit(99)
     strict = (
         "APT::Update::Error-Mode=any" in args
@@ -213,6 +225,18 @@ class SetupDiagnosticsTestCase(unittest.TestCase):
         for field in required:
             self.assertTrue(field in line, f"setup diagnostic is missing {field!r}")
         return line
+
+    def assert_lock_released(self, path, message):
+        deadline = time.monotonic() + 2
+        with path.open("rb") as lock:
+            while True:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    return
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        self.fail(message)
+                    time.sleep(0.02)
 
 
 class CacheSetupTests(SetupDiagnosticsTestCase):
@@ -326,11 +350,9 @@ class CacheSetupTests(SetupDiagnosticsTestCase):
                     self.assert_setup_failure(
                         result, b"prepare", b"phase=swift-version", b"exit=23"
                     )
-                    with lock_path.open("rb") as lock:
-                        try:
-                            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                        except BlockingIOError:
-                            self.fail("failed probe left a running descendant")
+                    self.assert_lock_released(
+                        lock_path, "failed probe left a running descendant"
+                    )
                 finally:
                     stop_probe.touch()
 
@@ -480,26 +502,28 @@ class PackageSetupTests(SetupDiagnosticsTestCase):
         self.assertFalse(self.calls.exists(), "package tool ran after the index deadline")
 
     def test_cancelled_index_stops_package_child_under_gnu_timeout(self):
+        if sys.platform != "linux":
+            self.skipTest("requires Linux GNU timeout")
         system_timeout = shutil.which("timeout", path=os.defpath)
-        if sys.platform == "darwin" and system_timeout is None:
-            self.skipTest("macOS system GNU timeout unavailable")
         self.assertIsNotNone(system_timeout, "system GNU timeout is required")
         version = self.run_command(system_timeout, "--version", cwd=self.root, timeout=3)
-        has_gnu_timeout = version.returncode == 0 and b"GNU coreutils" in version.stdout
-        if sys.platform == "darwin" and not has_gnu_timeout:
-            self.skipTest("macOS system timeout is not GNU coreutils")
-        self.assertTrue(has_gnu_timeout, "system timeout is not GNU coreutils")
+        self.assertTrue(
+            version.returncode == 0 and b"GNU coreutils" in version.stdout,
+            "system timeout is not GNU coreutils",
+        )
         tool = self.tools / "timeout"
         tool.unlink()
         tool.symlink_to(system_timeout)
 
         ready = self.root / "package-ready"
         lock_path = self.root / "package.lock"
+        descendant_lock = self.root / "package-descendant.lock"
         stop_probe = self.root / "stop-package"
         self.environment.update(
             FIXTURE_APT_FAULT="live",
             FIXTURE_PROBE_READY=str(ready),
             FIXTURE_PACKAGE_LOCK=str(lock_path),
+            FIXTURE_PACKAGE_DESCENDANT_LOCK=str(descendant_lock),
             FIXTURE_STOP_PROBE=str(stop_probe),
         )
 
@@ -531,11 +555,12 @@ class PackageSetupTests(SetupDiagnosticsTestCase):
                 calls = self.apt_calls()
                 self.assertEqual(len(calls), 1, "package installation ran after cancellation")
                 self.assertTrue("update" in calls[0], "cancelled operation was not index refresh")
-                with lock_path.open("rb") as lock:
-                    try:
-                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    except BlockingIOError:
-                        self.fail("cancelled installer left a running package process")
+                self.assert_lock_released(
+                    lock_path, "cancelled installer left a running package process"
+                )
+                self.assert_lock_released(
+                    descendant_lock, "cancelled installer left a running package descendant"
+                )
             finally:
                 stop_probe.touch()
                 if installer.poll() is None:
