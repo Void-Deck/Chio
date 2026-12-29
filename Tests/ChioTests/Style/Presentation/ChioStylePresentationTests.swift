@@ -53,6 +53,25 @@ struct ChioStylePresentationTests {
         #expect(cells.contains { $0.character == "C" && $0.style?.backgroundColor == .black })
     }
 
+    @Test("A native group box style inside nested Chio styles keeps its own heading color")
+    func nativeGroupBoxOverride() {
+        let surface = DefaultRenderer().render(
+            VStack {
+                GroupBox("Nested") { Text("Content") }
+                GroupBox("Override") { Text("Content") }
+                    .groupBoxStyle(ChioGroupBoxStyle(theme: .opencode, titlePlacement: .content))
+            }
+            .style(.btop)
+            .style(.light),
+            proposal: ProposedViewSize(width: 24, height: 12)
+        ).rasterSurface
+        let cells = surface.cells.flatMap { $0 }
+
+        #expect(surface.lines.first?.contains("Nested") == true)
+        #expect(cells.contains { $0.character == "N" && $0.style?.foregroundColor == ChioStyle.btop.colors.heading })
+        #expect(cells.contains { $0.character == "O" && $0.style?.foregroundColor == ChioStyle.opencode.colors.heading })
+    }
+
     @Test("The public style environment defaults to the default style and retains replacements")
     func styleEnvironment() {
         var environment = EnvironmentValues()

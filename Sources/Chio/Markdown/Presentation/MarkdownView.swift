@@ -169,17 +169,17 @@ private struct MarkdownBlock {
 }
 
 extension MarkdownBlock: View {
-    // Type erasure confines the recursive block structure to a finite native view type.
-    var body: AnyView {
+    // Lists and quotes contain blocks, so without AnyView the block type would contain itself.
+    @ViewBuilder var body: some View {
         switch block {
         case let .heading(level, spans):
-            return AnyView(text(spans).bold()
+            text(spans).bold()
                 .underline(level <= 2)
-                .foregroundStyle(theme.colors.heading))
+                .foregroundStyle(theme.colors.heading)
         case let .paragraph(spans):
-            return AnyView(text(spans).paragraph())
+            text(spans).paragraph()
         case let .list(items):
-            return AnyView(VStack(alignment: .leading, spacing: 0) {
+            AnyView(VStack(alignment: .leading, spacing: 0) {
                 ForEach(items.indices, id: \.self) { index in
                     HStack(alignment: .top, spacing: 1) {
                         Text(verbatim: items[index].marker)
@@ -190,7 +190,7 @@ extension MarkdownBlock: View {
                 }
             })
         case let .quote(blocks):
-            return AnyView(HStack(alignment: .top, spacing: 1) {
+            AnyView(HStack(alignment: .top, spacing: 1) {
                 // A native leading-edge border vanishes on a one-row quote.
                 // A text marker keeps the quote visible at every block height.
                 Text("│").foregroundStyle(theme.colors.border).fixedSize()
@@ -198,7 +198,7 @@ extension MarkdownBlock: View {
                     .foregroundStyle(theme.colors.secondaryText)
             })
         case let .code(code):
-            return AnyView(VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 if !code.language.isEmpty {
                     Text(verbatim: code.language).foregroundStyle(theme.colors.mutedText)
                 }
@@ -209,9 +209,9 @@ extension MarkdownBlock: View {
                 .frame(height: max(1, code.text.split(separator: "\n", omittingEmptySubsequences: false).count))
             }
             .padding(.horizontal, theme.spacing.horizontalInset)
-            .background(theme.colors.selectedSurface))
+            .background(theme.colors.selectedSurface)
         case let .table(table):
-            return AnyView(ScrollView(.horizontal) {
+            ScrollView(.horizontal) {
                 Table(columns: columns(table)) {
                     ForEach(table.rows.indices, id: \.self) { row in
                         TableRow {
@@ -226,14 +226,14 @@ extension MarkdownBlock: View {
                 .fixedSize()
             }
             .scrollIndicators(.hidden, axes: .horizontal)
-            .fixedSize(horizontal: false, vertical: true))
+            .fixedSize(horizontal: false, vertical: true)
         case .rule:
-            return AnyView(GeometryReader { geometry in
+            GeometryReader { geometry in
                 Text(String(repeating: "─", count: max(0, geometry.size.width)))
                     .foregroundStyle(theme.colors.border)
-            }.frame(height: 1))
+            }.frame(height: 1)
         case let .fallback(value):
-            return AnyView(Text(verbatim: value))
+            Text(verbatim: value)
         }
     }
 }
