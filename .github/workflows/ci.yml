@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Python environment support
-        run: apt-get update && apt-get install -y --no-install-recommends python3 python3-venv ca-certificates
+        run: bash Scripts/ci/install-prerequisites.sh python3 python3-venv ca-certificates
       - name: Check tool integrity helpers
         run: python3 -B Scripts/ci/test-rules-tools.py
       - name: Verify reviewed public source copy
@@ -58,7 +58,9 @@ jobs:
         id: source
         uses: ./.github/actions/source-receipt
       - name: Check cache helper
-        run: python3 -B Scripts/ci/test-swift-build-cache.py
+        run: |
+          python3 -B Scripts/ci/test-swift-build-cache.py
+          python3 -B Scripts/ci/test-setup-diagnostics.py
       - name: Identify exact build inputs
         id: build-inputs
         shell: bash
@@ -104,12 +106,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Install terminal smoke prerequisite
-        run: apt-get update && apt-get install -y --no-install-recommends python3
+        run: bash Scripts/ci/install-prerequisites.sh python3
       - name: Record source identity
         id: source
         uses: ./.github/actions/source-receipt
       - name: Check cache helper
-        run: python3 -B Scripts/ci/test-swift-build-cache.py
+        run: |
+          python3 -B Scripts/ci/test-swift-build-cache.py
+          python3 -B Scripts/ci/test-setup-diagnostics.py
       - name: Identify exact build inputs
         id: build-inputs
         shell: bash

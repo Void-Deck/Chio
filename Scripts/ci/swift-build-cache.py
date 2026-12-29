@@ -6,15 +6,145 @@ only .build/ci-cache, never source contents, test results or verification eviden
 """
 
 import argparse
+from contextlib import contextmanager, suppress
 import hashlib
 import json
 import os
 from pathlib import Path
 import platform
 import re
+import selectors
 import shutil
+import signal
+import stat
 import subprocess
 import sys
+import time
+
+
+PROBE_SECONDS = 30
+PROBE_BYTES = 8 * 1024 * 1024
+METADATA_BYTES = 32 * 1024 * 1024
+
+
+class SetupFailure(Exception):
+    """Only fixed labels and observed numeric statuses may cross the CI boundary."""
+
+    def __init__(self, phase, cause, next_step, observation="", status=2):
+        super().__init__(f"phase={phase} cause={cause} next={next_step}" +
+                         (f" {observation}" if observation else ""))
+        self.status = status
+
+
+class CacheArguments(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, "swift-build-cache: operation=setup phase=arguments "
+                     "cause=invalid-arguments next=check-cache-options\n")
+
+
+@contextmanager
+def setup_phase(phase, next_step):
+    try:
+        yield
+    except FileNotFoundError:
+        raise SetupFailure(phase, "missing-file", next_step) from None
+    except PermissionError:
+        raise SetupFailure(phase, "access-denied", next_step) from None
+    except OSError:
+        raise SetupFailure(phase, "io-failed", next_step) from None
+    except (ValueError, KeyError, TypeError, OverflowError, RuntimeError):
+        raise SetupFailure(phase, "invalid-input", next_step) from None
+
+
+@contextmanager
+def probe_deadline(phase, next_step):
+    # Defer cancellation until the parent owns the new process group.
+    cancelled = None
+
+    def cancel(signum, frame):
+        nonlocal cancelled
+        if cancelled is None:
+            cancelled = signum
+
+    deadline = time.monotonic() + PROBE_SECONDS
+
+    def remaining():
+        if cancelled is not None:
+            raise SetupFailure(phase, "cancelled", "check-job-cancellation",
+                               f"signal={cancelled}", 128 + cancelled)
+        seconds = deadline - time.monotonic()
+        if seconds <= 0:
+            raise SetupFailure(phase, "timeout", next_step, f"timeout={PROBE_SECONDS}s")
+        return min(seconds, 0.1)
+
+    previous = {sig: signal.signal(sig, cancel) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+    try:
+        yield remaining
+        remaining()
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+
+
+def probe(phase, arguments, cwd=None):
+    # The output is a private input to the cache key. Never relay either stream.
+    next_step = "check-checkout" if phase == "git-inventory" else "check-runner-toolchain"
+    with probe_deadline(phase, next_step) as remaining:
+        try:
+            child = subprocess.Popen(arguments, cwd=cwd, start_new_session=True,
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL)
+        except OSError:
+            raise SetupFailure(phase, "cannot-start", next_step, "launch=failed") from None
+        try:
+            output = read_probe(child, phase, next_step, remaining)
+        except BaseException:
+            # Kill only this probe group, including descendants holding the pipe.
+            with suppress(OSError):
+                os.killpg(child.pid, signal.SIGKILL)
+            with suppress(OSError, subprocess.TimeoutExpired):
+                child.wait(timeout=2)
+            raise
+        finally:
+            child.stdout.close()
+
+    status = child.returncode
+    if status:
+        observation = f"signal={-status}" if status < 0 else f"exit={status}"
+        raise SetupFailure(phase, "unknown", next_step, observation)
+    try:
+        return output.decode("utf-8")
+    except UnicodeError:
+        raise SetupFailure(phase, "invalid-output", next_step, "exit=0") from None
+
+
+def read_probe(child, phase, next_step, remaining):
+    output = bytearray()
+    with selectors.DefaultSelector() as streams:
+        streams.register(child.stdout, selectors.EVENT_READ)
+        while True:
+            if not streams.select(remaining()):
+                continue
+            chunk = os.read(child.stdout.fileno(), 65536)
+            if not chunk:
+                break
+            if len(output) + len(chunk) > PROBE_BYTES:
+                raise SetupFailure(phase, "output-limit", next_step)
+            output.extend(chunk)
+    while child.poll() is None:
+        with suppress(subprocess.TimeoutExpired):
+            child.wait(timeout=remaining())
+    return output
+
+
+def read_metadata(path):
+    if not stat.S_ISREG(path.stat().st_mode):
+        raise ValueError("Expected a regular metadata file")
+    with path.open("rb") as stream:
+        data = stream.read(METADATA_BYTES + 1)
+    if len(data) > METADATA_BYTES:
+        raise ValueError("Cache metadata exceeds the size limit")
+    return json.loads(data.decode("utf-8"))
 
 
 class SwiftBuildCache:
@@ -42,8 +172,11 @@ class SwiftBuildCache:
         return digest.hexdigest()
 
     @staticmethod
-    def output(arguments):
-        return subprocess.run(arguments, check=True, capture_output=True, text=True).stdout.strip()
+    def output(phase, arguments):
+        value = probe(phase, arguments).strip()
+        if not value or "\0" in value:
+            raise SetupFailure(phase, "invalid-output", "check-runner-toolchain", "exit=0")
+        return value
 
     @staticmethod
     def reject_symlink(path):
@@ -54,12 +187,15 @@ class SwiftBuildCache:
     def inputs(cls, root):
         # Container jobs can run as a different user from the checkout owner.
         # Trust this checkout for this command without changing global Git state.
-        listed = subprocess.run(
+        listed = probe(
+            "git-inventory",
             ["git", "-c", "safe.directory=" + str(root), "ls-files", "-z",
              "--cached", "--others", "--exclude-standard"],
-            cwd=root, check=True, capture_output=True,
-        ).stdout.decode().split("\0")
-        paths = set(listed) - {""}
+            cwd=root,
+        )
+        if not listed.endswith("\0") or "\0\0" in listed:
+            raise SetupFailure("git-inventory", "invalid-output", "check-checkout", "exit=0")
+        paths = set(listed.split("\0")) - {""}
         # Generated/ignored source and package configuration can affect builds too.
         # Do not follow symlinks, or inventory SwiftPM's own scratch directories.
         for relative in cls.source_roots:
@@ -72,10 +208,10 @@ class SwiftBuildCache:
         inputs = {}
         for relative in sorted(paths):
             path = Path(relative)
+            if not path.parts or path.is_absolute() or ".." in path.parts:
+                raise ValueError("Invalid build input path")
             if path.parts[0] in cls.excluded_roots or relative in cls.excluded_files:
                 continue
-            if path.is_absolute() or ".." in path.parts:
-                raise ValueError("Invalid build input path")
             target = root / path
             cls.reject_symlink(target)
             if not target.is_file():
@@ -89,19 +225,20 @@ class SwiftBuildCache:
     def environment(cls, image):
         selected = shutil.which("swift")
         if selected is None:
-            raise ValueError("Missing Swift compiler")
+            raise SetupFailure("swift-version", "missing-compiler", "check-runner-toolchain",
+                               "launch=failed")
         # Keep argv[0]: the driver selects its mode from the swift symlink name.
         swift = Path(selected).absolute()
         system = platform.system()
         if system == "Darwin":
-            frontend = Path(cls.output(["xcrun", "--find", "swift-frontend"]))
-            clang = Path(cls.output(["xcrun", "--find", "clang"]))
-            sdk_path = Path(cls.output(["xcrun", "--sdk", "macosx", "--show-sdk-path"]))
+            frontend = Path(cls.output("swift-frontend", ["xcrun", "--find", "swift-frontend"]))
+            clang = Path(cls.output("clang", ["xcrun", "--find", "clang"]))
+            sdk_path = Path(cls.output("sdk-path", ["xcrun", "--sdk", "macosx", "--show-sdk-path"]))
             sdk = {
                 "path": str(sdk_path.resolve()),
-                "build": cls.output(["xcrun", "--sdk", "macosx", "--show-sdk-build-version"]),
+                "build": cls.output("sdk-build", ["xcrun", "--sdk", "macosx", "--show-sdk-build-version"]),
                 "settings": cls.file_digest(sdk_path / "SDKSettings.json"),
-                "xcode": cls.output(["xcodebuild", "-version"]),
+                "xcode": cls.output("xcode-version", ["xcodebuild", "-version"]),
             }
         elif system == "Linux":
             if not re.fullmatch(r"docker\.io/library/swift:[\w.-]+@sha256:[0-9a-f]{64}", image):
@@ -111,7 +248,7 @@ class SwiftBuildCache:
             sdk = {
                 "image": image,
                 "os": Path("/etc/os-release").read_text(),
-                "packages": cls.output(["dpkg-query", "-W", "-f=${Package}=${Version}\\n"]),
+                "packages": cls.output("package-inventory", ["dpkg-query", "-W", "-f=${Package}=${Version}\\n"]),
             }
         else:
             raise ValueError("Unsupported cache platform")
@@ -124,12 +261,20 @@ class SwiftBuildCache:
         }
         variables = {key: value for key, value in os.environ.items()
                      if key in names or key.startswith(("SWIFT", "CLANG", "LLVM", "PKG_CONFIG_"))}
+        version = cls.output("swift-version", [str(swift), "--version"])
+        target_info = cls.output("swift-target", [str(swift), "-print-target-info"])
+        try:
+            target = json.loads(target_info)
+            triple = target["target"]["triple"]
+            if not isinstance(triple, str) or not triple.strip():
+                raise ValueError("Missing target triple")
+        except (ValueError, TypeError, KeyError, RecursionError):
+            raise SetupFailure("swift-target", "invalid-output", "check-runner-toolchain", "exit=0") from None
         return {
             "system": system, "architecture": platform.machine(), "sdk": sdk,
             "compilerPath": str(swift), "compilerBinary": str(swift.resolve(strict=True)),
             "compiler": cls.file_digest(swift), "frontend": cls.file_digest(frontend),
-            "clang": cls.file_digest(clang), "version": cls.output([str(swift), "--version"]),
-            "target": json.loads(cls.output([str(swift), "-print-target-info"])),
+            "clang": cls.file_digest(clang), "version": version, "target": target,
             "variables": variables,
             # verify.sh owns the actual commands and is itself a hashed input.
             "builds": {"backend": "default", "configuration": "release",
@@ -158,6 +303,8 @@ class SwiftBuildCache:
     @classmethod
     def checked_environment(cls, prepared):
         environment = prepared["identity"]["environment"]
+        if not isinstance(environment["sdk"], dict):
+            raise ValueError("Invalid SDK identity")
         if cls.environment(environment["sdk"].get("image", "")) != environment:
             raise ValueError("Compiler environment changed after cache preparation")
 
@@ -179,7 +326,7 @@ class SwiftBuildCache:
                 raise ValueError("No exact cache hit")
             record_path = directory / cls.record_name
             cls.reject_symlink(record_path)
-            record = json.loads(record_path.read_text())
+            record = read_metadata(record_path)
             if record["key"] != prepared["key"] or record["inputs"] != inputs:
                 raise ValueError("Cache record does not match current inputs")
             timestamps = record["timestamps"]
@@ -191,21 +338,30 @@ class SwiftBuildCache:
                 cls.reject_symlink(directory / role)
                 if not (directory / role).is_dir():
                     raise ValueError("Missing build role: " + role)
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            cls.discard(root)
-            print("swift-build-cache: cold build: " + str(error))
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            reason = "invalid-record" if is_exact_hit else "cache-miss"
+            cls.cold_build(root, reason)
             return False
         # Validate the entire record before changing any input metadata.
         try:
             for relative, timestamp in timestamps.items():
                 target = root / relative
                 os.utime(target, ns=(target.stat().st_atime_ns, timestamp), follow_symlinks=False)
-        except (OSError, OverflowError) as error:
-            cls.discard(root)
-            print("swift-build-cache: cold build: timestamp restoration failed: " + str(error))
+        except (OSError, OverflowError):
+            cls.cold_build(root, "timestamp-restore-failed")
             return False
         print("swift-build-cache: exact inputs restored; the full gate still runs")
         return True
+
+    @classmethod
+    def cold_build(cls, root, reason):
+        try:
+            cls.discard(root)
+        except (OSError, ValueError):
+            raise SetupFailure("cache-cleanup", reason, "check-cache-directory",
+                               "cleanup=failed") from None
+        print(f"swift-build-cache: operation=restore phase=cache cause={reason} next=cold-build",
+              file=sys.stderr)
 
     @classmethod
     def record(cls, root, prepared):
@@ -220,35 +376,53 @@ class SwiftBuildCache:
                   "timestamps": {relative: (root / relative).stat().st_mtime_ns for relative in inputs}}
         target = directory / cls.record_name
         cls.reject_symlink(target)
-        target.write_text(json.dumps(record, sort_keys=True) + "\n")
+        with setup_phase("write-record", "check-cache-directory"):
+            target.write_text(json.dumps(record, sort_keys=True) + "\n")
 
     @classmethod
     def verify(cls, root, prepared):
         cls.checked_inputs(root, prepared)
         cls.checked_environment(prepared)
         cls.reject_symlink(root / cls.cache_directory)
-        return subprocess.run(["bash", "Scripts/ci/verify.sh"], cwd=root, check=False).returncode
+        # The release gate owns its logs and deadlines. Only setup probes are captured.
+        try:
+            return subprocess.run(["bash", "Scripts/ci/verify.sh"], cwd=root, check=False).returncode
+        except OSError:
+            raise SetupFailure("release-gate", "cannot-start", "check-bash", "launch=failed") from None
 
     @classmethod
     def main(cls):
-        parser = argparse.ArgumentParser(description=__doc__)
+        parser = CacheArguments(description=__doc__)
         parser.add_argument("operation", choices=["prepare", "restore", "record", "verify"])
         parser.add_argument("--identity", type=Path, required=True, help="Job-local file outside the checkout")
         parser.add_argument("--repository", default="Void-Deck/Chio")
         parser.add_argument("--image", default="")
         parser.add_argument("--hit", choices=["true", "false", ""], default="")
         arguments = parser.parse_args()
-        root = Path.cwd().resolve()
-        cls.reject_symlink(arguments.identity.absolute())
-        identity_path = arguments.identity.resolve()
-        if identity_path == root or root in identity_path.parents:
-            raise ValueError("Prepared identity must be outside the checkout")
+        try:
+            return cls.run(arguments)
+        except SetupFailure as failure:
+            print(f"swift-build-cache: operation={arguments.operation} {failure}", file=sys.stderr)
+            return failure.status
+
+    @classmethod
+    def run(cls, arguments):
+        with setup_phase("identity-path", "check-job-temp-directory"):
+            root = Path.cwd().resolve()
+            cls.reject_symlink(arguments.identity.absolute())
+            identity_path = arguments.identity.resolve()
+            if identity_path == root or root in identity_path.parents:
+                raise ValueError("Prepared identity must be outside the checkout")
         if arguments.operation == "prepare":
-            prepared = cls.prepare(root, arguments.repository, arguments.image)
-            identity_path.write_text(json.dumps(prepared, sort_keys=True) + "\n")
+            with setup_phase("build-inputs", "check-checkout-and-toolchain"):
+                prepared = cls.prepare(root, arguments.repository, arguments.image)
+            with setup_phase("write-identity", "check-job-temp-directory"):
+                identity_path.write_text(json.dumps(prepared, sort_keys=True) + "\n")
             print("key=" + prepared["key"])
-        else:
-            prepared = json.loads(identity_path.read_text())
+            return 0
+        with setup_phase("read-identity", "check-prepared-identity"):
+            prepared = read_metadata(identity_path)
+        with setup_phase("build-inputs", "check-checkout-and-toolchain"):
             if arguments.operation == "restore":
                 cls.restore(root, prepared, arguments.hit == "true")
             elif arguments.operation == "record":
@@ -259,8 +433,4 @@ class SwiftBuildCache:
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(SwiftBuildCache.main())
-    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
-        print("swift-build-cache: " + str(error), file=sys.stderr)
-        sys.exit(2)
+    sys.exit(SwiftBuildCache.main())

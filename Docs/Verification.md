@@ -1653,6 +1653,7 @@ repository root:
 
 ```sh
 python3 -B Scripts/ci/test-swift-build-cache.py
+python3 -B Scripts/ci/test-setup-diagnostics.py
 bash Scripts/ci/verify.sh
 ```
 
@@ -1762,6 +1763,16 @@ inputs. It does not qualify the new component provenance or its hosted loading.
 Fresh Linux/macOS receipt and full product execution remain required for the
 new exported copy. The original Linux crash's precise cause remains unproved.
 
+### Runner prerequisites
+
+The Linux, rules and opt-in static Linux jobs install their existing tools
+inside their assigned containers. [The installer](../Scripts/ci/install-prerequisites.sh)
+requires [a complete APT refresh](https://manpages.ubuntu.com/manpages/noble/man8/apt-get.8.html)
+before installation. Each operation gets five minutes, then ten seconds to
+stop. A failure reports the operation, observed status and next check without
+printing repository URLs or package-manager output. A failed refresh stops
+the job before installation. No separate readiness run is required.
+
 ### Exact-input CI build cache
 
 `verify.sh` uses separate release scratch paths: `.build/ci-cache/tests` for both
@@ -1790,6 +1801,15 @@ owner; this exception changes neither global Git configuration nor other command
 Map probes disable generated Python bytecode so imports cannot change the input
 inventory. Script source remains an input.
 
+Each job checks its own tools and checkout before using cached builds.
+The helper reserves preparation stdout for the cache key and keeps the full
+identity in a job-local file outside the checkout. Each setup command gets
+30 seconds and 8 MiB of stdout. Its stderr is discarded. Cache metadata reads
+are limited to 32 MiB per file. Setup failures report the operation, phase,
+safe cause or `unknown`, next check and observed status when available.
+Cancellation stops the active probe group. The release gate still owns its
+normal log streams, deadlines and exit status.
+
 There are no broad restore keys. An exact hit must also have a matching input
 record and complete, valid source timestamps before the helper restores mtimes.
 It never restores source bytes. A miss or invalid record discards only the owned
@@ -1805,7 +1825,9 @@ as passing test evidence. Caches save only after successful verification.
 
 The helper regressions use temporary Git repositories and controlled compiler
 identity fixtures. They establish input invalidation, metadata validation,
-cleanup boundaries and gate failure propagation. They do not establish Swift
+cleanup boundaries and gate failure propagation. The setup tests also inject
+hostile output, cancellation and package failures using local stand-ins.
+They do not contact package feeds or establish Swift
 incremental behavior or cache transport performance. Qualification must measure
 cold and warm full gates, including production builds, on macOS and Linux, plus
 archive size, save/restore time and a restored archive run. Local archive success
