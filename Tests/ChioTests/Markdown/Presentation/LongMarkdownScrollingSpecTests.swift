@@ -185,19 +185,19 @@ private final class ScrolledScreens {
 
     func resize(to size: CellSize, at location: SourceLocation = #_sourceLocation) throws {
         self.size = size
-        try showPage(reader.document)
+        updateExpectedPage(reader.document)
         for screen in [reportScreen, blankScreen] { try screen.resize(to: size) }
         try checkScreen("width \(size.width)", at: location)
     }
 
     func show(_ document: MarkdownDocument, at location: SourceLocation = #_sourceLocation) throws {
         reader.document = document
-        try showPage(document)
+        updateExpectedPage(document)
         for screen in [reportScreen, blankScreen] { try screen.render() }
         try checkScreen("new document", at: location)
     }
 
-    private func showPage(_ document: MarkdownDocument) throws {
+    private func updateExpectedPage(_ document: MarkdownDocument) {
         page = ReportReader.page(document, width: size.width - 1)
         blank.height = page.size.height
     }
