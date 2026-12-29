@@ -194,11 +194,13 @@ application work. These examples do not establish product parity.
 | Path | Responsibility |
 | --- | --- |
 | `Sources/Chio/<Component>/Domain` | Immutable values and pure rules belonging to that component or shared foundation |
-| `Sources/Chio/<Component>/Protocol` | Component substitution contracts, such as map source adapters |
-| `Sources/Chio/<Component>/Execution` | Explicit resource owners and effects, including file loading and map acquisition/preparation |
+| `Sources/Chio/<Component>/Protocol` | Component substitution contracts |
+| `Sources/Chio/<Component>/Execution` | Explicit resource owners and effects, including file loading |
 | `Sources/Chio/<Component>/Serialization` | Component codecs and source normalization |
 | `Sources/Chio/<Component>/Presentation` | Views, native control styles and environment integration |
-| `Sources/ChioMaps/<Responsibility>`, `Sources/ChioMarkdown/<Responsibility>` | Each module owns one component, with responsibility folders at its root |
+| `Sources/ChioMaps/Presentation`, `Sources/ChioMarkdown/Presentation` | Source roots for MapView and MarkdownView |
+| `Sources/ChioMaps/Protocol`, `Sources/ChioMaps/Serialization` | Map provider and source adapter contracts, map data codecs and source normalization |
+| `Sources/ChioMaps/Execution` | Map preparation, tile acquisition and storage, and network service adapters |
 | `Examples/AgentDashboard` | Local models, workflows/views and thin entry point |
 | `Examples/Maps`, `Tests/ChioMapTests` | Maps consuming the public API, offline fixtures, opt-in online acquisition and integration checks |
 | `Tests/ChioTests/<Component>/<Responsibility>` | Focused library suites matching their source owner |
@@ -221,15 +223,13 @@ owns its nested annotations. Instrumentation retains shared native control style
 Forms, Composition and Feedback retain related styles and presentation. Only
 populated responsibility groups exist. Examples keep their application structure.
 
-The [library guide](../Sources/Chio/README.md) links the core public views and the
+The [Chio guide](../Sources/Chio/README.md) links the public views, including those in the
 [maps](../Sources/ChioMaps/README.md) and [Markdown](../Sources/ChioMarkdown/README.md)
-libraries. Core views have source-root READMEs and nested entries under Chio in
-[.documentation-rules.json](../.documentation-rules.json). Each optional library
-has one public view and documents it at the library root. Forms owns FormField;
-Composition owns StatusBar. Each is the sole public view at that source root, with
-its related styles. The library, all four example applications and static showcase
-also have source-root guides. Private implementation targets, native SwiftTUI
-controls, supporting styles and internal spikes do not become public components.
+libraries. Each public view has a source-root README and a nested entry under
+its library in [.documentation-rules.json](../.documentation-rules.json).
+Forms owns FormField and Composition owns StatusBar, each with its related styles.
+Private implementation targets, native SwiftTUI controls, supporting styles and
+internal spikes do not become public components.
 
 Source links follow this organization. Inbox review payloads and recorded demos
 retain their fixed synthetic file paths; those are displayed snapshot content,

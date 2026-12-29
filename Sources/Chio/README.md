@@ -53,9 +53,9 @@ These directories remain part of the single `Chio` module.
 | `KeyHints` | [KeyHints](KeyHints/README.md) |
 | `PageControl` | [Pagination](Pagination/README.md) |
 
-Use the [`ChioMaps` product and import](../ChioMaps/README.md) for `MapView`
-and the [`ChioMarkdown` product and import](../ChioMarkdown/README.md) for
-`MarkdownView`.
+See [MapView](../ChioMaps/Presentation/README.md) and
+[MarkdownView](../ChioMarkdown/Presentation/README.md) for the views in the
+optional libraries.
 
 ## Ownership and verification
 

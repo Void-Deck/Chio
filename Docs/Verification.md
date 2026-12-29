@@ -566,11 +566,13 @@ The copied checker discovers immediate children only under these explicit
 roots, so the upstream-owned checker modules are outside Chio's documentation
 inventory. No exclusion or scope change is needed for the reviewed copy.
 
-The deliverable inventory includes the Chio library, its eighteen public views,
-four example applications, the static showcase and the ChioPerf benchmark.
-Each view has a distinct real source root and its own `README.md`; the library
-is its declared parent. The [library guide](../Sources/Chio/README.md) links those
-views, and [source ownership](Design.md#source-ownership) explains their boundaries.
+The checker covers 71 documents, 16 modules and 27 deliverables. Chio, ChioMaps
+and ChioMarkdown have eighteen public views between them (sixteen, one and one).
+Each view has a distinct source root and README, with its library as its declared
+parent. The inventory also covers four example applications, the static showcase
+and the ChioPerf benchmark. The [library guide](../Sources/Chio/README.md) links
+the views, and [source ownership](Design.md#source-ownership) explains their
+boundaries.
 
 Schema 2 rejects duplicate roots, invalid parents, missing or blank READMEs,
 symlinks and invalid local Markdown file destinations. Module discovery still

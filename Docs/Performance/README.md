@@ -71,6 +71,19 @@ bash Scripts/perf/run-baseline.sh HEAD .build/chio-perf/current.json \
   --compare Docs/Performance/baseline.json
 ```
 
+Changes to the workload catalog or sample runner change the shared workload
+fingerprint. A retained report with the previous fingerprint is no longer
+comparable, even for scenarios with the same ID. ChioPerf exits with an error
+when zero workloads match. Rebuild the older revision from the candidate
+checkout so both fresh reports use the current harness:
+
+```sh
+bash Scripts/perf/run-baseline.sh 17ad4aa7721a41d3cb3ae97e53d88c0db34ee380 \
+  .build/chio-perf/rebuilt.json
+bash Scripts/perf/run-baseline.sh HEAD .build/chio-perf/current.json \
+  --compare .build/chio-perf/rebuilt.json
+```
+
 Check `environment.machineModel` and `build.swiftVersion` in both JSON reports.
 The Markdown summary warns about compiler differences. Check the machine model
 manually. Comparisons across machine models or compilers are advisory only.

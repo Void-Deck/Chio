@@ -127,7 +127,7 @@ let package = Package(
         .target(
             name: "ChioMaps",
             dependencies: ["Chio", "ChioFileSystem", .product(name: "SwiftTUIViews", package: "swift-tui")],
-            exclude: ["README.md"]
+            exclude: ["README.md", "Presentation/README.md"]
         ),
         .target(
             name: "ChioMarkdown",
@@ -138,7 +138,7 @@ let package = Package(
                 .product(name: "TreeSitter", package: "tree-sitter"),
                 .product(name: "TreeSitterSwift", package: "tree-sitter-swift"),
             ],
-            exclude: ["README.md"]
+            exclude: ["README.md", "Presentation/README.md"]
         ),
         .executableTarget(
             name: "ChioDashboard",

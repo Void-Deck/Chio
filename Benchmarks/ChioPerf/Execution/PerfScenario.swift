@@ -8,6 +8,7 @@ enum PerfError: Error, CustomStringConvertible {
     case invalidBuildProvenance
     case unknownScenario(String)
     case invalidBaseline
+    case noMatchingWorkloads
     case noMeasurements(String)
     case missingContent(String, [String])
     case scenarioFailures(Int)
@@ -21,6 +22,8 @@ enum PerfError: Error, CustomStringConvertible {
         case .invalidBuildProvenance: "Embedded build provenance is invalid."
         case .unknownScenario(let prefix): "No scenario starts with \(prefix)."
         case .invalidBaseline: "Baseline has an unsupported schema or duplicate scenario IDs."
+        case .noMatchingWorkloads:
+            "No workloads match the baseline. Measure the same scenario in both reports with the same harness."
         case .noMeasurements(let id): "\(id) recorded no initial render measurements."
         case .missingContent(let id, let lines):
             "\(id) did not present its expected content. Raster excerpt: \(lines.joined(separator: " | "))"

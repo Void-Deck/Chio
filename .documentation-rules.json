@@ -171,8 +171,18 @@
       "root": "Sources/ChioMaps"
     },
     {
+      "id": "Chio.MapView",
+      "root": "Sources/ChioMaps/Presentation",
+      "parent": "ChioMaps"
+    },
+    {
       "id": "ChioMarkdown",
       "root": "Sources/ChioMarkdown"
+    },
+    {
+      "id": "Chio.MarkdownView",
+      "root": "Sources/ChioMarkdown/Presentation",
+      "parent": "ChioMarkdown"
     },
     {
       "id": "Chio.MeasurementGauge",

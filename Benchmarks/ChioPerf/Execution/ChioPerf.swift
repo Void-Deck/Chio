@@ -52,13 +52,18 @@ enum ChioPerf {
                 failures.append(PerfFailure(scenario: scenario.workload.id, reason: reason))
             }
         }
+        // Keep the measurements available even when the comparison fails.
+        let comparison = baseline.map { baseline in
+            Result { try PerfComparison(baseline: baseline, current: measurements, measuredRuns: options.runs) }
+        }
         let report = PerfReport(
             schema: PerfReport.currentSchema, build: build, environment: environment, measuredRuns: options.runs,
             elapsedSeconds: began.duration(to: .now).milliseconds / 1000,
             skipped: skipped, failures: failures, scenarios: measurements,
-            comparison: baseline.map { PerfComparison(baseline: $0, current: measurements, measuredRuns: options.runs) }
+            comparison: comparison.flatMap { try? $0.get() }
         )
         try writeReport(report, to: options.output)
+        _ = try comparison?.get()
         if !failures.isEmpty { throw PerfError.scenarioFailures(failures.count) }
         #else
         throw PerfError.releaseRequired
