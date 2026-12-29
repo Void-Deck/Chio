@@ -1769,7 +1769,8 @@ The Linux, rules and opt-in static Linux jobs install their existing tools
 inside their assigned containers. [The installer](../Scripts/ci/install-prerequisites.sh)
 requires [a complete APT refresh](https://manpages.ubuntu.com/manpages/noble/man8/apt-get.8.html)
 before installation. Each operation gets five minutes, then ten seconds to
-stop. A failure reports the operation, observed status and next check without
+stop. Cancelling the installer forwards termination to the package group.
+A failure reports the operation, observed status and next check without
 printing repository URLs or package-manager output. A failed refresh stops
 the job before installation. No separate readiness run is required.
 
@@ -1827,6 +1828,7 @@ The helper regressions use temporary Git repositories and controlled compiler
 identity fixtures. They establish input invalidation, metadata validation,
 cleanup boundaries and gate failure propagation. The setup tests also inject
 hostile output, cancellation and package failures using local stand-ins.
+Linux exercises package cancellation with GNU `timeout` and a fake installer.
 They do not contact package feeds or establish Swift
 incremental behavior or cache transport performance. Qualification must measure
 cold and warm full gates, including production builds, on macOS and Linux, plus

@@ -2,18 +2,43 @@
 # Bootstrap the existing Noble jobs before Python is available.
 set -euo pipefail
 
+cancel_setup() {
+  local signal="$1"
+  if [[ -z "$monitor" ]]; then
+    # A signal can arrive between starting timeout and assigning $!.
+    pending="$signal"
+    return
+  fi
+  trap '' HUP INT TERM
+  # GNU timeout forwards TERM to the package group and enforces --kill-after.
+  kill -TERM "$monitor" 2>/dev/null || true
+  wait "$monitor" 2>/dev/null || true
+  printf 'CI setup failed operation=%s signal=%s cause=cancelled next=check-job-cancellation\n' \
+    "$operation" "$signal" >&2
+  exit "$((128 + signal))"
+}
+
 run_apt() {
-  local operation="$1" next="$2" cause=unknown status
+  local operation="$1" next="$2" cause=unknown status=0 monitor='' pending=''
   shift 2
-  if { timeout --kill-after=10s 300s apt-get "$@"; } >/dev/null 2>&1; then
+  trap 'cancel_setup 1' HUP
+  trap 'cancel_setup 2' INT
+  trap 'cancel_setup 15' TERM
+  timeout --kill-after=10s 300s apt-get "$@" >/dev/null 2>&1 &
+  monitor=$!
+  if [[ -n "$pending" ]]; then
+    cancel_setup "$pending"
+  fi
+  wait "$monitor" 2>/dev/null || status=$?
+  trap - HUP INT TERM
+  if [[ "$status" -eq 0 ]]; then
     return 0
-  else
-    status=$?
   fi
   case "$status" in
     124) cause=timeout-300s ;;
     125) cause=timeout-tool-failed; next=check-coreutils ;;
     126|127) cause=launch-failed; next=check-apt-and-coreutils ;;
+    137) cause=timeout-or-sigkill; next=check-job-deadline-and-resources ;;
   esac
   printf 'CI setup failed operation=%s exit=%s cause=%s next=%s\n' \
     "$operation" "$status" "$cause" "$next" >&2

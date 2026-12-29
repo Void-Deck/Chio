@@ -98,20 +98,24 @@ def probe(phase, arguments, cwd=None):
             raise SetupFailure(phase, "cannot-start", next_step, "launch=failed") from None
         try:
             output = read_probe(child, phase, next_step, remaining)
-        except BaseException:
-            # Kill only this probe group, including descendants holding the pipe.
-            with suppress(OSError):
-                os.killpg(child.pid, signal.SIGKILL)
-            with suppress(OSError, subprocess.TimeoutExpired):
-                child.wait(timeout=2)
-            raise
+            if child.returncode:
+                status = child.returncode
+                observation = f"signal={-status}" if status < 0 else f"exit={status}"
+                raise SetupFailure(phase, "unknown", next_step, observation)
         finally:
-            child.stdout.close()
+            # The leader can exit with descendants holding or closing its pipe.
+            # A cleanup error must not replace a process failure.
+            failed = sys.exc_info()[0] is not None
+            try:
+                with suppress(ProcessLookupError):
+                    os.killpg(child.pid, signal.SIGKILL)
+                child.wait(timeout=2)
+            except (OSError, subprocess.TimeoutExpired):
+                if not failed:
+                    raise SetupFailure(phase, "cleanup-failed", "check-runner-processes") from None
+            finally:
+                child.stdout.close()
 
-    status = child.returncode
-    if status:
-        observation = f"signal={-status}" if status < 0 else f"exit={status}"
-        raise SetupFailure(phase, "unknown", next_step, observation)
     try:
         return output.decode("utf-8")
     except UnicodeError:
@@ -123,7 +127,11 @@ def read_probe(child, phase, next_step, remaining):
     with selectors.DefaultSelector() as streams:
         streams.register(child.stdout, selectors.EVENT_READ)
         while True:
+            if child.poll():
+                return output
             if not streams.select(remaining()):
+                if child.returncode == 0:
+                    raise SetupFailure(phase, "unclosed-output", next_step, "exit=0")
                 continue
             chunk = os.read(child.stdout.fileno(), 65536)
             if not chunk:

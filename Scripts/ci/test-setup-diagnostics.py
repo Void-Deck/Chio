@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise CI setup diagnostics through the cache and package installer CLIs."""
 
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,7 @@ HOSTILE = b"fixture-sensitive-value\n::error::fixture workflow command\r\n\xff"
 HOSTILE_PATH = "fixture-sensitive-path\n::warning::fixture workflow path"
 
 COMPILER_PROBE = r'''
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -32,6 +34,30 @@ tool = Path(sys.argv[0]).stem
 args = sys.argv[1:]
 fault = os.environ.get("FIXTURE_COMPILER_FAULT")
 if tool == "swift" and args == ["--version"]:
+    if fault in ("descendant-with-stdout", "descendant-without-stdout"):
+        ready_read, ready_write = os.pipe()
+        if os.fork() == 0:
+            os.close(ready_read)
+            with open(os.devnull, "wb") as null:
+                os.dup2(null.fileno(), 2)
+                if fault == "descendant-without-stdout":
+                    os.dup2(null.fileno(), 1)
+            stop = Path(os.environ["FIXTURE_STOP_PROBE"])
+            with open(os.environ["FIXTURE_DESCENDANT_LOCK"], "wb") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                os.write(ready_write, b"1")
+                os.close(ready_write)
+                deadline = time.monotonic() + 12
+                while time.monotonic() < deadline and not stop.exists():
+                    time.sleep(0.02)
+            os._exit(0)
+        os.close(ready_write)
+        ready = os.read(ready_read, 1)
+        os.close(ready_read)
+        if ready != b"1":
+            sys.exit(99)
+        os.write(2, HOSTILE)
+        sys.exit(23)
     if fault == "live":
         marker = Path(os.environ["FIXTURE_PROBE_PID"])
         stop = Path(os.environ["FIXTURE_STOP_PROBE"])
@@ -78,9 +104,12 @@ else:
 '''
 
 APT_GET = r'''
+import fcntl
 import json
 import os
+from pathlib import Path
 import sys
+import time
 
 args = sys.argv[1:]
 with open(os.environ["FIXTURE_APT_CALLS"], "a", encoding="utf-8") as calls:
@@ -89,6 +118,16 @@ os.write(1, HOSTILE)
 os.write(2, HOSTILE)
 
 if "update" in args:
+    if os.environ.get("FIXTURE_APT_FAULT") == "live":
+        marker = Path(os.environ["FIXTURE_PROBE_READY"])
+        stop = Path(os.environ["FIXTURE_STOP_PROBE"])
+        with open(os.environ["FIXTURE_PACKAGE_LOCK"], "wb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            marker.touch()
+            deadline = time.monotonic() + 12
+            while time.monotonic() < deadline and not stop.exists():
+                time.sleep(0.02)
+        sys.exit(99)
     strict = (
         "APT::Update::Error-Mode=any" in args
         or "-oAPT::Update::Error-Mode=any" in args
@@ -152,14 +191,14 @@ class SetupDiagnosticsTestCase(unittest.TestCase):
         )
         tool.chmod(0o755)
 
-    def run_command(self, *command, cwd):
+    def run_command(self, *command, cwd, timeout=15):
         return subprocess.run(
             command,
             cwd=cwd,
             env=self.environment,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=15,
+            timeout=timeout,
             check=False,
         )
 
@@ -266,6 +305,35 @@ class CacheSetupTests(SetupDiagnosticsTestCase):
                 )
                 self.assertFalse(self.identity.exists(), "failed prepare stored an identity")
 
+    def test_failed_probe_cleans_up_descendant_with_or_without_stdout(self):
+        for fault in ("descendant-with-stdout", "descendant-without-stdout"):
+            with self.subTest(fault=fault):
+                lock_path = self.root / (fault + ".lock")
+                stop_probe = self.root / (fault + ".stop")
+                self.environment.update(
+                    FIXTURE_COMPILER_FAULT=fault,
+                    FIXTURE_DESCENDANT_LOCK=str(lock_path),
+                    FIXTURE_STOP_PROBE=str(stop_probe),
+                )
+
+                try:
+                    try:
+                        result = self.run_command(
+                            *self.cache_command("prepare"), cwd=self.checkout, timeout=6
+                        )
+                    except subprocess.TimeoutExpired:
+                        self.fail("failed probe did not report its exit promptly")
+                    self.assert_setup_failure(
+                        result, b"prepare", b"phase=swift-version", b"exit=23"
+                    )
+                    with lock_path.open("rb") as lock:
+                        try:
+                            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        except BlockingIOError:
+                            self.fail("failed probe left a running descendant")
+                finally:
+                    stop_probe.touch()
+
     def test_cancelling_live_probe_reports_signal_and_reaps_child(self):
         probe_pid_path = self.root / "probe-pid"
         stop_probe = self.root / "stop-probe"
@@ -359,11 +427,11 @@ class PackageSetupTests(SetupDiagnosticsTestCase):
         self.write_tool("apt-get", APT_GET)
         self.write_tool("timeout", GNU_TIMEOUT)
 
+    def install_command(self):
+        return ("/bin/bash", str(SCRIPTS / "install-prerequisites.sh"), "python3", "libc6")
+
     def install(self):
-        return self.run_command(
-            "/bin/bash", str(SCRIPTS / "install-prerequisites.sh"), "python3", "libc6",
-            cwd=self.root,
-        )
+        return self.run_command(*self.install_command(), cwd=self.root)
 
     def apt_calls(self):
         self.assertTrue(self.calls.is_file(), "installer did not invoke the package tool")
@@ -410,6 +478,69 @@ class PackageSetupTests(SetupDiagnosticsTestCase):
             "package index status did not identify the deadline",
         )
         self.assertFalse(self.calls.exists(), "package tool ran after the index deadline")
+
+    def test_cancelled_index_stops_package_child_under_gnu_timeout(self):
+        system_timeout = shutil.which("timeout", path=os.defpath)
+        if sys.platform == "darwin" and system_timeout is None:
+            self.skipTest("macOS system GNU timeout unavailable")
+        self.assertIsNotNone(system_timeout, "system GNU timeout is required")
+        version = self.run_command(system_timeout, "--version", cwd=self.root, timeout=3)
+        has_gnu_timeout = version.returncode == 0 and b"GNU coreutils" in version.stdout
+        if sys.platform == "darwin" and not has_gnu_timeout:
+            self.skipTest("macOS system timeout is not GNU coreutils")
+        self.assertTrue(has_gnu_timeout, "system timeout is not GNU coreutils")
+        tool = self.tools / "timeout"
+        tool.unlink()
+        tool.symlink_to(system_timeout)
+
+        ready = self.root / "package-ready"
+        lock_path = self.root / "package.lock"
+        stop_probe = self.root / "stop-package"
+        self.environment.update(
+            FIXTURE_APT_FAULT="live",
+            FIXTURE_PROBE_READY=str(ready),
+            FIXTURE_PACKAGE_LOCK=str(lock_path),
+            FIXTURE_STOP_PROBE=str(stop_probe),
+        )
+
+        with subprocess.Popen(
+            self.install_command(),
+            cwd=self.root,
+            env=self.environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        ) as installer:
+            try:
+                deadline = time.monotonic() + 3
+                while not ready.exists():
+                    if installer.poll() is not None or time.monotonic() >= deadline:
+                        self.fail("package index did not reach its waiting point")
+                    time.sleep(0.02)
+
+                installer.send_signal(signal.SIGTERM)
+                try:
+                    stdout, stderr = installer.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    self.fail("package installer did not cancel promptly")
+
+                self.assertEqual(installer.returncode, 143)
+                self.assertTrue(not stdout, "cancelled package setup produced stdout")
+                self.assert_safe_diagnostic(
+                    stderr, b"operation=package-index", b"signal=15", b"cause=cancelled", b"next="
+                )
+                calls = self.apt_calls()
+                self.assertEqual(len(calls), 1, "package installation ran after cancellation")
+                self.assertTrue("update" in calls[0], "cancelled operation was not index refresh")
+                with lock_path.open("rb") as lock:
+                    try:
+                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        self.fail("cancelled installer left a running package process")
+            finally:
+                stop_probe.touch()
+                if installer.poll() is None:
+                    installer.kill()
+                    installer.wait(timeout=3)
 
     def test_success_preserves_package_arguments_and_stays_quiet(self):
         result = self.install()
