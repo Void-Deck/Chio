@@ -18,7 +18,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install verification tools
-        run: apt-get update && apt-get install -y --no-install-recommends python3 file binutils
+        run: bash Scripts/ci/install-prerequisites.sh python3 file binutils
       - name: Install matching Static Linux SDK
         run: |
           bash Scripts/check-swift-version.sh
