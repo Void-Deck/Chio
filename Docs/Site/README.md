@@ -50,7 +50,7 @@ gaps and supplied events without clinical interpretation. See the
 The hero's “Now with Motion” badge opens Maps in the catalog. A matching
 ribbon marks recordings that show SwiftTUI motion through Chio styles and views.
 Chio 0.4.0 includes the refreshed gallery. See the
-[published installation instructions](../Releases/0.4.0.md#installation-and-migration).
+[installation instructions](../Releases/0.5.0.md#installation-and-migration).
 Tabs and Text entry sit under Native styles, with the same theme selector,
 playback and downloads as the other entries. Timed instruments and Metrics
 show larger reading changes, and the Waveform clip holds each glide at rest

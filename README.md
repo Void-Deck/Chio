@@ -26,7 +26,7 @@ before relying on it.
 
 ## Build with Chio
 
-The current source exports three products in one SwiftPM package.
+Chio 0.5.0 exports three products from one SwiftPM package.
 
 | Component | SwiftPM product | Swift import |
 | --- | --- | --- |
@@ -71,19 +71,17 @@ owns migration and qualification evidence.
 Requires **Swift 6.4+**, on **macOS 15+ or Linux**. Repository development and CI use
 the **6.4 release compiler line** in [`.swift-version`](.swift-version); see
 [compiler selection](Docs/Verification.md#repository-compiler-selection).
-[Chio 0.4.0](https://github.com/Void-Deck/Chio/releases/tag/v0.4.0) is published at
-`b9d188050cc1df0c214bcec7449e2ab8b3a4a707`. Install that immutable revision:
+Install [Chio 0.5.0](https://github.com/Void-Deck/Chio/releases/tag/v0.5.0):
 
 ```swift
-.package(url: "https://github.com/Void-Deck/Chio.git",
-         revision: "b9d188050cc1df0c214bcec7449e2ab8b3a4a707")
+.package(url: "https://github.com/Void-Deck/Chio.git", revision: "v0.5.0")
 ```
 
-Direct SwiftTUI dependencies for this published revision must use `exact: "0.27.0"`.
+Direct SwiftTUI dependencies for this release must use `exact: "0.27.0"`.
 Resolve the manifest and lockfile together. Version-based Chio requirements remain
 unsupported by the revision-pinned dependency graph.
-[Migration and verification](Docs/Releases/0.4.0.md) describe the release and its limits.
-From a checkout of `v0.4.0`:
+[Migration and limits](Docs/Releases/0.5.0.md) describe the release.
+From a checkout of `v0.5.0`:
 
 ```sh
 swift run -c release chio-dashboard

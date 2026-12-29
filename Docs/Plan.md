@@ -23,8 +23,8 @@ uses maps. The split lets applications select the components they use.
 [release record](Releases/0.4.0.md) covers installation, migration and limits.
 Direct SwiftTUI requirements use `exact: "0.27.0"`.
 
-Consumer upgrades to Chio 0.4.0 are in progress. Each consumer owns its
-upgrade and application qualification.
+All five known consumers moved to 0.4.0. [Chio 0.5.0](Releases/0.5.0.md) follows
+it, and each consumer owns its upgrade and application qualification.
 
 ## Delivered maintenance: SwiftTUI 0.27.0
 

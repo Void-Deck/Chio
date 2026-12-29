@@ -9,25 +9,23 @@ rendering, layout, state, input, focus, and scrolling.
 Applications also depend on SwiftTUI for the native views and runtime.
 See [Package.swift](../Package.swift) for the
 current dependency pins and [the design](Design.md) for interaction contracts.
-The published [0.4.0 release](https://github.com/Void-Deck/Chio/releases/tag/v0.4.0)
-uses these immutable requirements:
+The [0.5.0 release](https://github.com/Void-Deck/Chio/releases/tag/v0.5.0)
+uses these requirements:
 
 ```swift
-.package(url: "https://github.com/Void-Deck/Chio.git",
-         revision: "b9d188050cc1df0c214bcec7449e2ab8b3a4a707"),
+.package(url: "https://github.com/Void-Deck/Chio.git", revision: "v0.5.0"),
 .package(url: "https://github.com/SwiftTUI/swift-tui.git",
          exact: "0.27.0"),
 ```
 
 Resolve the manifest and `Package.resolved` together. The
-[0.4.0 release record](Releases/0.4.0.md) owns migration and verification evidence.
-Consumer upgrades to Chio 0.4.0 are in progress.
-SwiftPM version requirements such as `from: "0.4.0"` cannot consume this revision-pinned graph.
+[0.5.0 release record](Releases/0.5.0.md) covers migration and limits.
+SwiftPM version requirements such as `from: "0.5.0"` cannot consume this revision-pinned graph.
 See the [migration notes](Releases/0.2.0.md#migration-from-010) when upgrading from 0.1.0.
 
 ## Module migration
 
-The current source exports three products. Chio 0.4.0 exports all of these
+Chio 0.5.0 exports three products. Chio 0.4.0 exports all of these
 components through `Chio`.
 
 | Components | Target dependency | Swift import |
@@ -36,7 +34,7 @@ components through `Chio`.
 | Maps and their adapters | `.product(name: "ChioMaps", package: "Chio")` | `import ChioMaps` |
 | Markdown documents, highlighting and views | `.product(name: "ChioMarkdown", package: "Chio")` | `import ChioMarkdown` |
 
-When moving from 0.4.0 to a revision with the split, add the corresponding product
+When moving from 0.4.0 to 0.5.0, add the corresponding product
 and import to each target and file that uses maps or Markdown. Update explicit
 module qualifiers such as `Chio.MapView` to `ChioMaps.MapView`. Keep the
 `Chio` product and import wherever you use shared styles or controls. Apps
