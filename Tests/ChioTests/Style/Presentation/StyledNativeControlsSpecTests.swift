@@ -40,7 +40,6 @@ struct StyledNativeControlsSpecTests {
         try #expect(styled != frame(of: control.view().style(.default)))
     }
 
-    // Chio's styles for these controls have no colours of their own, so the application picks a native style.
     @Test("A native list, slider or stepper style inside the subtree replaces Chio's")
     func applicationNativeStyle() throws {
         let list = NativeControl.list.view().listStyle(InsetGroupedListStyle())
@@ -134,13 +133,12 @@ enum NativeControl: String, CaseIterable, Sendable {
         case .toggle:
             let toggle = Toggle("Weekly summary", isOn: .constant(true))
             return style.map { AnyView(toggle.toggleStyle(ChioToggleStyle(theme: $0))) } ?? AnyView(toggle)
-        // Slider and stepper styles take no theme. They read it from the environment.
         case .slider:
             let slider = Slider("Goal", value: .constant(3), in: 0...7)
-            return style.map { AnyView(slider.sliderStyle(ChioSliderStyle()).environment(\.chioStyle, $0)) } ?? AnyView(slider)
+            return style.map { AnyView(slider.sliderStyle(ChioSliderStyle(theme: $0))) } ?? AnyView(slider)
         case .stepper:
             let stepper = Stepper("Goal", value: .constant(3), in: 0...7)
-            return style.map { AnyView(stepper.stepperStyle(ChioStepperStyle()).environment(\.chioStyle, $0)) } ?? AnyView(stepper)
+            return style.map { AnyView(stepper.stepperStyle(ChioStepperStyle(theme: $0))) } ?? AnyView(stepper)
         case .button:
             let button = Button("Save") {}
             return style.map { AnyView(button.buttonStyle(ChioButtonStyle(theme: $0))) } ?? AnyView(button)

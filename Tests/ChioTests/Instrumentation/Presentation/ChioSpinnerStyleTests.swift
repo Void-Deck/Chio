@@ -12,7 +12,7 @@ struct ChioSpinnerStyleTests {
             proposal: ProposedSize(width: 1, height: 1), frameInstant: .zero
         )
         let chio = DefaultRenderer().render(
-            Spinner().spinnerStyle(ChioSpinnerStyle())
+            Spinner().spinnerStyle(ChioSpinnerStyle(theme: .default))
                 .environment(\.accessibilityReduceMotion, reduceMotion),
             proposal: ProposedSize(width: 1, height: 1), frameInstant: .zero
         )
@@ -46,7 +46,7 @@ struct ChioSpinnerStyleTests {
     @Test("Reduced-motion rendering stays on the first native frame across frame instants")
     func reducedMotionStaticFrame() {
         let renderer = DefaultRenderer()
-        let view = Spinner().spinnerStyle(ChioSpinnerStyle()).environment(\.accessibilityReduceMotion, true)
+        let view = Spinner().spinnerStyle(ChioSpinnerStyle(theme: .default)).environment(\.accessibilityReduceMotion, true)
         let first = renderer.render(view, proposal: ProposedSize(width: 1, height: 1), frameInstant: .zero)
         let later = renderer.render(view, proposal: ProposedSize(width: 1, height: 1),
                                     frameInstant: MonotonicInstant.zero.advanced(by: .seconds(2)))

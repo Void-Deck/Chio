@@ -85,6 +85,26 @@ struct ChioStylePresentationTests {
         #expect(environment.chioStyle == second)
     }
 
+    @Test("Explicit slider and group box themes keep their colors inside a different style")
+    func explicitControlThemes() {
+        let theme = ChioStyle.default.replacing(colors: ChioStyle.default.colors.replacing(
+            accent: .magenta, heading: .green
+        ))
+        let surface = DefaultRenderer().render(
+            VStack {
+                Slider("Sample", value: Binding<Int>.constant(3), in: 0...7)
+                    .sliderStyle(ChioSliderStyle(theme: theme))
+                GroupBox("Heading") { Text("Content") }
+                    .groupBoxStyle(ChioGroupBoxStyle(theme: theme, titlePlacement: .border))
+            }
+            .style(.light),
+            proposal: ProposedViewSize(width: 32, height: 8)
+        ).rasterSurface
+        let cells = surface.cells.flatMap { $0 }
+        #expect(cells.contains { $0.character == "●" && $0.style?.foregroundColor == .magenta })
+        #expect(cells.contains { $0.character == "H" && $0.style?.foregroundColor == .green })
+    }
+
     @Test("Arbitrary custom values select leading group edges and bordered headings without preset identity")
     func customGroupFraming() {
         let base = ChioStyle.light

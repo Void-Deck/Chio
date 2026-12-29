@@ -6,7 +6,7 @@ public struct ChioToastStyle {
     public let theme: ChioStyle
     public let tone: TerminalTone
 
-    public init(theme: ChioStyle = .default, tone: TerminalTone = .info) {
+    public init(theme: ChioStyle, tone: TerminalTone = .info) {
         self.theme = theme
         self.tone = tone
     }

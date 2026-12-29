@@ -6,7 +6,7 @@ public struct ChioPaletteStyle {
     /// The query to use when a palette opens. Native editing owns subsequent changes.
     public let initialQuery: String
 
-    public init(theme: ChioStyle = .default, initialQuery: String = "") {
+    public init(theme: ChioStyle, initialQuery: String = "") {
         self.theme = theme
         self.initialQuery = initialQuery
     }

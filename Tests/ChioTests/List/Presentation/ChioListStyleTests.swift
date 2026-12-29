@@ -19,7 +19,7 @@ struct ChioListStyleTests {
                 } else {
                     List(rows) { row in Text(row.title).padding(.vertical, 1) }
                 }
-            }.listStyle(ChioListStyle()),
+            }.listStyle(ChioListStyle(theme: .default)),
             proposal: ProposedViewSize(width: 32, height: nil)
         ).rasterSurface
         #expect(surface.size.height == 9)
@@ -179,7 +179,7 @@ extension ListQualificationStyle: ListStyle {
     func resolvePresentation(for configuration: ListStyleConfiguration) -> ListStylePresentation {
         switch self {
         case .automatic: AutomaticListStyle().resolvePresentation(for: configuration)
-        case .chio: ChioListStyle().resolvePresentation(for: configuration)
+        case .chio: ChioListStyle(theme: .default).resolvePresentation(for: configuration)
         }
     }
 }

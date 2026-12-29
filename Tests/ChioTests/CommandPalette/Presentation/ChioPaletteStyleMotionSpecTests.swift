@@ -158,11 +158,11 @@ private struct PaletteResultScene: View {
                 .paletteCommand(name: "Kilo") {}
                 .paletteCommand(name: "Lima") {}
                 .paletteSheet("Commands", isPresented: $isPresented)
-                .paletteStyle(ChioPaletteStyle(initialQuery: initialQuery))
+                .paletteStyle(ChioPaletteStyle(theme: .default, initialQuery: initialQuery))
         } else {
             host
                 .paletteSheet("Commands", isPresented: $isPresented)
-                .paletteStyle(ChioPaletteStyle(initialQuery: initialQuery))
+                .paletteStyle(ChioPaletteStyle(theme: .default, initialQuery: initialQuery))
         }
     }
 }

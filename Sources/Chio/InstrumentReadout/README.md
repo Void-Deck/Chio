@@ -23,6 +23,7 @@ LabeledContent("Temperature") {
 Use `InstrumentReadout("Unavailable", style: .plain)` for ordinary native text.
 A titled `GroupBox` can host the readout directly. The inherited `ChioStyle`
 provides its accent color; native composition owns labels, units and spacing.
+The opt-in `.labeledContentStyle(.instrument)` also uses the surrounding theme.
 
 ## Behavior and ownership
 

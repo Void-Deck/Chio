@@ -4,7 +4,7 @@ import SwiftTUIViews
 public struct ChioLinkStyle {
     public let theme: ChioStyle
 
-    public init(theme: ChioStyle = .default) {
+    public init(theme: ChioStyle) {
         self.theme = theme
     }
 }

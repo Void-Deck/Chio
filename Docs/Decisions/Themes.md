@@ -20,7 +20,11 @@ treatments and surfaces. `View.style(_:)` applies one complete value through
 that value; the nearest complete style overrides the inherited value rather than
 merging fields. Use `replacing(...)` on a style and its nested values for explicit
 customization. Native modifiers such as `.groupBoxStyle(...)` remain specific
-component overrides; place them inside the enclosing `.style(...)` scope.
+component overrides. Place them inside the enclosing `.style(...)` scope.
+Each Chio control style draws with its required `theme: ChioStyle`, including
+inside a different surrounding style. `.style(theme)` supplies its theme
+to the control styles it installs, including sliders and steppers. The opt-in
+`.labeledContentStyle(.instrument)` uses the surrounding theme.
 
 The modifier installs native container styles, native control styles and base
 paint in three short modifier bodies. This reduces stack use during rendering,
@@ -35,8 +39,8 @@ The `ChioTheme` typealias, `.chioTheme(...)` modifier and `EnvironmentValues.chi
 accessor are removed. Migrate to the current spellings. Legacy initializer and
 replacement function-signature overloads on the style, spacing and treatments
 are also removed; rebind function references or use explicit closures with the
-current signatures. Native control-style initializers retain their descriptive
-`theme:` labels and accept `ChioStyle`.
+current signatures. See the [0.5.0 control-style migration](../Usage.md#control-style-migration-for-050)
+for the explicit theme signatures.
 
 Static `.default`, `.light`, `.btop` and `.opencode` values are starting points,
 not a registry. Colors, spacing, treatments and surfaces are independently

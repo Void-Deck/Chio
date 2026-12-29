@@ -2,13 +2,17 @@ import SwiftTUIViews
 
 /// A themed native stepper retaining its label, value and both pointer actions.
 public struct ChioStepperStyle {
-    public init() {}
+    public let theme: ChioStyle
+
+    public init(theme: ChioStyle) {
+        self.theme = theme
+    }
 }
 
 extension ChioStepperStyle: StepperStyle {
     @MainActor
     public func makeBody(configuration: StepperStyleConfiguration) -> some View {
-        StepperBody(configuration: configuration)
+        StepperBody(theme: theme, configuration: configuration)
     }
 }
 
@@ -16,7 +20,7 @@ extension ChioStepperStyle: Equatable {}
 
 @MainActor
 private struct StepperBody {
-    @Environment(\.chioStyle) private var theme
+    let theme: ChioStyle
     let configuration: StepperStyleConfiguration
 }
 

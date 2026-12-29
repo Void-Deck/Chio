@@ -34,8 +34,9 @@ switching layouts. Compose [KeyHints](../KeyHints/Presentation/KeyHints.swift)
 for wrapping shortcuts or supply ordinary text and controls.
 
 This source root also contains native `ChioGroupBoxStyle` and
-`ChioDisclosureGroupStyle`. Their content, focus and expansion remain native;
-they are styles rather than additional Chio view components. See the accepted
+`ChioDisclosureGroupStyle`. Pass a theme when applying either style directly,
+for example `.groupBoxStyle(ChioGroupBoxStyle(theme: .light, titlePlacement: .border))`.
+Their content, focus and expansion remain native. See the accepted
 [composition contract](../../../Docs/Decisions/Composition.md) and
 [disclosure contract](../../../Docs/Decisions/DisclosureGroups.md).
 

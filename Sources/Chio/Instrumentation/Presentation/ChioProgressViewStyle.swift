@@ -5,7 +5,7 @@ public struct ChioProgressViewStyle {
     public let theme: ChioStyle
     public let treatment: Treatment
 
-    public init(theme: ChioStyle = .default, treatment: Treatment = .progress) {
+    public init(theme: ChioStyle, treatment: Treatment = .progress) {
         self.theme = theme
         self.treatment = treatment
     }
