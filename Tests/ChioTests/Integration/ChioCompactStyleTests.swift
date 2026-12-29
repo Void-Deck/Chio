@@ -9,7 +9,7 @@ struct ChioCompactStyleTests {
     func tinyTitle(width: Int) {
         let rendered = DefaultRenderer().render(
             GroupBox("ABCDEFGHIJKLMNOPQRSTUVWXYZ") { Text(".").frame(maxWidth: .infinity) }
-                .groupBoxStyle(ChioGroupBoxStyle(titlePlacement: .border))
+                .groupBoxStyle(ChioGroupBoxStyle(theme: .default, titlePlacement: .border))
                 .frame(width: width, height: 3, alignment: .topLeading)
                 .clipped(),
             proposal: ProposedViewSize(width: width, height: 3)
@@ -55,12 +55,12 @@ struct ChioCompactStyleTests {
         let renderer = DefaultRenderer()
         let labeled = renderer.render(
             GroupBox("Metrics") { Text("Ready").frame(width: 20) }
-                .groupBoxStyle(ChioGroupBoxStyle(titlePlacement: .border)),
+                .groupBoxStyle(ChioGroupBoxStyle(theme: .default, titlePlacement: .border)),
             proposal: ProposedViewSize(width: 24, height: 8)
         ).rasterSurface
         let unlabeled = renderer.render(
             GroupBox { Text("Ready").frame(width: 20) }
-                .groupBoxStyle(ChioGroupBoxStyle(titlePlacement: .border)),
+                .groupBoxStyle(ChioGroupBoxStyle(theme: .default, titlePlacement: .border)),
             proposal: ProposedViewSize(width: 24, height: 8)
         ).rasterSurface
         #expect(labeled.size == unlabeled.size)
@@ -79,7 +79,7 @@ struct ChioCompactStyleTests {
             } label: {
                 Button("Title") {}
             }
-            .groupBoxStyle(ChioGroupBoxStyle(titlePlacement: .border))
+            .groupBoxStyle(ChioGroupBoxStyle(theme: .default, titlePlacement: .border))
             .frame(width: width, height: 7, alignment: .topLeading),
             proposal: ProposedViewSize(width: width, height: 7)
         )
@@ -219,7 +219,7 @@ extension CompactGroupTestView: View {
             } label: {
                 Button("Title") { count += 100 }
             }
-            .groupBoxStyle(ChioGroupBoxStyle(titlePlacement: .border))
+            .groupBoxStyle(ChioGroupBoxStyle(theme: .default, titlePlacement: .border))
             Button("Next") {}
         }
     }

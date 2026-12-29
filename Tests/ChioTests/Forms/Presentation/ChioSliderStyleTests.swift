@@ -5,7 +5,7 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct ChioSliderStyleTests {
-    @Test("Slider preserves native label, formatted value, endpoint geometry and theme inheritance")
+    @Test("Slider preserves native label, formatted value, endpoint geometry and theme paint")
     func rasterAndSemantics() throws {
         let custom = ChioStyle.default.replacing(
             colors: ChioStyle.default.colors.replacing(accent: Color(hexRGB: 0x123456)))
@@ -13,7 +13,7 @@ struct ChioSliderStyleTests {
             for value in [0, 3, 7] {
                 let result = DefaultRenderer().render(
                     Slider("Sample", value: Binding<Int>.constant(value), in: 0...7)
-                        .sliderStyle(ChioSliderStyle()).environment(\.chioStyle, theme),
+                        .sliderStyle(ChioSliderStyle(theme: theme)),
                     proposal: ProposedSize(width: 32, height: 1))
                 let expectedTrack = String(repeating: "━", count: value) + "●"
                     + String(repeating: "─", count: 7 - value)

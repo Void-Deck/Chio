@@ -4,7 +4,7 @@ import SwiftTUIViews
 public struct ChioTextFieldStyle {
     public let theme: ChioStyle
 
-    public init(theme: ChioStyle = .default) {
+    public init(theme: ChioStyle) {
         self.theme = theme
     }
 }

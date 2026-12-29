@@ -9,25 +9,23 @@ rendering, layout, state, input, focus, and scrolling.
 Applications also depend on SwiftTUI for the native views and runtime.
 See [Package.swift](../Package.swift) for the
 current dependency pins and [the design](Design.md) for interaction contracts.
-The published [0.4.0 release](https://github.com/Void-Deck/Chio/releases/tag/v0.4.0)
-uses these immutable requirements:
+The [0.5.0 release](https://github.com/Void-Deck/Chio/releases/tag/v0.5.0)
+uses these requirements:
 
 ```swift
-.package(url: "https://github.com/Void-Deck/Chio.git",
-         revision: "b9d188050cc1df0c214bcec7449e2ab8b3a4a707"),
+.package(url: "https://github.com/Void-Deck/Chio.git", revision: "v0.5.0"),
 .package(url: "https://github.com/SwiftTUI/swift-tui.git",
          exact: "0.27.0"),
 ```
 
 Resolve the manifest and `Package.resolved` together. The
-[0.4.0 release record](Releases/0.4.0.md) owns migration and verification evidence.
-Consumer upgrades to Chio 0.4.0 are in progress.
-SwiftPM version requirements such as `from: "0.4.0"` cannot consume this revision-pinned graph.
+[0.5.0 release record](Releases/0.5.0.md) covers migration and limits.
+SwiftPM version requirements such as `from: "0.5.0"` cannot consume this revision-pinned graph.
 See the [migration notes](Releases/0.2.0.md#migration-from-010) when upgrading from 0.1.0.
 
 ## Module migration
 
-The current source exports three products. Chio 0.4.0 exports all of these
+Chio 0.5.0 exports three products. Chio 0.4.0 exports all of these
 components through `Chio`.
 
 | Components | Target dependency | Swift import |
@@ -36,12 +34,38 @@ components through `Chio`.
 | Maps and their adapters | `.product(name: "ChioMaps", package: "Chio")` | `import ChioMaps` |
 | Markdown documents, highlighting and views | `.product(name: "ChioMarkdown", package: "Chio")` | `import ChioMarkdown` |
 
-When moving from 0.4.0 to a revision with the split, add the corresponding product
+When moving from 0.4.0 to 0.5.0, add the corresponding product
 and import to each target and file that uses maps or Markdown. Update explicit
 module qualifiers such as `Chio.MapView` to `ChioMaps.MapView`. Keep the
 `Chio` product and import wherever you use shared styles or controls. Apps
 that use neither optional library can keep their existing target dependencies
 and imports. Rebuild clients against the new modules.
+
+### Control-style migration for 0.5.0
+
+`.style(theme)` still configures a subtree. When you apply a Chio control style
+directly, pass its `theme:` explicitly. Use `.default` to preserve the former
+initializer default, or pass the surrounding `chioStyle` to match the subtree.
+For direct slider and stepper style calls, pass the theme those controls
+previously inherited.
+
+Sliders and steppers inside `.style(theme)` now draw with that theme, like every
+other control. Setting `EnvironmentValues.chioStyle` inside the scope no longer
+recolors them. Use a nested `.style(...)` to change controls in part of a view.
+
+| Controls | Required initializer signature |
+| --- | --- |
+| `ChioButtonStyle`, `ChioDisclosureGroupStyle`, `ChioPromptStyle`, `ChioTextEditorStyle`, `ChioTextFieldStyle`, `ChioSpinnerStyle`, `ChioLinkStyle`, `ChioListStyle`, `ChioScrollViewStyle`, `ChioTableStyle`, `ChioTabViewStyle` | `init(theme: ChioStyle)` |
+| `ChioPaletteStyle` | `init(theme: ChioStyle, initialQuery: String = "")` |
+| `ChioGroupBoxStyle` | `init(theme: ChioStyle, titlePlacement: TitlePlacement = .content)` |
+| `ChioToastStyle` | `init(theme: ChioStyle, tone: TerminalTone = .info)` |
+| `ChioPickerStyle`, `ChioToggleStyle` | `init(theme: ChioStyle, showsLabel: Bool = true)` |
+| `ChioProgressViewStyle` | `init(theme: ChioStyle, treatment: Treatment = .progress)` |
+| `ChioSliderStyle`, `ChioStepperStyle` | `init(theme: ChioStyle)` replaces `init()` |
+
+`ChioSliderStyle` and `ChioStepperStyle` each expose a new
+`public let theme: ChioStyle`. The opt-in `.labeledContentStyle(.instrument)`
+continues to use the surrounding theme.
 
 ## Dot matrix
 
@@ -222,9 +246,10 @@ palette replacements.
 `.btop` now installs border headings on groups; `.opencode` supplies leading
 panel/input edges, roomier inputs and one cell above and below each Chio searchable
 row. Default, light and btop keep zero list-row inset. Application layout,
-breakpoints, column widths, navigation and data remain application decisions. Native component style modifiers remain specific
-overrides inside the `.style(...)` scope, and their `theme:` initializer labels
-are retained and take `ChioStyle`. Migrate `ChioTheme` to `ChioStyle`, `.chioTheme(...)`
+breakpoints, column widths, navigation and data remain application decisions.
+Native component style modifiers remain specific overrides inside the
+`.style(...)` scope. Chio control styles draw with the required `theme:` you
+pass. Migrate `ChioTheme` to `ChioStyle`, `.chioTheme(...)`
 to `.style(...)`, and `@Environment(\.chioTheme)` to `@Environment(\.chioStyle)`.
 The aliases and legacy initializer/replacement function-signature overloads are
 removed. Rebind function references to the current signatures or use explicit
@@ -418,8 +443,8 @@ allocations over 512 × 64 or native drawing work over 262,144 grid samples. No
 partial history is shown as complete. Applications own collection, retention,
 windows, units and captions; reserve the complete plot and caption height.
 
-`.style` installs pure `ChioSliderStyle()` and `ChioStepperStyle()` in its
-scope. Use native bindings and controls:
+`.style(theme)` installs `ChioSliderStyle(theme: theme)` and
+`ChioStepperStyle(theme: theme)` in its scope. Use native bindings and controls:
 
 ```swift
 Slider("Sample", value: $selectedIndex, in: 0...119)

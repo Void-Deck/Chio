@@ -38,7 +38,7 @@ struct ChioToastStyleTests {
     func compactLayout(size: CellSize) {
         let rendered = DefaultRenderer().render(
             Text("Base").frame(width: size.width, height: size.height)
-                .toast("Local feedback", isPresented: .constant(true), style: ChioToastStyle(tone: .success), duration: nil)
+                .toast("Local feedback", isPresented: .constant(true), style: ChioToastStyle(theme: .default, tone: .success), duration: nil)
                 .style(.default).environment(\.terminalSize, size),
             proposal: ProposedViewSize(width: size.width, height: size.height)
         )

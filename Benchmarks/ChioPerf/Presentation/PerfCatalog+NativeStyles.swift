@@ -124,7 +124,7 @@ private struct FeedbackScene: View {
             }
         case .toast:
             trigger.toast("Synthetic feedback", isPresented: $presented,
-                          style: ChioToastStyle(tone: .success), duration: nil)
+                          style: ChioToastStyle(theme: .default, tone: .success), duration: nil)
         }
     }
 }

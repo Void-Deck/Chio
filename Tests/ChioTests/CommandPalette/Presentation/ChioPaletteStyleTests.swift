@@ -21,7 +21,7 @@ struct ChioPaletteStyleTests {
             .paletteSheet("Commands", isPresented: .constant(true))
             .environment(\.terminalSize, CellSize(width: 48, height: height))
         let proposal = ProposedSize(width: 48, height: height)
-        let full = DefaultRenderer().render(commands.paletteStyle(ChioPaletteStyle()), proposal: proposal)
+        let full = DefaultRenderer().render(commands.paletteStyle(ChioPaletteStyle(theme: .default)), proposal: proposal)
         let fullText = full.rasterSurface.lines.joined(separator: "\n")
         for name in ["Alpha", "Ant", "Ape", "Ark", "Bee", "Crow", "Dog", "Elm", "Fox"] {
             #expect(fullText.contains(name))
@@ -30,7 +30,7 @@ struct ChioPaletteStyleTests {
         #expect(fullText.contains("esc close"))
 
         let filtered = DefaultRenderer().render(
-            commands.paletteStyle(ChioPaletteStyle(initialQuery: "a")), proposal: proposal
+            commands.paletteStyle(ChioPaletteStyle(theme: .default, initialQuery: "a")), proposal: proposal
         )
         let filteredText = filtered.rasterSurface.lines.joined(separator: "\n")
         #expect(filteredText.contains("Details of Alpha") == (height >= 26))

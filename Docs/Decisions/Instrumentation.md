@@ -14,13 +14,13 @@ Present supplied measurements and durations; applications retain sampling, timin
 `ChioStyle.btop` uses near-black/cyan semantic roles and native strokes, without
 a palette dependency or separate component family.
 
-`ChioGroupBoxStyle(titlePlacement: .border)` overlays a passive, single-row title
+`ChioGroupBoxStyle(theme: .default, titlePlacement: .border)` overlays a passive, single-row title
 on the top border. It truncates to allocation, preserves corners and omits title
 paint below five columns. The authored label stays mounted across resizing; only
 its focus/hit testing are disabled. Content remains native and enabled. `.content`
 is the default; native sizing and ancestor clipping still apply.
 
-`ChioProgressViewStyle(treatment: .measurement)` uses accent for every determinate
+`ChioProgressViewStyle(theme: .default, treatment: .measurement)` uses accent for every determinate
 value, including 100%; default `.progress` uses success at completion. Native
 fraction, labels and indeterminate behavior are shared. Accessibility remains a
 normalized progress bar; applications own units, thresholds and meaning.
@@ -118,7 +118,7 @@ formats measurements or infers missing values. It adds no state, tasks, clock
 reads, acquisition, border, fixed dimensions or focus stop. Caller content may
 retain its own native state and effects; the style adds none.
 
-The style is opt-in. `.style` does not install it on ordinary labelled facts.
+Use `.labeledContentStyle(.instrument)` to opt in inside a styled view.
 The nearest native style scope wins. There is no universal instrument style
 protocol, role flag or compact/prominent variant. An already-titled `GroupBox`
 can compose `InstrumentReadout` or custom content directly; the pinned native
@@ -372,9 +372,9 @@ Unavailable comparison is distinct from stable or zero. Chio infers no trend and
 provides no trend enum, grouping DTO or domain-specific instrument model.
 
 **Playback and adjustment:** compose native buttons, integer `Slider` for sequence
-position and `Stepper` for discrete adjustments. `.style` now installs
-`ChioSliderStyle()` and `ChioStepperStyle()` globally in its scope. Both are pure
-presentation transformations using environment and native configuration. They
+position and `Stepper` for discrete adjustments. `.style(theme)` installs
+`ChioSliderStyle(theme: theme)` and `ChioStepperStyle(theme: theme)` within its
+scope. Both use their supplied theme and native configuration. They
 retain authored label/value slots, enabled/focus feedback, the native routed slider
 track and native increment/decrement actions. SwiftTUI retains binding, keyboard,
 pointer, focus and accessibility behavior; styles never invoke actions during

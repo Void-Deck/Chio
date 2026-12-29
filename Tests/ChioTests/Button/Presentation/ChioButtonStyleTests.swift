@@ -13,7 +13,7 @@ struct ChioButtonStyleTests {
             $0.buttonStyle(.plain)
         }
         let chio = try measurePointerPresentations(at: Point(x: 2, y: 1), updatesState: updatesState) {
-            $0.buttonStyle(ChioButtonStyle())
+            $0.buttonStyle(ChioButtonStyle(theme: .default))
         }
         #expect(native.press == 1)
         #expect(native.release > 0)

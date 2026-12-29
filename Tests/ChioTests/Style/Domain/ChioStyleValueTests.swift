@@ -65,8 +65,8 @@ struct ChioStyleValueTests {
         let measurement = ChioProgressViewStyle.Treatment.measurement
         #expect(try JSONDecoder().decode(ChioProgressViewStyle.Treatment.self,
                                        from: JSONEncoder().encode(measurement)) == measurement)
-        #expect(ChioGroupBoxStyle().titlePlacement == .content)
-        #expect(ChioProgressViewStyle().treatment == .progress)
+        #expect(ChioGroupBoxStyle(theme: .default).titlePlacement == .content)
+        #expect(ChioProgressViewStyle(theme: .default).treatment == .progress)
     }
 
     @Test("Successive customization leaves the base palette and unrelated values unchanged")

@@ -12,7 +12,7 @@ struct ChioStepperStyleTests {
             for value in [1, 2, 4] {
                 let result = DefaultRenderer().render(
                     Stepper("Speed", value: Binding<Int>.constant(value), in: 1...4)
-                        .stepperStyle(ChioStepperStyle()).environment(\.chioStyle, theme),
+                        .stepperStyle(ChioStepperStyle(theme: theme)),
                     proposal: ProposedSize(width: 24, height: 1))
                 let left = value == 1 ? "◁" : "◀"
                 let right = value == 4 ? "▷" : "▶"

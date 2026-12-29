@@ -2,13 +2,17 @@ import SwiftTUIViews
 
 /// A themed native slider retaining its label, value and routed pointer track.
 public struct ChioSliderStyle {
-    public init() {}
+    public let theme: ChioStyle
+
+    public init(theme: ChioStyle) {
+        self.theme = theme
+    }
 }
 
 extension ChioSliderStyle: SliderStyle {
     @MainActor
     public func makeBody(configuration: SliderStyleConfiguration) -> some View {
-        SliderBody(configuration: configuration)
+        SliderBody(theme: theme, configuration: configuration)
     }
 }
 
@@ -16,7 +20,7 @@ extension ChioSliderStyle: Equatable {}
 
 @MainActor
 private struct SliderBody {
-    @Environment(\.chioStyle) private var theme
+    let theme: ChioStyle
     let configuration: SliderStyleConfiguration
 }
 

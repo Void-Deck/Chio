@@ -43,8 +43,8 @@ extension NativeControls: ViewModifier {
             .linkStyle(ChioLinkStyle(theme: style))
             .pickerStyle(ChioPickerStyle(theme: style))
             .toggleStyle(ChioToggleStyle(theme: style))
-            .sliderStyle(ChioSliderStyle())
-            .stepperStyle(ChioStepperStyle())
+            .sliderStyle(ChioSliderStyle(theme: style))
+            .stepperStyle(ChioStepperStyle(theme: style))
     }
 }
 

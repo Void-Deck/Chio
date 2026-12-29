@@ -2,7 +2,7 @@
 
 [Back to Chio](../README.md) · [API usage](Usage.md)
 
-Run these commands from a checkout of [Chio v0.4.0](Releases/0.4.0.md).
+Run these commands from a checkout of [Chio v0.5.0](Releases/0.5.0.md).
 All examples are local; the dashboard simulates agents, while file selection
 reads your filesystem.
 

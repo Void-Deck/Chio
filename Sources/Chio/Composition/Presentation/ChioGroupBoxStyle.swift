@@ -5,7 +5,7 @@ public struct ChioGroupBoxStyle {
     public let theme: ChioStyle
     public let titlePlacement: TitlePlacement
 
-    public init(theme: ChioStyle = .default, titlePlacement: TitlePlacement = .content) {
+    public init(theme: ChioStyle, titlePlacement: TitlePlacement = .content) {
         self.theme = theme
         self.titlePlacement = titlePlacement
     }

@@ -5,7 +5,7 @@ public struct ChioToggleStyle {
     public let theme: ChioStyle
     public let showsLabel: Bool
 
-    public init(theme: ChioStyle = .default, showsLabel: Bool = true) {
+    public init(theme: ChioStyle, showsLabel: Bool = true) {
         self.theme = theme
         self.showsLabel = showsLabel
     }
