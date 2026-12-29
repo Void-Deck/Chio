@@ -60,29 +60,28 @@ per-metric findings across 12 workloads and was discarded.
 
 ## Compare a candidate
 
-From the candidate checkout, run the following command to build a stamped
-release from the candidate commit and run ChioPerf against the retained report.
-Use the same machine class and compiler with comparable load. On this 28-core
-model, wait and retry if the one-minute load exceeds about 8.
+Measure the older revision and the candidate back to back, from the candidate
+checkout, so that both reports use the same harness. The first command measures
+the older revision, here the one in the retained report. The second measures the
+candidate and compares the two:
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-bash Scripts/perf/run-baseline.sh HEAD .build/chio-perf/current.json \
-  --compare Docs/Performance/baseline.json
-```
-
-Changes to the workload catalog or sample runner change the shared workload
-fingerprint. A retained report with the previous fingerprint is no longer
-comparable, even for scenarios with the same ID. ChioPerf exits with an error
-when zero workloads match. Rebuild the older revision from the candidate
-checkout so both fresh reports use the current harness:
-
-```sh
 bash Scripts/perf/run-baseline.sh 17ad4aa7721a41d3cb3ae97e53d88c0db34ee380 \
-  .build/chio-perf/rebuilt.json
+  .build/chio-perf/before.json
 bash Scripts/perf/run-baseline.sh HEAD .build/chio-perf/current.json \
-  --compare .build/chio-perf/rebuilt.json
+  --compare .build/chio-perf/before.json
 ```
+
+Use the same machine class and compiler with comparable load. On this 28-core
+model, wait and retry if the one-minute load exceeds about 8.
+
+A report can be compared only with one that has the same workload fingerprint.
+Changes to the workload catalog or sample runner change it. The retained
+[baseline.json](baseline.json) predates the three-library split, so it is a
+historical record and matches no current workload. Pass a retained report to
+`--compare` directly only when its fingerprint matches. ChioPerf exits with an
+error when no workload matches.
 
 Check `environment.machineModel` and `build.swiftVersion` in both JSON reports.
 The Markdown summary warns about compiler differences. Check the machine model
