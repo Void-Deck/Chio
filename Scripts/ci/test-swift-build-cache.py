@@ -58,7 +58,7 @@ class SwiftBuildCacheTests(unittest.TestCase):
         return prepared
 
     def restore(self, prepared, is_exact_hit=True):
-        with contextlib.redirect_stdout(io.StringIO()):
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             return Cache.restore(self.root, prepared, is_exact_hit)
 
     def test_mtime_changes_and_docs_edits_reuse_key_but_never_restore_bytes(self):
@@ -352,7 +352,7 @@ class CompilerIdentityTests(unittest.TestCase):
             for name in ("swift", "swift-frontend", "clang"):
                 (directory / name).write_text("compiler fixture")
             image = "docker.io/library/swift:6.4.0-noble@sha256:" + "a" * 64
-            def command_output(arguments):
+            def command_output(_phase, arguments):
                 if "-print-target-info" in arguments:
                     return '{"target":{"triple":"x86_64-unknown-linux-gnu"}}'
                 return "fixture version"
