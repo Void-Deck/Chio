@@ -143,9 +143,11 @@ struct HelpExampleTests {
             }
             #expect(restored.focusedIdentity == before.focusedIdentity)
             session.sendInput([63, 27])
-            let cancelled = try await recorder.wait(after: restored.sequence, description: "opening-batch Escape keeps the current filter") {
+            // Queue the theme change behind Escape so an early background frame cannot satisfy the wait.
+            session.send(.key(.character("t"), modifiers: .ctrl))
+            let cancelled = try await recorder.wait(after: restored.sequence, description: "opening-batch Escape restores Review results in the light theme") {
                 !$0.helpIsPresented && $0.helpQuery("Review") && $0.helpResultsFocused
-                    && $0.helpContains("1 of 4 items")
+                    && $0.helpContains("1 of 4 items") && $0.hasThemeCanvas(.light)
             }
             #expect(cancelled.focusedIdentity == before.focusedIdentity)
             #expect(cancelled.helpSelectedRow("Review Agent"))
