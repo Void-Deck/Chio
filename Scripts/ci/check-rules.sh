@@ -59,16 +59,18 @@ python3 -B Scripts/ci/prepare-swiftlint.py --verify-only --bin-directory "$tool_
 
 "$documentation_python" -B "$rules_copy/Scripts/check-docs.py" --root "$repository_root"
 
-# Refresh Chio's native release build before exporting real compiler arguments.
-build_options=(-c release --target Chio --build-system native --force-resolved-versions
+# Build the three libraries before exporting their compiler arguments.
+build_options=(-c release --build-system native --force-resolved-versions
   --scratch-path "$scratch_path" --jobs "${SWIFT_BUILD_JOBS:-2}")
-swift build "${build_options[@]}"
+for module in Chio ChioMaps ChioMarkdown; do
+  swift build "${build_options[@]}" --target "$module"
+done
 binary_directory="$(swift build "${build_options[@]}" --show-bin-path)"
 build_description="$binary_directory/description.json"
 [[ -f "$build_description" ]] || fail "Native build description is missing at $build_description"
 
 python3 -B "$rules_copy/Scripts/compiler-context.py" --root "$repository_root" \
-  --build-description "$build_description" --module Chio \
+  --build-description "$build_description" --module Chio --module ChioMaps --module ChioMarkdown \
   --output "$compiler_context"
 [[ -s "$compiler_context" ]] || fail "Compiler-context export did not produce $compiler_context"
 "$checker" check --root "$repository_root" --compiler-context "$compiler_context"

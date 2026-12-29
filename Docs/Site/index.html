@@ -84,7 +84,7 @@
             </div>
             <span class="recording-label"><span aria-hidden="true">●</span> Recorded in a real terminal</span>
           </div>
-          <p class="category-description" data-category-description="views">Reusable Chio views. Supply your state and content; choose presentation options independently of the theme.</p>
+          <p class="category-description" data-category-description="views">Use the <code>Chio</code> product and import for core views in the current source. Maps use <code>ChioMaps</code>, and Markdown uses <code>ChioMarkdown</code>. <a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Usage.md#module-migration">Choose products and imports</a>.</p>
           <nav class="demo-options" data-recording-group="views" aria-label="Views">
             <a href="#maps" data-demo="maps">Maps</a>
             <a href="#dot-matrix" data-demo="dot-matrix">Dot matrix</a>
@@ -162,7 +162,8 @@
           <p class="supporting-apis"><strong>Map data adapters.</strong> <a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Usage.md#online-vectors">MapTileLoader</a> · <a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Usage.md#online-vectors">MapTileCache</a> · <a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Usage.md#offline-tile-packs">MapTilePack</a> · <a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Usage.md#place-search">MapGeocodingProvider / PhotonGeocoder</a> · <a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Usage.md#reverse-lookup">MapReverseGeocodingProvider / PhotonReverseGeocoder</a> · <a href="https://github.com/Void-Deck/Chio/blob/main/Docs/Usage.md#routing">MapRoutingProvider / OSRMRouter</a> — explicit, application-owned opt-ins beside the view.</p>
           <div class="recording-details">
             <dl class="recording-ingredients">
-              <div><dt>Chio</dt><dd>MapView, MapTileLoader, opt-in MapTileCache, MapTilePack, PhotonGeocoder, PhotonReverseGeocoder, OSRMRouter, OpenMapTilesSource, checked camera and geography, location markers, route overlays and shared themes.</dd></div>
+              <div><dt>ChioMaps</dt><dd>MapView, MapTileLoader, opt-in MapTileCache, MapTilePack, PhotonGeocoder, PhotonReverseGeocoder, OSRMRouter, OpenMapTilesSource, checked camera and geography, location markers and route overlays.</dd></div>
+              <div><dt>Chio</dt><dd>Shared themes.</dd></div>
               <div><dt>SwiftTUI</dt><dd>Native drawing, text labels, layout, text entry, lists, focus and keyboard input.</dd></div>
               <div><dt>Application</dt><dd>Network opt-in, search submission and cancellation, retained source and credits, camera and selection bindings, location annotations, authored routes and activation feedback.</dd></div>
               <div><dt>Map data</dt><dd>Offline world: Natural Earth <a href="https://www.naturalearthdata.com/about/terms-of-use/">public-domain land</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> · <a href="https://openfreemap.org/">OpenFreeMap</a> · © <a href="https://openmaptiles.org/">OpenMapTiles</a></dd></div>
@@ -325,7 +326,8 @@ Waveform(samples, window: window, scale: scale,
           <p class="component-options"><strong>Presentation options.</strong> Code highlighting: automatic or plain. Links are passive unless you supply an OpenLinkAction; the application decides how to open them.</p>
           <div class="recording-details">
             <dl class="recording-ingredients">
-              <div><dt>Chio</dt><dd><code>MarkdownDocument</code>, <code>MarkdownView</code>, <code>ChioLinkStyle</code></dd></div>
+              <div><dt>ChioMarkdown</dt><dd><code>MarkdownDocument</code>, <code>MarkdownView</code></dd></div>
+              <div><dt>Chio</dt><dd><code>ChioLinkStyle</code></dd></div>
               <div><dt>SwiftTUI</dt><dd><code>ScrollView</code>, <code>OpenLinkAction</code> and native inline links.</dd></div>
               <div><dt>Example code</dt><dd>Report content and local link feedback. Open a report from the dashboard to try it.</dd></div>
             </dl>
@@ -1047,7 +1049,8 @@ VStack {
           <p class="related-entries"><strong>Built with:</strong> <a href="#choices" data-catalog-link>Searchable choices</a> · <a href="#markdown" data-catalog-link>Markdown</a> · <a href="#viewport" data-catalog-link>Native scrolling</a>.</p>
           <div class="recording-details">
             <dl class="recording-ingredients">
-              <div><dt>Chio</dt><dd><code>SearchableList</code>, <code>MarkdownView</code>, <code>StatusBar</code>, <code>ChioGroupBoxStyle</code></dd></div>
+              <div><dt>Chio</dt><dd><code>SearchableList</code>, <code>StatusBar</code>, <code>ChioGroupBoxStyle</code></dd></div>
+              <div><dt>ChioMarkdown</dt><dd><code>MarkdownView</code></dd></div>
               <div><dt>SwiftTUI</dt><dd><code>Picker</code>, <code>ScrollView</code>, layout, and full-screen presentation.</dd></div>
               <div><dt>Example code</dt><dd>Review fixtures, queue membership, sorting, selection, and reader flow.</dd></div>
             </dl>

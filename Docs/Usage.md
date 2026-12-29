@@ -6,8 +6,8 @@ Chio supplies immutable styles and reusable interactions over SwiftTUI's
 native controls. Apply `.style(...)` to your view hierarchy; SwiftTUI owns
 rendering, layout, state, input, focus, and scrolling.
 
-The package exports one `Chio` library. Applications also depend on SwiftTUI
-for the native views and runtime. See [Package.swift](../Package.swift) for the
+Applications also depend on SwiftTUI for the native views and runtime.
+See [Package.swift](../Package.swift) for the
 current dependency pins and [the design](Design.md) for interaction contracts.
 The published [0.4.0 release](https://github.com/Void-Deck/Chio/releases/tag/v0.4.0)
 uses these immutable requirements:
@@ -24,6 +24,24 @@ Resolve the manifest and `Package.resolved` together. The
 Consumer upgrades to Chio 0.4.0 are in progress.
 SwiftPM version requirements such as `from: "0.4.0"` cannot consume this revision-pinned graph.
 See the [migration notes](Releases/0.2.0.md#migration-from-010) when upgrading from 0.1.0.
+
+## Module migration
+
+The current source exports three products. Chio 0.4.0 exports all of these
+components through `Chio`.
+
+| Components | Target dependency | Swift import |
+| --- | --- | --- |
+| Styles, controls, charts, search and file selection | `.product(name: "Chio", package: "Chio")` | `import Chio` |
+| Maps and their adapters | `.product(name: "ChioMaps", package: "Chio")` | `import ChioMaps` |
+| Markdown documents, highlighting and views | `.product(name: "ChioMarkdown", package: "Chio")` | `import ChioMarkdown` |
+
+When moving from 0.4.0 to a revision with the split, add the corresponding product
+and import to each target and file that uses maps or Markdown. Update explicit
+module qualifiers such as `Chio.MapView` to `ChioMaps.MapView`. Keep the
+`Chio` product and import wherever you use shared styles or controls. Apps
+that use neither optional library can keep their existing target dependencies
+and imports. Rebuild clients against the new modules.
 
 ## Dot matrix
 
@@ -445,6 +463,7 @@ The view is passive and performs no clinical interpretation.
 
 ## Maps
 
+`MapView` and the map adapters use the `ChioMaps` product and import.
 `MapView` draws a north-up world or street map from a retained `MapSource`.
 Supply application-owned camera and marker-selection bindings, plus optional
 location and route overlays:
@@ -452,6 +471,7 @@ location and route overlays:
 ```swift
 import SwiftTUI
 import Chio
+import ChioMaps
 
 struct PlacesView: View {
     let source: MapSource
@@ -967,11 +987,16 @@ external optional text to `FormField` or `ShortcutHint`. Selection, errors and
 
 ## Markdown
 
-Markdown also composes with native views. Parse when the source changes and pass
+`MarkdownDocument` and `MarkdownView` use the `ChioMarkdown` product and import.
+Parse when the source changes and pass
 the retained value to `MarkdownView`; avoid reparsing inside a frequently updated
 `body`:
 
 ```swift
+import SwiftTUI
+import Chio
+import ChioMarkdown
+
 struct ReportView: View {
     let document: MarkdownDocument // Created by the content owner when its source changes.
 

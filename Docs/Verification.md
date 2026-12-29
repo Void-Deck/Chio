@@ -446,9 +446,8 @@ the copied checker, and
 hash-checks the retained SwiftLint archive. It compares the installed executable
 and required libraries against that archive without extracting or downloading
 files. It verifies the copied checker version, runs the copied
-documentation checker with the prepared Python environment, builds the actual
-`Chio` target in release with SwiftPM's native backend, then supplies real compiler
-arguments to the copied checker. That checker also validates its sibling SwiftLint
+documentation checker with the prepared Python environment, builds `Chio`, `ChioMaps` and `ChioMarkdown` in release with SwiftPM's native
+backend, then supplies the three modules' compiler arguments to the copied checker. That checker also validates its sibling SwiftLint
 version. SwiftPM builds may acquire missing pinned public dependencies; neither
 setup nor checking needs private upstream access.
 

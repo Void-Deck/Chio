@@ -1,4 +1,5 @@
 @testable import Chio
+@testable import ChioMaps
 import SwiftTUIRuntime
 
 /// Isolates geographic raster assertions from the public view's asynchronous lifecycle.

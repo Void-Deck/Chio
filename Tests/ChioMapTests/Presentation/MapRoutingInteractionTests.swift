@@ -1,5 +1,6 @@
-@testable import ChioMaps
+@testable import MapsExample
 import Chio
+import ChioMaps
 import Foundation
 import SwiftTUIRuntime
 import Testing

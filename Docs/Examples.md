@@ -6,6 +6,12 @@ Run these commands from a checkout of [Chio v0.4.0](Releases/0.4.0.md).
 All examples are local; the dashboard simulates agents, while file selection
 reads your filesystem.
 
+In the current source, the [maps example](#maps) uses the `ChioMaps` product
+and import for geographic features. The [dashboard](#dashboard) also uses the
+`ChioMarkdown` product and import for reports and inbox previews. All examples
+use the `Chio` product and import for styles and core components.
+[Module migration](Usage.md#module-migration) shows the target dependencies.
+
 ## Compare themes
 
 The component examples accept `--theme default`, `--theme light` or `--theme btop`:

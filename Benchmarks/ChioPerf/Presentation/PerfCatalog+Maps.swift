@@ -1,4 +1,7 @@
 import Chio
+#if canImport(ChioMaps)
+import ChioMaps
+#endif
 import Foundation
 import SwiftTUI
 

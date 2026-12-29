@@ -1,4 +1,4 @@
-# MapView
+# ChioMaps
 
 `MapView` presents a themed, north-up geographic map with supplied geometry and
 overlays. The application owns the source, camera binding, selected marker ID,
@@ -7,7 +7,8 @@ and its supporting acquisition, storage, geocoding and routing APIs together.
 
 ## Use
 
-Import `Chio` and `SwiftTUI`. Supply a `MapSource` and retained bindings:
+Add the `ChioMaps` product and import `ChioMaps` for `MapView`.
+Use `Chio` for shared styling and `SwiftTUI` for native views. Supply a `MapSource` and retained bindings:
 
 ```swift
 MapView(source: source, camera: $camera, selection: $selectedID,
@@ -49,8 +50,21 @@ The component uses its assigned allocation and inherited style. Small allocation
 retain controls with summary/resize guidance; excessive preparation or drawing
 work rejects the whole drawing. Source attribution remains part of presentation.
 Drawing is capped at 240 × 100 cells. The accepted
-[geographic map contract](../../../Docs/Decisions/GeographicMaps.md) owns exact
+[geographic map contract](../../Docs/Decisions/GeographicMaps.md) owns exact
 geometry, aspect, coverage, fallback and work bounds.
+
+## Bring your own services
+
+`MapView` draws whatever `MapSource`, markers and routes the application gives it.
+Chio includes one implementation of each service below. To use another service,
+conform a type to the protocol and call it in the same place.
+
+| To | Conform to | Included |
+| --- | --- | --- |
+| Find places by name | `MapGeocodingProvider` | `PhotonGeocoder` |
+| Name the place at a coordinate | `MapReverseGeocodingProvider` | `PhotonReverseGeocoder` |
+| Calculate a route | `MapRoutingProvider` | `OSRMRouter` |
+| Turn map data in another format into a `MapSource` | `MapSourceAdapter` | `OpenMapTilesAdapter`, `NormalizedGeoJSONMapAdapter` |
 
 ## Source and verification
 
@@ -58,14 +72,14 @@ geometry, aspect, coverage, fallback and work bounds.
 - [MapSource.swift](Domain/MapSource.swift) and [MapOverlays.swift](Domain/MapOverlays.swift) define supplied geographic inputs.
 - [MapPreparationWorker.swift](Execution/MapPreparationWorker.swift) owns serial preparation.
 - [Protocol](Protocol) contains source/provider substitution contracts; [Serialization](Serialization) contains supported codecs.
-- [MapViewInteractionTests](../../../Tests/ChioTests/Maps/Presentation/MapViewInteractionTests.swift) covers readiness, allocation, bindings, input and focus.
-- [MapOverlayRenderingTests](../../../Tests/ChioTests/Maps/Presentation/MapOverlayRenderingTests.swift) covers paint priority and combined drawing admission.
-- [ChioMapTests](../../../Tests/ChioMapTests) covers map models, adapters, rendering and example integration.
+- [MapViewInteractionTests](../../Tests/ChioTests/Maps/Presentation/MapViewInteractionTests.swift) covers readiness, allocation, bindings, input and focus.
+- [MapOverlayRenderingTests](../../Tests/ChioTests/Maps/Presentation/MapOverlayRenderingTests.swift) covers paint priority and combined drawing admission.
+- [ChioMapTests](../../Tests/ChioMapTests) covers map models, adapters, rendering and example integration.
 
-Follow [online acquisition](../../../Docs/Decisions/OnlineMaps.md),
-[offline packs](../../../Docs/Decisions/OfflineTilePacks.md),
-[place search](../../../Docs/Decisions/PlaceSearch.md) and
-[routing](../../../Docs/Decisions/Routing.md) for supporting API contracts.
-[Usage](../../../Docs/Usage.md) supplies recipes; [Verification](../../../Docs/Verification.md)
+Follow [online acquisition](../../Docs/Decisions/OnlineMaps.md),
+[offline packs](../../Docs/Decisions/OfflineTilePacks.md),
+[place search](../../Docs/Decisions/PlaceSearch.md) and
+[routing](../../Docs/Decisions/Routing.md) for supporting API contracts.
+[Usage](../../Docs/Usage.md) supplies recipes; [Verification](../../Docs/Verification.md)
 distinguishes local, platform and terminal evidence. Tests do not establish live
 provider availability or latency in every terminal/SSH environment.

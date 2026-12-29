@@ -1,4 +1,7 @@
 import Chio
+#if canImport(ChioMarkdown)
+import ChioMarkdown
+#endif
 import Foundation
 import SwiftTUI
 

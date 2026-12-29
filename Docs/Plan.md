@@ -8,6 +8,14 @@ checks live in [Verification](Verification.md). Earlier release records preserve
 [0.3.0](Releases/0.3.0.md), [0.2.2](Releases/0.2.2.md), [0.2.0](Releases/0.2.0.md) and
 [0.1.0](Releases/0.1.0.md).
 
+## Approved module split
+
+On 2026-12-28, the owner approved three public libraries in one package.
+Maps and Markdown have distinct dependencies, and only one of five applications
+uses maps. The split lets applications select the components they use.
+[Design](Design.md#ownership) owns the dependency boundaries.
+[Usage](Usage.md#module-migration) owns the application changes.
+
 ## Chio 0.4.0 publication and downstream adoption
 
 [Chio 0.4.0](https://github.com/Void-Deck/Chio/releases/tag/v0.4.0) was published on

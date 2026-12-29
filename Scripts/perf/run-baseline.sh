@@ -97,7 +97,15 @@ if begin in text:
     _, suffix = remainder.split(end, 1)
     text = prefix + suffix
 
-source_names = {path.stem for path in (checkout / "Sources/Chio").rglob("*.swift")}
+# Older revisions keep maps and Markdown inside Chio.
+library_roots = [checkout / "Sources/Chio"]
+for module in ("ChioMaps", "ChioMarkdown"):
+    root = checkout / "Sources" / module
+    if root.is_dir():
+        library_roots.append(root)
+    else:
+        target = target.replace(f'                "{module}",\n', "")
+source_names = {path.stem for root in library_roots for path in root.rglob("*.swift")}
 swift_sources = list(harness.rglob("*.swift"))
 conditions = set()
 for path in swift_sources:

@@ -1,5 +1,6 @@
 @testable import Chio
 @testable import ChioMaps
+@testable import MapsExample
 import Foundation
 import SwiftTUIRuntime
 import Synchronization

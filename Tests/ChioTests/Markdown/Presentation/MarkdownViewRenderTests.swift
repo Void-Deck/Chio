@@ -1,4 +1,5 @@
 import Chio
+import ChioMarkdown
 import Foundation
 import SwiftTUIRuntime
 import Testing

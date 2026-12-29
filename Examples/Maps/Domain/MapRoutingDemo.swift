@@ -1,4 +1,5 @@
 import Chio
+import ChioMaps
 
 /// Fixed request for the bundled synthetic road trace, within the street extract.
 enum MapRoutingDemo {

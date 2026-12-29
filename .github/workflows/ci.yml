@@ -36,7 +36,7 @@ jobs:
           key: rules-linux-swift-6.4.0-${{ hashFiles('Vendor/EngineeringRules/**', 'Scripts/ci/check-rules.sh', 'Scripts/ci/prepare-rules.sh', '.swift-version') }}
       - name: Prepare public rules tools
         run: bash Scripts/ci/prepare-rules.sh
-      - name: Check compiler-backed rules and documentation
+      - name: Check rules and documentation for all three libraries
         run: bash Scripts/ci/check-rules.sh
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: success() && steps.rules-cache.outputs.cache-hit != 'true'

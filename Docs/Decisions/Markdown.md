@@ -6,6 +6,9 @@ Parse documents once and compose semantic native views with source-faithful code
 
 ## Markdown and agent reports
 
+The `ChioMarkdown` product exports the document and view. Import
+`ChioMarkdown` for both. Syntax colors remain part of the shared `ChioStyle`.
+
 `MarkdownDocument(source)` parses once into an immutable Hashable/Sendable value;
 applications retain it until content changes. Third-party AST/parser types remain
 internal. `MarkdownView` consumes the document/theme; apps supply vertical scrolling.
@@ -97,7 +100,7 @@ remains blocked separately.
 
 ## Implementation and verification
 
-- [MarkdownDocument.swift](../../Sources/Chio/Markdown/Domain/MarkdownDocument.swift)
-- [MarkdownView.swift](../../Sources/Chio/Markdown/Presentation/MarkdownView.swift)
+- [MarkdownDocument.swift](../../Sources/ChioMarkdown/Domain/MarkdownDocument.swift)
+- [MarkdownView.swift](../../Sources/ChioMarkdown/Presentation/MarkdownView.swift)
 - [MarkdownCodeTests.swift](../../Tests/ChioTests/Markdown/Domain/MarkdownCodeTests.swift)
 - [MarkdownLinkTests.swift](../../Tests/ChioTests/Markdown/Presentation/MarkdownLinkTests.swift)

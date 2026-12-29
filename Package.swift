@@ -7,8 +7,10 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [
         .library(name: "Chio", targets: ["Chio"]),
+        .library(name: "ChioMaps", targets: ["ChioMaps"]),
+        .library(name: "ChioMarkdown", targets: ["ChioMarkdown"]),
         .executable(name: "chio-dashboard", targets: ["ChioDashboard"]),
-        .executable(name: "chio-maps", targets: ["ChioMaps"]),
+        .executable(name: "chio-maps", targets: ["MapsExample"]),
         .executable(name: "chio-matrix", targets: ["ChioDotMatrix"]),
         .executable(name: "chio-waveform", targets: ["ChioWaveform"]),
     ],
@@ -41,6 +43,8 @@ let package = Package(
             name: "ChioPerf",
             dependencies: [
                 "Chio",
+                "ChioMaps",
+                "ChioMarkdown",
                 .product(name: "SwiftTUI", package: "swift-tui"),
                 .product(name: "SwiftTUITestSupport", package: "swift-tui"),
             ],
@@ -71,7 +75,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "RouteReadability",
-            dependencies: ["Chio", .product(name: "SwiftTUI", package: "swift-tui")],
+            dependencies: ["Chio", "ChioMaps", .product(name: "SwiftTUI", package: "swift-tui")],
             path: "Spikes/MapRouting",
             exclude: ["README.md"],
             resources: [.copy("Fixtures")]
@@ -99,13 +103,7 @@ let package = Package(
         .target(name: "ChioFileSystem"),
         .target(
             name: "Chio",
-            dependencies: [
-                "ChioFileSystem",
-                .product(name: "SwiftTUIViews", package: "swift-tui"),
-                .product(name: "Markdown", package: "swift-markdown"),
-                .product(name: "TreeSitter", package: "tree-sitter"),
-                .product(name: "TreeSitterSwift", package: "tree-sitter-swift"),
-            ],
+            dependencies: [.product(name: "SwiftTUIViews", package: "swift-tui")],
             exclude: [
                 "README.md",
                 "Composition/README.md",
@@ -119,8 +117,6 @@ let package = Package(
                 "KeyHint/README.md",
                 "KeyHints/README.md",
                 "KeyboardHelp/README.md",
-                "Maps/README.md",
-                "Markdown/README.md",
                 "MeasurementGauge/README.md",
                 "Pagination/README.md",
                 "SearchableChecklist/README.md",
@@ -128,10 +124,27 @@ let package = Package(
                 "Sparkline/README.md",
             ]
         ),
+        .target(
+            name: "ChioMaps",
+            dependencies: ["Chio", "ChioFileSystem", .product(name: "SwiftTUIViews", package: "swift-tui")],
+            exclude: ["README.md"]
+        ),
+        .target(
+            name: "ChioMarkdown",
+            dependencies: [
+                "Chio",
+                .product(name: "SwiftTUIViews", package: "swift-tui"),
+                .product(name: "Markdown", package: "swift-markdown"),
+                .product(name: "TreeSitter", package: "tree-sitter"),
+                .product(name: "TreeSitterSwift", package: "tree-sitter-swift"),
+            ],
+            exclude: ["README.md"]
+        ),
         .executableTarget(
             name: "ChioDashboard",
             dependencies: [
                 "Chio",
+                "ChioMarkdown",
                 .product(name: "SwiftTUI", package: "swift-tui"),
             ],
             path: "Examples/AgentDashboard",
@@ -141,6 +154,8 @@ let package = Package(
             name: "ChioTests",
             dependencies: [
                 "Chio",
+                "ChioMaps",
+                "ChioMarkdown",
                 .product(name: "SwiftTUITestSupport", package: "swift-tui"),
                 .product(name: "SwiftTUIRuntime", package: "swift-tui"),
             ]
@@ -148,15 +163,17 @@ let package = Package(
         .testTarget(
             name: "ChioMapTests",
             dependencies: [
+                "MapsExample",
                 "ChioMaps",
                 "Chio",
                 .product(name: "SwiftTUIRuntime", package: "swift-tui"),
             ]
         ),
         .executableTarget(
-            name: "ChioMaps",
+            name: "MapsExample",
             dependencies: [
                 "Chio",
+                "ChioMaps",
                 .product(name: "SwiftTUI", package: "swift-tui"),
             ],
             path: "Examples/Maps",
