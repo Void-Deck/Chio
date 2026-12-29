@@ -1,4 +1,5 @@
 import Chio
+import ChioMaps
 import Foundation
 
 /// Explicit fixture acquisition; this example never downloads a pack.

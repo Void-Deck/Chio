@@ -1,4 +1,5 @@
 import Chio
+import ChioMaps
 import Foundation
 
 /// Reads provider provenance and fixture coordinates at the executable boundary.

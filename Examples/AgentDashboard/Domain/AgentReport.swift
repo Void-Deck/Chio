@@ -1,4 +1,5 @@
 import Chio
+import ChioMarkdown
 
 /// A parsed snapshot of one simulated run, captured when its report is opened.
 struct AgentReport {

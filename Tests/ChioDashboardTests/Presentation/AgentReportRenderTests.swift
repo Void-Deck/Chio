@@ -1,5 +1,6 @@
 @testable import ChioDashboard
 import Chio
+import ChioMarkdown
 import SwiftTUIRuntime
 import Testing
 

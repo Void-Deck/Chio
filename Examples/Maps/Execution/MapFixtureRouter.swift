@@ -1,4 +1,5 @@
 import Chio
+import ChioMaps
 import Foundation
 
 /// Offline demonstration only; the path was copied from connected OSM segments,

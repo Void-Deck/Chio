@@ -48,24 +48,24 @@ These directories remain part of the single `Chio` module.
 | `Sparkline` | [Sparkline](Sparkline/README.md) |
 | `SearchableList` | [SearchableList](SearchableList/README.md) |
 | `SearchableChecklist` | [SearchableChecklist](SearchableChecklist/README.md) |
-| `MarkdownView` | [Markdown](Markdown/README.md) |
 | `KeyboardHelp` | [KeyboardHelp](KeyboardHelp/README.md) |
 | `KeyHint` | [KeyHint](KeyHint/README.md) |
 | `KeyHints` | [KeyHints](KeyHints/README.md) |
-| `MapView` | [Maps](Maps/README.md) |
 | `PageControl` | [Pagination](Pagination/README.md) |
+
+See [MapView](../ChioMaps/Presentation/README.md) and
+[MarkdownView](../ChioMarkdown/Presentation/README.md) for the views in the
+optional libraries.
 
 ## Ownership and verification
 
 Code follows component-first paths, with `Domain`, `Protocol`, `Execution`,
 `Serialization` and `Presentation` groups where needed. `Style` owns the shared
 style/environment integration; native control styles stay beside their component.
-The private sibling `ChioFileSystem` target supports filesystem operations without
-adding a public library product.
 
 SwiftTUI owns rendering, lifecycle, layout, native state, focus, input and scrolling.
 Chio styles describe presentation from supplied values. Explicit component
-execution owners handle file loading and map preparation/acquisition; applications
+execution owners handle file loading. Applications
 own provider invocation policy, storage choices, validation and external workflows.
 [Design](../../Docs/Design.md) owns the full architecture and effect contracts.
 

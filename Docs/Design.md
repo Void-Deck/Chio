@@ -16,9 +16,20 @@ scope and evidence, and the [0.1.0](Releases/0.1.0.md) baseline.
 
 SwiftTUI owns rendering, terminal lifecycle, layout, state, input, focus,
 scrolling, scheduling and native presentation. Chio supplies immutable styles,
-native control styles and composed views. One SwiftPM package exports the `Chio`
-library and the `chio-dashboard`, `chio-maps`, `chio-matrix` and `chio-waveform` examples; applications compose
-SwiftTUI directly.
+native control styles and composed views. One SwiftPM package exports three
+public libraries and the `chio-dashboard`, `chio-maps`, `chio-matrix` and
+`chio-waveform` examples. Applications compose SwiftTUI directly.
+
+| Library | Owns | Direct target dependencies |
+| --- | --- | --- |
+| `Chio` | Styles, controls, charts, search and file selection | SwiftTUIViews |
+| `ChioMaps` | Geographic views, values, acquisition, storage and adapters | Chio, ChioFileSystem, SwiftTUIViews |
+| `ChioMarkdown` | Markdown documents, highlighting and views | Chio, SwiftTUIViews, Markdown, TreeSitter, TreeSitterSwift |
+
+Maps and Markdown have distinct dependencies, and only one of five applications
+uses maps. Each optional library depends independently on Chio. Both use native
+SwiftTUI views through the shared dependency. All of `ChioStyle`, including map
+and syntax colors, stays in Chio under `Style/Presentation`.
 Experimental proofs stay under `Spikes/`, with separate executable/test targets;
 their types are internal and do not expand the public Chio API.
 
@@ -183,10 +194,13 @@ application work. These examples do not establish product parity.
 | Path | Responsibility |
 | --- | --- |
 | `Sources/Chio/<Component>/Domain` | Immutable values and pure rules belonging to that component or shared foundation |
-| `Sources/Chio/<Component>/Protocol` | Component substitution contracts, such as map source adapters |
-| `Sources/Chio/<Component>/Execution` | Explicit resource owners and effects, including file loading and map acquisition/preparation |
+| `Sources/Chio/<Component>/Protocol` | Component substitution contracts |
+| `Sources/Chio/<Component>/Execution` | Explicit resource owners and effects, including file loading |
 | `Sources/Chio/<Component>/Serialization` | Component codecs and source normalization |
 | `Sources/Chio/<Component>/Presentation` | Views, native control styles and environment integration |
+| `Sources/ChioMaps/Presentation`, `Sources/ChioMarkdown/Presentation` | Source roots for MapView and MarkdownView |
+| `Sources/ChioMaps/Protocol`, `Sources/ChioMaps/Serialization` | Map provider and source adapter contracts, map data codecs and source normalization |
+| `Sources/ChioMaps/Execution` | Map preparation, tile acquisition and storage, and network service adapters |
 | `Examples/AgentDashboard` | Local models, workflows/views and thin entry point |
 | `Examples/Maps`, `Tests/ChioMapTests` | Maps consuming the public API, offline fixtures, opt-in online acquisition and integration checks |
 | `Tests/ChioTests/<Component>/<Responsibility>` | Focused library suites matching their source owner |
@@ -197,11 +211,10 @@ application work. These examples do not establish product parity.
 | [`Benchmarks/ChioPerf`](../Benchmarks/ChioPerf/README.md), `Tests/ChioPerfTests`, `Scripts/perf` | Release performance harness for every public view and style, report comparison and disposable-checkout baselines |
 | [`Docs/Performance`](Performance/README.md) | Retained ChioPerf report, comparison procedure and refresh policy |
 
-Chio deliberately uses component-first organization inside its single library
-target: `Sources/Chio/<Component>/<Responsibility>/<Type>.swift`. This project
-override replaces the default responsibility-first order; it changes neither
-Swift modules nor public names. Maps and Markdown keep their complete implementations
-together. Style owns shared palette/environment integration; Search owns matching
+Chio uses component-first organization under
+`Sources/Chio/<Component>/<Responsibility>/<Type>.swift`. Maps and Markdown keep
+their complete implementations together in their own modules. Style owns shared
+palette/environment integration. Search owns matching
 used by several controls. KeyboardHelp owns expanded help and shared shortcut
 values; KeyHint and KeyHints each own their directly usable view. DurationText,
 HistoryChart, Waveform, InstrumentReadout, MeasurementGauge and Sparkline have distinct
@@ -210,14 +223,13 @@ owns its nested annotations. Instrumentation retains shared native control style
 Forms, Composition and Feedback retain related styles and presentation. Only
 populated responsibility groups exist. Examples keep their application structure.
 
-The [library guide](../Sources/Chio/README.md) links all eighteen public views.
-Each view has its own source-root README and a separate nested entry under Chio
-in [.documentation-rules.json](../.documentation-rules.json). Forms owns FormField;
-Composition owns StatusBar. Each is the sole public view at that source root, with
-its related styles. The library, all four example applications and static showcase
-also have source-root guides. Private implementation targets, native SwiftTUI
-controls, supporting styles and internal spikes do not become public components.
-These documentation boundaries add no SwiftPM products or modules.
+The [Chio guide](../Sources/Chio/README.md) links the public views, including those in the
+[maps](../Sources/ChioMaps/README.md) and [Markdown](../Sources/ChioMarkdown/README.md)
+libraries. Each public view has a source-root README and a nested entry under
+its library in [.documentation-rules.json](../.documentation-rules.json).
+Forms owns FormField and Composition owns StatusBar, each with its related styles.
+Private implementation targets, native SwiftTUI controls, supporting styles and
+internal spikes do not become public components.
 
 Source links follow this organization. Inbox review payloads and recorded demos
 retain their fixed synthetic file paths; those are displayed snapshot content,

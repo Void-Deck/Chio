@@ -1,4 +1,5 @@
 import Chio
+import ChioMaps
 import Foundation
 
 /// Offline is the default. A configured endpoint avoids provider discovery.

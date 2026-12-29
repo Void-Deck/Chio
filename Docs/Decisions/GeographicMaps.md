@@ -1,7 +1,7 @@
 # 2D geographic maps
 
 **Status:** Accepted public component, 2026-10-09. Implementation is in
-`Sources/Chio`; `chio-maps` in `Examples/Maps` consumes the public API.
+`Sources/ChioMaps`. The `chio-maps` executable in `Examples/Maps` consumes the public API.
 [Plan](../Plan.md) tracks active work; the [0.2.0 release preparation](../Releases/0.2.0.md)
 records integrated scope and evidence.
 
@@ -22,8 +22,11 @@ Canvas/Text rendering. Chio supplies checked geographic values, projection,
 terminal detail, bounded preparation, labels and interaction conventions. One
 canvas composes geography and route dots; small native canvases supply marker
 glyphs and tap regions, while native Text supplies labels.
-The existing `Chio` product exports the component and adapters without a package
-split or general map DSL. [Usage](../Usage.md#maps) has the consumer recipe.
+The `ChioMaps` product exports the component and adapters from the Chio package.
+The owner approved this boundary on 2026-12-28 because maps have their own
+filesystem dependency and only one of five applications uses maps. Shared style
+and map colors stay in Chio. Add the `ChioMaps` product and import `ChioMaps`
+to use the map API. [Usage](../Usage.md#maps) has the consumer recipe.
 
 ### Immutable values and adapters
 

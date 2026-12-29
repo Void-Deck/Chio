@@ -13,6 +13,14 @@
       "document": "Docs/Design.md"
     },
     {
+      "path": "Sources/ChioMaps",
+      "document": "Docs/Design.md"
+    },
+    {
+      "path": "Sources/ChioMarkdown",
+      "document": "Docs/Design.md"
+    },
+    {
       "path": "Sources/ChioFileSystem",
       "document": "Docs/Design.md"
     },
@@ -159,14 +167,22 @@
       "parent": "Chio"
     },
     {
+      "id": "ChioMaps",
+      "root": "Sources/ChioMaps"
+    },
+    {
       "id": "Chio.MapView",
-      "root": "Sources/Chio/Maps",
-      "parent": "Chio"
+      "root": "Sources/ChioMaps/Presentation",
+      "parent": "ChioMaps"
+    },
+    {
+      "id": "ChioMarkdown",
+      "root": "Sources/ChioMarkdown"
     },
     {
       "id": "Chio.MarkdownView",
-      "root": "Sources/Chio/Markdown",
-      "parent": "Chio"
+      "root": "Sources/ChioMarkdown/Presentation",
+      "parent": "ChioMarkdown"
     },
     {
       "id": "Chio.MeasurementGauge",

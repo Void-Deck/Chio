@@ -104,7 +104,7 @@ struct PerfComparison: Codable {
     let missingResults: [String]
     let findings: [String]
 
-    init(baseline: PerfReport, current: [PerfMeasurement], measuredRuns: Int) {
+    init(baseline: PerfReport, current: [PerfMeasurement], measuredRuns: Int) throws(PerfError) {
         baselineBuild = baseline.build
         let priorByID = Dictionary(uniqueKeysWithValues: baseline.scenarios.map { ($0.workload.id, $0) })
         var matched = 0
@@ -141,6 +141,7 @@ struct PerfComparison: Codable {
                 changes.append("\(id) interaction wake count changed")
             }
         }
+        guard matched > 0 else { throw .noMatchingWorkloads }
         let currentIDs = Set(current.map(\.workload.id))
         for prior in baseline.scenarios where !currentIDs.contains(prior.workload.id) {
             missing.append("\(prior.workload.id) has no current result")

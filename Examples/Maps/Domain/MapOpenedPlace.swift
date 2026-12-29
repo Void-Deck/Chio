@@ -1,4 +1,5 @@
 import Chio
+import ChioMaps
 
 /// The opened marker retains the credits from its accepted response.
 struct MapOpenedPlace {

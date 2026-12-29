@@ -1,4 +1,5 @@
 import Chio
+import ChioMarkdown
 import SwiftTUI
 
 @MainActor

@@ -89,13 +89,14 @@
       "path": "Spikes/MapRouting",
       "allowed": [
         "Chio",
+        "ChioMaps",
         "Foundation",
         "Swift",
         "SwiftTUI"
       ]
     },
     {
-      "path": "Sources/Chio/Maps/Execution/MapTilePack.swift",
+      "path": "Sources/ChioMaps/Execution/MapTilePack.swift",
       "allowed": [
         "Foundation",
         "Swift",
@@ -104,7 +105,7 @@
       ]
     },
     {
-      "path": "Sources/Chio/Maps/Execution/MapTileCache.swift",
+      "path": "Sources/ChioMaps/Execution/MapTileCache.swift",
       "allowed": [
         "Foundation",
         "Swift",
@@ -117,7 +118,25 @@
       "path": "Sources/Chio",
       "allowed": [
         "Foundation",
+        "Swift",
+        "SwiftTUIViews"
+      ]
+    },
+    {
+      "path": "Sources/ChioMaps",
+      "allowed": [
+        "Chio",
+        "Foundation",
         "FoundationNetworking",
+        "Swift",
+        "SwiftTUIViews"
+      ]
+    },
+    {
+      "path": "Sources/ChioMarkdown",
+      "allowed": [
+        "Chio",
+        "Foundation",
         "Markdown",
         "Swift",
         "SwiftTUIViews",
@@ -129,6 +148,7 @@
       "path": "Examples/AgentDashboard",
       "allowed": [
         "Chio",
+        "ChioMarkdown",
         "Foundation",
         "Swift",
         "SwiftTUI"
@@ -138,6 +158,7 @@
       "path": "Examples/Maps",
       "allowed": [
         "Chio",
+        "ChioMaps",
         "Foundation",
         "Swift",
         "SwiftTUI"
@@ -148,6 +169,7 @@
       "allowed": [
         "Chio",
         "ChioDashboard",
+        "ChioMarkdown",
         "Foundation",
         "Swift",
         "SwiftTUI",
@@ -163,6 +185,7 @@
         "Chio",
         "ChioMaps",
         "Foundation",
+        "MapsExample",
         "Swift",
         "SwiftTUI",
         "SwiftTUIRuntime",
@@ -174,6 +197,8 @@
       "path": "Tests/ChioTests",
       "allowed": [
         "Chio",
+        "ChioMaps",
+        "ChioMarkdown",
         "Darwin",
         "Dispatch",
         "Foundation",
@@ -200,6 +225,8 @@
       "path": "Benchmarks/ChioPerf",
       "allowed": [
         "Chio",
+        "ChioMaps",
+        "ChioMarkdown",
         "Darwin",
         "Foundation",
         "Glibc",

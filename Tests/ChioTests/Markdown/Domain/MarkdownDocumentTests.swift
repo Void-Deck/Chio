@@ -1,4 +1,5 @@
 @testable import Chio
+@testable import ChioMarkdown
 import Testing
 
 struct MarkdownDocumentTests {

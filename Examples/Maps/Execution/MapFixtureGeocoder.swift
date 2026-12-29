@@ -1,4 +1,5 @@
 import Chio
+import ChioMaps
 import Foundation
 
 /// Synthetic, deterministic examples; this provider never accesses the network.

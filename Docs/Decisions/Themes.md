@@ -98,7 +98,7 @@ whole-cell rectangular fill behind rounded border glyphs.
 
 - [ChioStyle.swift](../../Sources/Chio/Style/Presentation/ChioStyle.swift)
 - [View+ChioStyle.swift](../../Sources/Chio/Style/Presentation/View+ChioStyle.swift)
-- [ChioStyle spacing](../../Sources/Chio/Style/Domain/ChioStyle+Spacing.swift)
+- [ChioStyle spacing](../../Sources/Chio/Style/Presentation/ChioStyle+Spacing.swift)
 - [ChioStyleValueTests.swift](../../Tests/ChioTests/Style/Domain/ChioStyleValueTests.swift)
 - [Required checks](../Verification.md)
 

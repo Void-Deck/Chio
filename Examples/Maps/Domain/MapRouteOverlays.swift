@@ -1,4 +1,5 @@
 import Chio
+import ChioMaps
 
 /// Pure composition of application-owned base and route annotations.
 enum MapRouteOverlays {

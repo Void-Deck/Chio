@@ -1,5 +1,6 @@
 // Spec-derived from the force-unwrap removal contract (C1–C3); separate author.
 @testable import Chio
+@testable import ChioMaps
 import Foundation
 import SwiftTUIRuntime
 import Testing

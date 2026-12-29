@@ -26,6 +26,16 @@ before relying on it.
 
 ## Build with Chio
 
+The current source exports three products in one SwiftPM package.
+
+| Component | SwiftPM product | Swift import |
+| --- | --- | --- |
+| Styles, controls, charts, search and file selection | `Chio` | `import Chio` |
+| Geographic views, tile loading and map services | `ChioMaps` | `import ChioMaps` |
+| Markdown documents, highlighting and views | `ChioMarkdown` | `import ChioMarkdown` |
+
+[Module migration](Docs/Usage.md#module-migration) covers existing applications.
+
 ```swift
 import SwiftTUI
 import Chio

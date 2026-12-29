@@ -56,7 +56,7 @@ acquisition configuration and example search/routing requests. `Domain` and
 The example owns camera/selection workflow, provider submission and cancellation,
 feedback and storage choices. Chio owns its reusable map rendering/acquisition
 contracts, while SwiftTUI owns native focus, input and layout. Consult the
-[MapView source guide](../../Sources/Chio/Maps/README.md) and
+[MapView source guide](../../Sources/ChioMaps/Presentation/README.md) and
 [design decisions](../../Docs/Design.md) before changing those boundaries.
 
 ## Verification

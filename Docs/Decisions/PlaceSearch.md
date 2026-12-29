@@ -263,7 +263,7 @@ The delivered slices followed this order. These requirements remain relevant to
 future provider or interaction changes; [0.2.0](../Releases/0.2.0.md) records release evidence.
 
 1. Review this API/provider choice, then add checked values and the provider
-   protocol under `Sources/Chio/Maps/Domain` and `Protocol`. Keep pure Photon
+   protocol under `Sources/ChioMaps/Domain` and `Protocol`. Keep pure Photon
    decoding in `Serialization` and its effectful client in `Execution`.
 2. Reuse the bounded transport without changing its existing contracts; retain
    tile regressions and add geocoding loopback cases on macOS and Linux.

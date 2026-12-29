@@ -4,7 +4,7 @@
       "count": 1,
       "identity": {
         "anchor": "remaining",
-        "path": "Sources/Chio/Maps/Domain/MapShapeSimplification.swift",
+        "path": "Sources/ChioMaps/Domain/MapShapeSimplification.swift",
         "ruleID": "immutable_domain"
       },
       "reason": "Invocation-owned private scratch budget passed inout through bounded geometry work; local mutation preserves immutable public inputs and work/cancellation limits (Docs/Verification.md#shared-engineering-rules)."

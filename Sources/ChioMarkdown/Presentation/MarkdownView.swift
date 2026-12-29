@@ -1,3 +1,4 @@
+import Chio
 import SwiftTUIViews
 
 /// Composes a parsed Markdown document from native terminal views.

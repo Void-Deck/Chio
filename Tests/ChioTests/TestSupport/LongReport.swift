@@ -1,4 +1,5 @@
 import Chio
+import ChioMarkdown
 import SwiftTUIRuntime
 @_spi(Testing) import SwiftTUITestSupport
 

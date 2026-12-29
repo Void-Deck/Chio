@@ -1,6 +1,7 @@
 // Spec-derived from the force-unwrap removal contract (C1–C3); separate author.
-@testable import ChioMaps
+@testable import MapsExample
 @testable import Chio
+@testable import ChioMaps
 import Testing
 
 struct MapRouteOverlaysForceUnwrapSpecTests {

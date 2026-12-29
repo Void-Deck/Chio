@@ -1,4 +1,5 @@
 @testable import Chio
+@testable import ChioMaps
 import Foundation
 import Testing
 
