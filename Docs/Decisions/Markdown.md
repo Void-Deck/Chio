@@ -10,8 +10,12 @@ Parse documents once and compose semantic native views with source-faithful code
 applications retain it until content changes. Third-party AST/parser types remain
 internal. `MarkdownView` consumes the document/theme; apps supply vertical scrolling.
 Native views compose headings, rich paragraphs, emphasis, code, lists/tasks,
-quotes, rules and tables. Each paragraph is one rich Text with native span wrapping.
-The parser recognizes both `~text~` and `~~text~~` as strikethrough. Both use native
+quotes, rules and tables. Blocks use concrete view types except for lists and
+quotes, which contain other blocks. Eager layout gives the scroll view the
+measured height of every block.
+
+Each paragraph is one rich Text with native span wrapping. The parser recognizes
+both `~text~` and `~~text~~` as strikethrough. Both use native
 strikethrough and combine with strong, emphasis and inline code. Strikethrough
 works in active and passive links, list items, quotes and table body cells.
 Smart punctuation is disabled. Quotes use a text marker because pinned leading-edge
@@ -62,6 +66,9 @@ bold/selected surface for focus/press, and dims disabled links whose native inpu
 is inert. Suppression removes focus paint while retaining activation. Link paint
 wins over inline code for visible focus, preserving authored strong/emphasis.
 Native wrapping/hit regions, traversal and scroll reveal remain authoritative.
+Tab and Shift-Tab visit visible links in document order. Return opens the focused
+link. Native code and table scroll views can receive focus and scroll into view
+even when they start outside the viewport.
 
 Reports capture current agent and parsed document once; underlying simulation does
 not rewrite the reader. Reopening captures latest state. User-authored metadata is

@@ -22,6 +22,14 @@ merging fields. Use `replacing(...)` on a style and its nested values for explic
 customization. Native modifiers such as `.groupBoxStyle(...)` remain specific
 component overrides; place them inside the enclosing `.style(...)` scope.
 
+The modifier installs native container styles, native control styles and base
+paint in three short modifier bodies. This reduces stack use during rendering,
+including when one style scope is nested inside another. SwiftTUI's
+`DefaultRenderer.render` requires the main actor.
+
+Copies of a `ChioStyle` share immutable storage. Equality compares the style
+values, so independently created styles with the same fields compare equal.
+
 The current API is `ChioStyle`, `.style(...)` and `EnvironmentValues.chioStyle`.
 The `ChioTheme` typealias, `.chioTheme(...)` modifier and `EnvironmentValues.chioTheme`
 accessor are removed. Migrate to the current spellings. Legacy initializer and
@@ -88,7 +96,7 @@ whole-cell rectangular fill behind rounded border glyphs.
 
 ## Implementation and verification
 
-- [ChioStyle.swift](../../Sources/Chio/Style/Domain/ChioStyle.swift)
+- [ChioStyle.swift](../../Sources/Chio/Style/Presentation/ChioStyle.swift)
 - [View+ChioStyle.swift](../../Sources/Chio/Style/Presentation/View+ChioStyle.swift)
 - [ChioStyle spacing](../../Sources/Chio/Style/Domain/ChioStyle+Spacing.swift)
 - [ChioStyleValueTests.swift](../../Tests/ChioTests/Style/Domain/ChioStyleValueTests.swift)

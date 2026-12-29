@@ -2,13 +2,16 @@ import SwiftTUIViews
 
 /// Semantic colors, cell spacing, and visual treatments for a Chio subtree.
 public struct ChioStyle {
-    public let colors: Colors
-    public let spacing: Spacing
-    public let treatments: Treatments
-    public let syntax: SyntaxColors
-    public let map: MapColors
-    public let gauge: GaugeColors
-    public let surfaces: Surfaces
+    // SwiftTUI copies the style into every native control's style, so copies share over a kilobyte of values.
+    private let storage: Storage
+
+    public var colors: Colors { storage.values.colors }
+    public var spacing: Spacing { storage.values.spacing }
+    public var treatments: Treatments { storage.values.treatments }
+    public var syntax: SyntaxColors { storage.values.syntax }
+    public var map: MapColors { storage.values.map }
+    public var gauge: GaugeColors { storage.values.gauge }
+    public var surfaces: Surfaces { storage.values.surfaces }
 
     public init(
         colors: Colors = Colors(),
@@ -19,13 +22,10 @@ public struct ChioStyle {
         gauge: GaugeColors = GaugeColors(),
         surfaces: Surfaces = Surfaces()
     ) {
-        self.colors = colors
-        self.spacing = spacing
-        self.treatments = treatments
-        self.syntax = syntax
-        self.map = map
-        self.gauge = gauge
-        self.surfaces = surfaces
+        storage = Storage(Values(
+            colors: colors, spacing: spacing, treatments: treatments,
+            syntax: syntax, map: map, gauge: gauge, surfaces: surfaces
+        ))
     }
 
     /// Returns a new style; omitted components retain their current values.
@@ -114,6 +114,24 @@ public struct ChioStyle {
         surfaces: Surfaces(canvas: .color(Color(hexRGB: 0x111111)),
                            input: .color(Color(hexRGB: 0x282522)))
     )
+
+    private struct Values: Equatable, Sendable {
+        let colors: Colors
+        let spacing: Spacing
+        let treatments: Treatments
+        let syntax: SyntaxColors
+        let map: MapColors
+        let gauge: GaugeColors
+        let surfaces: Surfaces
+    }
+
+    private final class Storage: Sendable {
+        let values: Values
+
+        init(_ values: Values) {
+            self.values = values
+        }
+    }
 
     /// Geographic area fills. Roads, routes and markers use the ordinary semantic palette.
     public struct MapColors {
@@ -297,7 +315,11 @@ public struct ChioStyle {
     }
 }
 
-extension ChioStyle: Equatable {}
+extension ChioStyle: Equatable {
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.storage === rhs.storage || lhs.storage.values == rhs.storage.values
+    }
+}
 extension ChioStyle: Sendable {}
 
 extension ChioStyle.MapColors: Codable {}
