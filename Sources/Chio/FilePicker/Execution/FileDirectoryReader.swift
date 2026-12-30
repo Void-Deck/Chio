@@ -16,7 +16,7 @@ actor FileDirectoryReader {
     /// Lists one directory without applying the application's file filter.
     func readDirectory(at location: URL, showsHiddenFiles: Bool) throws -> [FileEntry] {
         try Task.checkCancellation()
-        let directory = try Self.normalizedLocation(location)
+        guard let directory = FileLocation.normalized(location) else { throw Failure.invalidLocation }
         let target = directory.resolvingSymlinksInPath()
         let type = try fileType(at: target)
         if type == .typeSymbolicLink { try checkUnresolvedLink(at: target) }
@@ -67,7 +67,7 @@ actor FileDirectoryReader {
     /// Returning a URL does not reserve the file or prevent later filesystem changes.
     func validateFile(at location: URL) throws -> URL {
         try Task.checkCancellation()
-        let url = try Self.normalizedLocation(location)
+        guard let url = FileLocation.normalized(location) else { throw Failure.invalidLocation }
         let target = url.resolvingSymlinksInPath()
         let type = try fileType(at: target)
         if type == .typeSymbolicLink { try checkUnresolvedLink(at: target) }
@@ -140,39 +140,6 @@ actor FileDirectoryReader {
         }
     }
 
-    nonisolated static func normalizedLocation(_ url: URL) throws -> URL {
-        // URL.path can discard an encoded NUL on Foundation platforms. Decode the
-        // complete encoded path before validating or passing it to pathname APIs.
-        guard let encodedPath = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath,
-              let path = encodedPath.removingPercentEncoding else {
-            throw Failure.invalidLocation
-        }
-        guard url.isFileURL else { throw Failure.invalidLocation }
-        let hasNoBaseURL = url.baseURL == nil
-        guard hasNoBaseURL else { throw Failure.invalidLocation }
-        let hasAbsolutePath = path.hasPrefix("/")
-        guard hasAbsolutePath else { throw Failure.invalidLocation }
-        let hasLocalHost = url.host == nil || url.host == "" || url.host == "localhost"
-        guard hasLocalHost else { throw Failure.invalidLocation }
-        let hasNoQuery = url.query == nil
-        guard hasNoQuery else { throw Failure.invalidLocation }
-        let hasNoFragment = url.fragment == nil
-        guard hasNoFragment else { throw Failure.invalidLocation }
-        let hasNoNullByte = !path.contains("\0")
-        guard hasNoNullByte else { throw Failure.invalidLocation }
-        // Normalize dot components without resolving any link in the identity.
-        var components: [Substring] = []
-        for component in path.split(separator: "/") {
-            if component == "." { continue }
-            if component == ".." {
-                if !components.isEmpty { components.removeLast() }
-            } else {
-                components.append(component)
-            }
-        }
-        return URL(fileURLWithPath: "/" + components.joined(separator: "/"), isDirectory: false)
-    }
-
     private func failure(for error: any Error) -> Failure {
         let underlying = error as NSError
         if underlying.domain == NSCocoaErrorDomain {
@@ -189,7 +156,7 @@ actor FileDirectoryReader {
 extension FileDirectoryReader.Failure: LocalizedError {
     var errorDescription: String? {
         switch self {
-        case .invalidLocation: "Choose an absolute local file path."
+        case .invalidLocation: FileLocation.problem
         case .notDirectory: "This location is not a directory."
         case .notRegularFile: "Choose a regular file."
         case .missing: "This location no longer exists."

@@ -45,9 +45,14 @@ See the [file selection contract](../../../Docs/Decisions/FileSelection.md).
 
 ## Source and verification
 
-- [FilePicker.swift](Presentation/FilePicker.swift) owns presentation and request lifecycle.
-- [FileDirectoryReader.swift](Execution/FileDirectoryReader.swift) owns filesystem access.
-- [FileExtensionFilter.swift](Domain/FileExtensionFilter.swift) defines extension policy.
+- The picker keeps one `FileBrowser` value. Its `after` method handles events,
+  and `currentEntry` applies extension and search rules to find the row Return acts on.
+  [FileBrowser.swift](Domain/FileBrowser.swift) [FileExtensionFilter.swift](Domain/FileExtensionFilter.swift)
+- `FileLocation` checks and normalizes paths. [FileLocation.swift](Domain/FileLocation.swift)
+- `FilePicker` draws the browser, runs disk requests through `FileDirectoryReader`,
+  and handles the application binding and callbacks.
+  [FilePicker.swift](Presentation/FilePicker.swift) [FileDirectoryReader.swift](Execution/FileDirectoryReader.swift)
+- [FileBrowserSpecTests](../../../Tests/ChioTests/FilePicker/Domain/FileBrowserSpecTests.swift) covers what follows each event.
 - [FilePickerTests](../../../Tests/ChioTests/FilePicker/Presentation/FilePickerTests.swift) covers browsing, confirmation, rejected bindings, failure recovery and stale completions.
 - [FileDirectoryReaderTests](../../../Tests/ChioTests/FilePicker/Execution/FileDirectoryReaderTests.swift) and [FileExtensionFilterTests](../../../Tests/ChioTests/FilePicker/Domain/FileExtensionFilterTests.swift) cover their respective boundaries.
 
