@@ -58,7 +58,8 @@ The runs were not back to back, so small differences are not evidence.
 A focused comparison measured the palette on three revisions back to back. The
 increase comes from [#75](https://github.com/Void-Deck/Chio/pull/75). A tall terminal
 used to show four commands with descriptions and hide the rest. It now shows up to nine
-commands, so each frame draws more rows. Later changes did not slow it.
+commands, so opening it, and any frame with more than four matches, draws more
+rows. The medians at `9a3be45` are similar to those at #75.
 
 | Median, ms | Before #75 (`dd34b49`) | #75 (`b0537d7`) | `9a3be45` |
 | --- | ---: | ---: | ---: |
