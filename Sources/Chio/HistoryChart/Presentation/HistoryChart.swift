@@ -90,9 +90,9 @@ private struct HistoryPlot {
             return
         }
 
-        let start = window.range.lowerBound
-        let end = window.range.upperBound
-        let duration = (end - start).seconds
+        let windowStart = window.range.lowerBound
+        let windowEnd = window.range.upperBound
+        let duration = (windowEnd - windowStart).seconds
         func crossing(
             _ edge: Duration, x: Double, in run: ArraySlice<HistorySeries.Sample>, at rightIndex: Int
         ) -> PlacedReading? {
@@ -100,20 +100,20 @@ private struct HistoryPlot {
             let left = run[rightIndex - 1]
             let right = run[rightIndex]
             guard left.offset < edge, edge < right.offset,
-                  let first = left.value, let last = right.value else { return nil }
+                  let leftValue = left.value, let rightValue = right.value else { return nil }
             let fraction = (edge - left.offset).seconds / (right.offset - left.offset).seconds
-            return PlacedReading(x: x, value: first.interpolated(to: last, fraction: fraction))
+            return PlacedReading(x: x, value: leftValue.interpolated(to: rightValue, fraction: fraction))
         }
 
         let runs = series.segments.flatMap { segment in
             segment.split(whereSeparator: { $0.value == nil }).compactMap { run -> [PlacedReading]? in
-                let samples = run.drop(while: { $0.offset < start }).prefix { $0.offset <= end }
+                let samples = run.drop(while: { $0.offset < windowStart }).prefix { $0.offset <= windowEnd }
                 // A line can cross a window edge even when neither sample is inside.
-                let entry = crossing(start, x: 0, in: run, at: samples.startIndex)
+                let entry = crossing(windowStart, x: 0, in: run, at: samples.startIndex)
                 let readings = samples.map { sample in
-                    sample.value.map { PlacedReading(x: (sample.offset - start).seconds / duration, value: $0) }
+                    sample.value.map { PlacedReading(x: (sample.offset - windowStart).seconds / duration, value: $0) }
                 }
-                let exit = crossing(end, x: 1, in: run, at: samples.endIndex)
+                let exit = crossing(windowEnd, x: 1, in: run, at: samples.endIndex)
                 let visible = ([entry] + readings + [exit]).compactMap { $0 }
                 return visible.isEmpty ? nil : visible
             }
@@ -148,9 +148,7 @@ private struct HistoryPlot {
                     let fraction = value.position(from: start.value, to: end.value)
                     return PlacedReading(x: start.x + (end.x - start.x) * fraction, value: value)
                 }
-                let first = clipped(start)
-                let last = clipped(end)
-                return HistoryDrawing.Stroke(start: dot(first), end: dot(last))
+                return HistoryDrawing.Stroke(start: dot(clipped(start)), end: dot(clipped(end)))
             }
         }
         // SwiftTUI visits one dot for each step along the longer side, plus the first dot.
