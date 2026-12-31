@@ -403,12 +403,7 @@ extension BrowserState {
     }
 }
 
-extension BrowserState: Equatable {
-    /// The specification does not make the picker's phases comparable, but their printed form shows every value.
-    static func == (first: Self, second: Self) -> Bool {
-        String(reflecting: first) == String(reflecting: second)
-    }
-}
+extension BrowserState: Equatable {}
 
 /// A path on an imaginary disk. The hint keeps Foundation from looking at the real one.
 private func location(_ path: String) -> URL {

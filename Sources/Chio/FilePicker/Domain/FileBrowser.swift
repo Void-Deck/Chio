@@ -5,7 +5,8 @@ struct FileBrowser {
     let phase: Phase
     let query: String
     let highlighted: URL?
-    /// Tells a repeated read of one folder from the read it replaced.
+    /// Goes up each time a folder is opened or a file is checked, so that asking for
+    /// the same disk work again counts as new work.
     let requestNumber: Int
 
     /// Nothing opened yet.
