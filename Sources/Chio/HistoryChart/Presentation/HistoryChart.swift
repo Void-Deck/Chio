@@ -71,7 +71,7 @@ extension HistoryChart: View {
     }
 }
 
-/// Pure setup finishes admission before any native painting occurs.
+/// Prepare the whole plot before painting so a history over the work limit draws no partial lines.
 private struct HistoryPlot {
     static let maximumColumns = 512
     static let maximumRows = 64
@@ -84,242 +84,82 @@ private struct HistoryPlot {
 
     let content: Content
 
-    private struct Vertex {
-        let x: Double
-        let value: Double
-    }
-
-    private struct Observation {
-        let offset: Duration
-        let value: Double
-    }
-
-    private struct Reading {
-        let index: Int
-        let vertex: Vertex
-    }
-
-    private struct Bucket {
-        let column: Int
-        let first: Reading
-        let minimum: Reading
-        let maximum: Reading
-        let last: Reading
-
-        init(column: Int, reading: Reading) {
-            self.column = column
-            first = reading
-            minimum = reading
-            maximum = reading
-            last = reading
-        }
-
-        private init(column: Int, first: Reading, minimum: Reading, maximum: Reading, last: Reading) {
-            self.column = column
-            self.first = first
-            self.minimum = minimum
-            self.maximum = maximum
-            self.last = last
-        }
-
-        func including(_ reading: Reading) -> Self {
-            let minimum = reading.vertex.value < minimum.vertex.value ? reading : minimum
-            let maximum = reading.vertex.value > maximum.vertex.value ? reading : maximum
-            return Bucket(column: column, first: first, minimum: minimum, maximum: maximum, last: reading)
-        }
-
-        var readings: [Reading] {
-            [first, minimum, maximum, last].sorted { $0.index < $1.index }
-        }
-    }
-
     init(series: HistorySeries, window: HistoryInterval, scale: Sparkline.Scale, size: CellSize) {
         guard size.width > 0, size.height > 0 else {
             content = .drawing([])
             return
         }
-        let runs = Self.visibleRuns(series: series, window: window)
-        let bounds: ClosedRange<Double>
-        switch scale {
-        case .fixed(let fixed): bounds = fixed
-        case .automatic:
-            let values = runs.flatMap { $0 }.map(\.value)
-            guard let minimum = values.min(), let maximum = values.max() else {
-                content = .drawing([])
-                return
-            }
-            bounds = minimum...maximum
-        }
-        let lastColumn = size.width * 2 - 1
-        let lastRow = size.height * 4 - 1
-        var strokes: [HistoryDrawing.Stroke] = []
-        var work = 0
-        for run in runs {
-            let reduced = Self.reduced(run, lastColumn: lastColumn)
-            if reduced.count == 1, let vertex = reduced.first, bounds.contains(vertex.value) {
-                let point = Self.point(vertex, bounds: bounds, lastColumn: lastColumn, lastRow: lastRow)
-                guard work < Self.maximumDrawingWork else {
-                    content = .unavailable
-                    return
-                }
-                strokes.append(HistoryDrawing.Stroke(start: point, end: point))
-                work += 1
-            }
-            for index in reduced.indices.dropFirst() {
-                guard let clipped = Self.clip(reduced[index - 1], reduced[index], bounds: bounds) else { continue }
-                let start = Self.point(clipped.0, bounds: bounds, lastColumn: lastColumn, lastRow: lastRow)
-                let end = Self.point(clipped.1, bounds: bounds, lastColumn: lastColumn, lastRow: lastRow)
-                // Native Bresenham visits exactly max(dx, dy) + 1 samples.
-                let cost = max(abs(end.x - start.x), abs(end.y - start.y)) + 1
-                guard cost <= Self.maximumDrawingWork - work else {
-                    content = .unavailable
-                    return
-                }
-                strokes.append(HistoryDrawing.Stroke(start: start, end: end))
-                work += cost
-            }
-        }
-        content = .drawing(strokes)
-    }
 
-    private static func visibleRuns(series: HistorySeries, window: HistoryInterval) -> [[Vertex]] {
-        var visible: [[Vertex]] = []
-        for segment in series.segments {
-            var run: [Observation] = []
-            for sample in segment {
-                if let value = sample.value {
-                    run.append(Observation(offset: sample.offset, value: value))
-                } else {
-                    let clipped = clipInTime(run, window: window)
-                    if !clipped.isEmpty { visible.append(clipped) }
-                    run.removeAll(keepingCapacity: true)
-                }
-            }
-            let clipped = clipInTime(run, window: window)
-            if !clipped.isEmpty { visible.append(clipped) }
-        }
-        return visible
-    }
-
-    private static func clipInTime(_ run: [Observation], window: HistoryInterval) -> [Vertex] {
         let start = window.range.lowerBound
         let end = window.range.upperBound
-        guard let first = run.firstIndex(where: { $0.offset >= start }) else { return [] }
-        let duration = seconds(end - start)
-        var vertices: [Vertex] = []
-        if first > 0, run[first].offset > start {
-            let left = run[first - 1]
-            let right = run[first]
-            let fraction = seconds(start - left.offset) / seconds(right.offset - left.offset)
-            vertices.append(Vertex(x: 0, value: interpolate(left.value, right.value, fraction: fraction)))
+        let duration = (end - start).seconds
+        func crossing(
+            _ edge: Duration, x: Double, in run: ArraySlice<HistorySeries.Sample>, at rightIndex: Int
+        ) -> PlacedReading? {
+            guard rightIndex > run.startIndex, rightIndex < run.endIndex else { return nil }
+            let left = run[rightIndex - 1]
+            let right = run[rightIndex]
+            guard left.offset < edge, edge < right.offset,
+                  let first = left.value, let last = right.value else { return nil }
+            let fraction = (edge - left.offset).seconds / (right.offset - left.offset).seconds
+            return PlacedReading(x: x, value: first.interpolated(to: last, fraction: fraction))
         }
-        var index = first
-        while index < run.count, run[index].offset <= end {
-            let sample = run[index]
-            vertices.append(Vertex(x: seconds(sample.offset - start) / duration, value: sample.value))
-            index += 1
-        }
-        if index > 0, index < run.count, run[index - 1].offset < end {
-            let left = run[index - 1]
-            let right = run[index]
-            let fraction = seconds(end - left.offset) / seconds(right.offset - left.offset)
-            vertices.append(Vertex(x: 1, value: interpolate(left.value, right.value, fraction: fraction)))
-        }
-        return vertices
-    }
 
-    private static func seconds(_ duration: Duration) -> Double {
-        let parts = duration.components
-        return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
-    }
-
-    private static func interpolate(_ start: Double, _ end: Double, fraction: Double) -> Double {
-        if fraction <= 0 { return start }
-        if fraction >= 1 { return end }
-        if start == end { return start }
-        // Subtraction can overflow opposite extremes; adding a rounded same-sign
-        // difference can also overflow near the greatest finite endpoint. Blend
-        // normalized endpoints, bounding arithmetic roundoff before restoring
-        // magnitude so every intermediate and the final reading remain finite.
-        let magnitude = max(abs(start), abs(end))
-        let normalizedStart = start / magnitude
-        let normalizedEnd = end / magnitude
-        let blended = normalizedStart * (1 - fraction) + normalizedEnd * fraction
-        let normalizedLower = min(normalizedStart, normalizedEnd)
-        let normalizedUpper = max(normalizedStart, normalizedEnd)
-        let bounded = min(normalizedUpper, max(normalizedLower, blended))
-        let restored = bounded * magnitude
-        return min(max(start, end), max(min(start, end), restored))
-    }
-
-    private static func reduced(_ run: [Vertex], lastColumn: Int) -> [Vertex] {
-        var selected: [Reading] = []
-        var bucket: Bucket?
-        func flush(_ pending: Bucket) {
-            for reading in pending.readings where selected.last?.index != reading.index {
-                selected.append(reading)
+        let runs = series.segments.flatMap { segment in
+            segment.split(whereSeparator: { $0.value == nil }).compactMap { run -> [PlacedReading]? in
+                let samples = run.drop(while: { $0.offset < start }).prefix { $0.offset <= end }
+                // A line can cross a window edge even when neither sample is inside.
+                let entry = crossing(start, x: 0, in: run, at: samples.startIndex)
+                let readings = samples.map { sample in
+                    sample.value.map { PlacedReading(x: (sample.offset - start).seconds / duration, value: $0) }
+                }
+                let exit = crossing(end, x: 1, in: run, at: samples.endIndex)
+                let visible = ([entry] + readings + [exit]).compactMap { $0 }
+                return visible.isEmpty ? nil : visible
             }
         }
-        for (index, vertex) in run.enumerated() {
-            let column = Int((vertex.x * Double(lastColumn)).rounded(.down))
-            let reading = Reading(index: index, vertex: vertex)
-            if let pending = bucket, pending.column == column {
-                bucket = pending.including(reading)
-            } else {
-                if let pending = bucket { flush(pending) }
-                bucket = Bucket(column: column, reading: reading)
+
+        guard let axis = ValueAxis(scale: scale, readings: runs.lazy.joined().map(\.value)) else {
+            content = .drawing([])
+            return
+        }
+
+        let columns = size.width * 2
+        let rows = size.height * 4
+        let lastColumn = columns - 1
+        func dot(_ reading: PlacedReading) -> CellPoint {
+            let column = min(lastColumn, max(0, Int((reading.x * Double(lastColumn)).rounded())))
+            return CellPoint(x: column, y: axis.row(reading.value, rows: rows))
+        }
+
+        let strokes = runs.flatMap { run in
+            let readings = run.thinned(columns: columns)
+            // Draw a lone reading as a line to itself so it still paints one dot.
+            let ends = readings.count == 1 ? readings[...] : readings.dropFirst()
+            return zip(readings, ends).compactMap { start, end -> HistoryDrawing.Stroke? in
+                let isEntirelyBelow = start.value < axis.lower && end.value < axis.lower
+                let isEntirelyAbove = start.value > axis.upper && end.value > axis.upper
+                guard !isEntirelyBelow && !isEntirelyAbove else { return nil }
+
+                func clipped(_ reading: PlacedReading) -> PlacedReading {
+                    let value = min(axis.upper, max(axis.lower, reading.value))
+                    guard value != reading.value else { return reading }
+                    // Move along this line to the bound before rounding either coordinate.
+                    let fraction = value.position(from: start.value, to: end.value)
+                    return PlacedReading(x: start.x + (end.x - start.x) * fraction, value: value)
+                }
+                let first = clipped(start)
+                let last = clipped(end)
+                return HistoryDrawing.Stroke(start: dot(first), end: dot(last))
             }
         }
-        if let pending = bucket { flush(pending) }
-        return selected.map(\.vertex)
-    }
-
-    private static func fraction(_ value: Double, lower: Double, upper: Double) -> Double {
-        guard lower < upper else { return 0.5 }
-        if value <= lower { return 0 }
-        if value >= upper { return 1 }
-        let span = upper - lower
-        if span.isFinite { return (value - lower) / span }
-        let magnitude = max(abs(lower), abs(upper))
-        return (value / magnitude - lower / magnitude) / (upper / magnitude - lower / magnitude)
-    }
-
-    private static func intersection(_ value: Double, start: Vertex, end: Vertex) -> Vertex {
-        let amount: Double
-        if start.value < end.value {
-            amount = fraction(value, lower: start.value, upper: end.value)
-        } else {
-            amount = 1 - fraction(value, lower: end.value, upper: start.value)
+        // SwiftTUI visits one dot for each step along the longer side, plus the first dot.
+        let work = strokes.reduce(0) { total, stroke in
+            let width = abs(stroke.end.x - stroke.start.x)
+            let height = abs(stroke.end.y - stroke.start.y)
+            return total + max(width, height) + 1
         }
-        return Vertex(x: start.x + (end.x - start.x) * amount, value: value)
-    }
-
-    private static func clip(_ start: Vertex, _ end: Vertex,
-                             bounds: ClosedRange<Double>) -> (Vertex, Vertex)? {
-        let lower = bounds.lowerBound
-        let upper = bounds.upperBound
-        let isEntirelyBelow = start.value < lower && end.value < lower
-        let isEntirelyAbove = start.value > upper && end.value > upper
-        guard !isEntirelyBelow && !isEntirelyAbove else { return nil }
-        let clippedStart: Vertex
-        if start.value < lower { clippedStart = intersection(lower, start: start, end: end) }
-        else if start.value > upper { clippedStart = intersection(upper, start: start, end: end) }
-        else { clippedStart = start }
-        let clippedEnd: Vertex
-        if end.value < lower { clippedEnd = intersection(lower, start: start, end: end) }
-        else if end.value > upper { clippedEnd = intersection(upper, start: start, end: end) }
-        else { clippedEnd = end }
-        return (clippedStart, clippedEnd)
-    }
-
-    private static func point(_ vertex: Vertex, bounds: ClosedRange<Double>,
-                              lastColumn: Int, lastRow: Int) -> CellPoint {
-        let height = fraction(vertex.value, lower: bounds.lowerBound, upper: bounds.upperBound)
-        // Only numerical boundary roundoff is bounded here; actual geometric
-        // clipping has already happened in time and measurement coordinates.
-        let x = min(lastColumn, max(0, Int((vertex.x * Double(lastColumn)).rounded())))
-        let y = min(lastRow, max(0, Int(((1 - height) * Double(lastRow)).rounded())))
-        return CellPoint(x: x, y: y)
+        content = work <= Self.maximumDrawingWork ? .drawing(strokes) : .unavailable
     }
 }
 

@@ -23,9 +23,9 @@ struct WaveformEventRow {
             return $0.element.start < $1.element.start
         }.map(\.element)
         guard width > 0 else { glyphs = []; return }
-        let windowDurationSeconds = WaveformTime.seconds(windowEnd - windowStart)
+        let windowDurationSeconds = (windowEnd - windowStart).seconds
         let anchors = visible.map {
-            let position = WaveformTime.seconds($0.start - windowStart) / windowDurationSeconds * Double(width)
+            let position = ($0.start - windowStart).seconds / windowDurationSeconds * Double(width)
             // A visible range may start far before a subsecond window. Clamp
             // in Double before converting, including the exact right endpoint.
             if position <= 0 { return 0 }

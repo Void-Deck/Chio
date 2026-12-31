@@ -38,10 +38,10 @@ See the [accepted contract](../../../Docs/Decisions/Waveform.md) for exact rules
 ## Source and verification
 
 [Waveform.swift](Presentation/Waveform.swift) composes native drawing;
-[WaveformColumns.swift](Presentation/WaveformColumns.swift),
-[WaveformBounds.swift](Presentation/WaveformBounds.swift) and
-[WaveformEventRow.swift](Presentation/WaveformEventRow.swift) own pure reduction,
-scale mapping and placement. Domain files own checked values.
+[WaveformColumns.swift](Presentation/WaveformColumns.swift) reduces the samples,
+[ValueAxis+Waveform.swift](Presentation/ValueAxis+Waveform.swift) resolves the
+scale and [WaveformEventRow.swift](Presentation/WaveformEventRow.swift) places events.
+Domain files own checked values.
 The separate-author spec suites provide contract evidence:
 [sample validation](../../../Tests/ChioTests/Waveform/Domain/WaveformSamplesSpecTests.swift),
 [scale validation](../../../Tests/ChioTests/Waveform/Domain/WaveformScaleSpecTests.swift),

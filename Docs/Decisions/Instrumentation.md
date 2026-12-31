@@ -34,8 +34,11 @@ and fixed bounds that are nonfinite or not strictly increasing. Serializable
 Automatic scale uses finite extrema; constant series sit at the midpoint.
 Empty/all-missing series draw nothing. A single-entry series sits on the right;
 a lone reading among gaps retains its slot. Fixed scales clip outliers.
-Overflow-safe normalization handles extreme finite bounds; drawing coordinates
-are bounded before submission.
+Sparkline, HistoryChart and Waveform use the same
+[ValueAxis](../../Sources/Chio/Charts/Domain/ValueAxis.swift). Within the bounds,
+the dot row is `round((upper − value) / (upper − lower) × (rows − 1))`.
+Halves round away from zero. Equal bounds put the reading in the middle.
+The axis halves the values before subtracting if the span would overflow.
 
 Narrow reduction retains first/last/minimum/maximum in chronological order per
 drawing column within each contiguous run. Gaps disconnect runs even within one

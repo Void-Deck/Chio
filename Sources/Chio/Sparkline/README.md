@@ -41,7 +41,8 @@ packing shares one foreground color among subcells in the same terminal cell.
 
 ## Source and verification
 
-[Sparkline.swift](Presentation/Sparkline.swift) owns the view, scale and reduction.
+[Sparkline.swift](Presentation/Sparkline.swift) owns the view, sample slots and gaps.
+[Charts](../Charts/Domain) provides the vertical axis and column thinning.
 [SparklineTests](../../../Tests/ChioTests/Sparkline/Presentation/SparklineTests.swift)
 cover gaps, placement, reduction, extreme numeric bounds, semantics and invalid input.
 
