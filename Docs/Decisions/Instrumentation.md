@@ -346,6 +346,9 @@ endpoints; exterior extrema do not flatten the plot. Constants are centered and
 empty visible geometry draws nothing. Fixed scaling clips actual lines against
 the display rectangle. Interpolated boundary values are not supplied observations.
 Subtract exact `Duration` offsets before converting deltas to drawing coordinates.
+On a scale only a few adjacent `Double` values wide, rounding can put an
+interpolated window edge on the neighbouring value. That can be the full height of
+the plot, and can change whether the drawing budget is reached.
 
 Dense uninterrupted runs retain first/last/minimum/maximum per time-mapped braille
 column in source order. Never connect across a break; subcolumn gaps can still be

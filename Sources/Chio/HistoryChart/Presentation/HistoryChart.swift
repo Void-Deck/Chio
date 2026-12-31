@@ -134,9 +134,9 @@ private struct HistoryPlot {
 
         let strokes = runs.flatMap { run in
             let readings = run.thinned(columns: columns)
-            // Draw a lone reading as a line to itself so it still paints one dot.
-            let ends = readings.count == 1 ? readings[...] : readings.dropFirst()
-            return zip(readings, ends).compactMap { start, end -> HistoryDrawing.Stroke? in
+            // Each reading joins the next. A lone one joins itself, so it still paints one dot.
+            let nextReadings = readings.count == 1 ? readings[...] : readings.dropFirst()
+            return zip(readings, nextReadings).compactMap { start, end -> HistoryDrawing.Stroke? in
                 let isEntirelyBelow = start.value < axis.lower && end.value < axis.lower
                 let isEntirelyAbove = start.value > axis.upper && end.value > axis.upper
                 guard !isEntirelyBelow && !isEntirelyAbove else { return nil }
