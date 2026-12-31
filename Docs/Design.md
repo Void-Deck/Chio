@@ -220,6 +220,7 @@ values; KeyHint and KeyHints each own their directly usable view. DurationText,
 HistoryChart, Waveform, InstrumentReadout, MeasurementGauge and Sparkline have distinct
 component roots. HistoryChart owns its checked history values; MeasurementGauge
 owns its nested annotations. Instrumentation retains shared native control styles.
+Charts owns shared chart arithmetic and has no public view.
 Forms, Composition and Feedback retain related styles and presentation. Only
 populated responsibility groups exist. Examples keep their application structure.
 

@@ -13,10 +13,10 @@ struct WaveformColumns {
     let gapCount: Int
 
     init(samples: WaveformSamples, window: HistoryInterval, count: Int) {
-        let windowStartSeconds = WaveformTime.seconds(window.range.lowerBound - samples.start)
-        let windowDurationSeconds = WaveformTime.seconds(window.range.upperBound - window.range.lowerBound)
+        let windowStartSeconds = (window.range.lowerBound - samples.start).seconds
+        let windowDurationSeconds = (window.range.upperBound - window.range.lowerBound).seconds
         let windowStartPosition = windowStartSeconds * samples.rate
-        let windowEndPosition = WaveformTime.seconds(window.range.upperBound - samples.start) * samples.rate
+        let windowEndPosition = (window.range.upperBound - samples.start).seconds * samples.rate
         func sampleIndex(at position: Double, rounding: FloatingPointRoundingRule) -> Int {
             // Saturate even infinite products before conversion. The admitted
             // sample count bounds every converted position to at most 2,097,152.
@@ -79,20 +79,13 @@ struct WaveformColumns {
             } else if canInterpolate {
                 let leftSampleIndex = sampleIndex(at: columnStartPosition, rounding: .down)
                 if let leftValue = samples.values[leftSampleIndex], let rightValue = samples.values[leftSampleIndex + 1] {
-                    let startValue = Self.blend(leftValue, rightValue, fraction: columnStartPosition - Double(leftSampleIndex))
-                    let endValue = Self.blend(leftValue, rightValue, fraction: columnEndPosition - Double(leftSampleIndex))
+                    let startValue = leftValue.interpolated(to: rightValue, fraction: columnStartPosition - Double(leftSampleIndex))
+                    let endValue = leftValue.interpolated(to: rightValue, fraction: columnEndPosition - Double(leftSampleIndex))
                     output.append(Span(minimum: min(startValue, endValue), maximum: max(startValue, endValue)))
                 } else { output.append(nil) }
             } else { output.append(nil) }
         }
         columns = output
-    }
-
-    private static func blend(_ leftValue: Double, _ rightValue: Double, fraction: Double) -> Double {
-        let magnitude = max(abs(leftValue), abs(rightValue))
-        guard magnitude > 0 else { return 0 }
-        let blendedValue = leftValue / magnitude * (1 - fraction) + rightValue / magnitude * fraction
-        return min(max(leftValue, rightValue), max(min(leftValue, rightValue), min(1, max(-1, blendedValue)) * magnitude))
     }
 }
 

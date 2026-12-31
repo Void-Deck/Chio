@@ -56,7 +56,7 @@ extension Waveform: View {
             } else {
                 let columns = WaveformColumns(samples: samples, window: window, count: max(0, size.width * 2))
                 let row = WaveformEventRow(events: events, window: window, width: size.width)
-                let bounds = WaveformBounds(scale: scale, mode: mode, columns: columns)
+                let axis = ValueAxis(scale: scale, mode: mode, columns: columns)
                 let plotHeight = max(0, size.height - (events.isEmpty ? 0 : 1))
                 VStack(spacing: 0) {
                     if !events.isEmpty, size.height > 0 {
@@ -68,7 +68,7 @@ extension Waveform: View {
                             }
                         }.frame(height: 1)
                     }
-                    Canvas(WaveformDrawing(columns: columns.columns, bounds: bounds, mode: mode,
+                    Canvas(WaveformDrawing(columns: columns.columns, axis: axis, mode: mode,
                                            accent: theme.colors.accent, muted: theme.colors.mutedText), grid: .braille2x4)
                         .frame(width: size.width, height: plotHeight)
                 }
@@ -80,7 +80,7 @@ extension Waveform: View {
 
 private struct WaveformDrawing {
     let columns: [WaveformColumns.Span?]
-    let bounds: WaveformBounds
+    let axis: ValueAxis
     let mode: WaveformMode
     let accent: Color
     let muted: Color
@@ -90,7 +90,7 @@ extension WaveformDrawing: CanvasDrawing {
     func draw(into context: inout CanvasContext) {
         let height = context.gridSize.height
         guard height > 0 else { return }
-        let zero = bounds.row(0, height: height)
+        let zero = axis.row(0, rows: height)
         // Paint all muted cells first so trace color wins even in adjacent dot columns.
         switch mode {
         case .bipolar:
@@ -101,10 +101,10 @@ extension WaveformDrawing: CanvasDrawing {
         }
         for (column, span) in columns.enumerated() {
             guard let span else { continue }
-            let top = bounds.row(span.maximum, height: height)
+            let top = axis.row(span.maximum, rows: height)
             let bottom: Int
             switch mode {
-            case .bipolar: bottom = bounds.row(span.minimum, height: height)
+            case .bipolar: bottom = axis.row(span.minimum, rows: height)
             case .magnitude: bottom = height - 1
             }
             for row in top...max(top, bottom) {
