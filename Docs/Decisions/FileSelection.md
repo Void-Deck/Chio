@@ -25,12 +25,15 @@ extension case-insensitively without a leading dot. Authored sets are not trimme
 or repaired; directories stay navigable. Search is current-folder-only. Changed
 start-directory/hidden policy reloads; theme/geometry preserve folder/filter.
 
-An internal actor owns Foundation metadata/enumeration off the main actor, retained
-through native state. Native `.task(id:)` cancels work. Every load/confirmation has
-a fresh generation; completion checks cancellation before reading the captured
-state binding and rejects stale generations. Navigation, confirmation-time editing,
-cancel/disappearance invalidate work. Blocking calls may finish after cancellation,
-but cannot commit cancelled results.
+The view keeps one `FileBrowser` value for the phase, query, and highlighted row.
+`FileBrowser.after` handles navigation, edits, and request results.
+`FileBrowser.currentEntry` applies extension and search rules to find the row
+that Return acts on. `FileLocation` checks and normalizes paths.
+
+`FilePicker` runs each numbered request through a native task. Before using a
+result, it checks for cancellation and matches the request against the mounted
+state. It writes the selection binding and calls the application callbacks.
+`FileDirectoryReader` reads and checks paths off the main actor.
 
 Confirmation rechecks current kind/readability without opening/reading contents,
 reserving an inode or guaranteeing a later application open. The example reads
@@ -40,4 +43,8 @@ are rejected rather than pretending to contain a loaded listing.
 ## Implementation and verification
 
 - [FilePicker.swift](../../Sources/Chio/FilePicker/Presentation/FilePicker.swift)
+- [FileBrowser.swift](../../Sources/Chio/FilePicker/Domain/FileBrowser.swift)
+- [FileLocation.swift](../../Sources/Chio/FilePicker/Domain/FileLocation.swift)
+- [FileDirectoryReader.swift](../../Sources/Chio/FilePicker/Execution/FileDirectoryReader.swift)
+- [FileBrowserSpecTests.swift](../../Tests/ChioTests/FilePicker/Domain/FileBrowserSpecTests.swift)
 - [FilePickerTests.swift](../../Tests/ChioTests/FilePicker/Presentation/FilePickerTests.swift)
