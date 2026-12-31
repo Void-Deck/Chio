@@ -56,6 +56,7 @@ it does not turn interpolated boundary points into observations.
 [HistoryChart.swift](Presentation/HistoryChart.swift),
 [HistorySeries.swift](Domain/HistorySeries.swift) and
 [HistoryInterval.swift](Domain/HistoryInterval.swift) own the implementation.
+[Charts](../Charts/Domain) provides the vertical axis, column thinning and interpolation.
 [Presentation tests](../../../Tests/ChioTests/HistoryChart/Presentation/HistoryChartTests.swift)
 cover clipping, budgets and retained updates; [domain tests](../../../Tests/ChioTests/HistoryChart/Domain/HistorySeriesTests.swift)
 and [interval tests](../../../Tests/ChioTests/HistoryChart/Domain/HistoryIntervalTests.swift)

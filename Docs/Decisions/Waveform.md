@@ -134,11 +134,13 @@ public struct WaveformEvent {
   linearly interpolated at the column's start and end times. Both neighbours must
   lie inside the window. Any other column is a gap and draws nothing.
 - Automatic bounds: `lower = floor(min − padding)` and `upper = ceil(max +
-  padding)`, over known samples inside the window. In `.bipolar` mode they then
-  extend to include zero. If `lower == upper`, they become `lower − 1` and
-  `upper + 1`. With no known sample in the window, `.bipolar` uses `-1...1` and
-  draws only the axis, and `.magnitude` draws nothing. A fixed bound equal to zero
-  counts as including zero.
+  padding)`, over known samples inside the window. Padding stops at the largest
+  finite magnitude. In `.bipolar` mode the bounds then extend to include zero.
+  If the bounds are equal, subtract one from the lower bound and add one to the
+  upper bound. If both bounds remain equal, draw the value at the midpoint.
+  With no known sample in the window, use zero for both extrema. Then `.bipolar`
+  draws only the zero axis and `.magnitude` draws nothing.
+  A fixed bound equal to zero counts as including zero.
 - Value `v` maps to dot row `round((upper − v) / (upper − lower) · (H − 1))`,
   rounding halves away from zero,
   clamped to `0...H−1`, where row zero is the top. Fixed-scale values outside the
@@ -206,9 +208,12 @@ pan and zoom sequences driven by real key events, show the following:
 ## Waveform stays separate from HistoryChart
 
 The user decided on 2026-11-16 to develop `Waveform` as a standalone view.
-`HistoryChart` remains unchanged, and the two share no implementation for now.
 `HistoryChart` models irregular observations with per-sample offsets, admits
 16,384 samples and draws one history. A CPAP night is a fixed-rate series of
 about 720,000 samples, with a signed zero axis and event bands. Reusing
 `HistoryChart` would need a rename and a more general design. Revisit
 generalization only when a second concrete use case needs both shapes.
+
+On 2026-12-30 the user decided to share chart arithmetic in
+[`Charts/Domain`](../../Sources/Chio/Charts/Domain). Sparkline, HistoryChart and
+Waveform share the vertical axis. The views, public types and reductions stay separate.
