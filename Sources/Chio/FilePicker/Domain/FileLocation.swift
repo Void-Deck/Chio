@@ -4,11 +4,20 @@ enum FileLocation {
     static let problem = "Choose an absolute local file path."
 
     static func normalized(_ url: URL) -> URL? {
-        // URL.path can drop an encoded NUL and leave a different path behind.
+        let host = url.host
+        let hasLocalHost = host == nil || host == "" || host == "localhost"
         guard url.isFileURL, url.baseURL == nil, url.query == nil, url.fragment == nil,
-              url.host == nil || url.host == "" || url.host == "localhost",
-              let encodedPath = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath,
-              let path = encodedPath.removingPercentEncoding, path.hasPrefix("/"), !path.contains("\0") else {
+              hasLocalHost else {
+            return nil
+        }
+
+        // URL.path can drop an encoded NUL and leave a different path behind.
+        guard let encodedPath = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath,
+              let path = encodedPath.removingPercentEncoding else {
+            return nil
+        }
+
+        guard path.hasPrefix("/"), !path.contains("\0") else {
             return nil
         }
 

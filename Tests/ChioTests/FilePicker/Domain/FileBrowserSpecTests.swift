@@ -272,14 +272,11 @@ struct FileBrowserSpecTests {
     // MARK: Disk work the picker asks for
 
     @Test("The picker asks for disk work only while it reads a folder or checks a file")
-    func requests() throws {
-        let read = try #require(reading.request)
-        #expect(read.number == reading.requestNumber)
-        #expect(String(reflecting: read.work) == String(reflecting: FileBrowser.Request.Work.read(folder: music)))
-
-        let check = try #require(checking.request)
-        #expect(check.number == checking.requestNumber)
-        #expect(String(reflecting: check.work) == String(reflecting: FileBrowser.Request.Work.check(file: blue.url)))
+    func requests() {
+        #expect(reading.request
+                == FileBrowser.Request(number: reading.requestNumber, work: .read(folder: music)))
+        #expect(checking.request
+                == FileBrowser.Request(number: checking.requestNumber, work: .check(file: blue.url)))
 
         for (name, browser) in everyPhase where !["reading", "checking"].contains(name) {
             #expect(browser.request == nil, "\(name)")
@@ -295,8 +292,8 @@ struct FileBrowserSpecTests {
         for (name, again, before) in cases {
             let repeated = try #require(again.request, "\(name)")
             let original = try #require(before.request, "\(name)")
-            #expect(String(reflecting: repeated.work) == String(reflecting: original.work), "\(name)")
-            #expect(repeated.number != original.number, "\(name)")
+            #expect(repeated.work == original.work, "\(name)")
+            #expect(repeated != original, "\(name)")
         }
     }
 
