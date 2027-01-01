@@ -23,32 +23,34 @@ struct WaveformColumns {
         // A place across the window, counted in samples: 2.5 is halfway between samples 2 and 3.
         func position(_ fraction: Double) -> Double { (start + fraction * duration) * samples.rate }
         // The first sample at or after a position. A window can lie far outside the recording.
-        func sample(after position: Double) -> Int {
+        func sampleIndex(from position: Double) -> Int {
             if position <= 0 { return 0 }
             if position >= Double(values.count) { return values.count }
             return Int(position.rounded(.up))
         }
 
         // The window includes a sample exactly on its end, so stop just past it.
-        let firstVisible = sample(after: position(0))
-        let visible = firstVisible..<max(firstVisible, sample(after: (end * samples.rate).nextUp))
+        let firstVisible = sampleIndex(from: position(0))
+        let visible = firstVisible..<max(firstVisible, sampleIndex(from: (end * samples.rate).nextUp))
 
         columns = (0..<max(0, count)).map { column in
             // A column has the samples from its left edge up to its right edge, so each sample
             // is in one column. The last column also has the one on the window's end.
             let left = position(Double(column) / Double(count))
             let right = position(Double(column + 1) / Double(count))
-            let first = max(visible.lowerBound, sample(after: left))
-            let limit = column == count - 1 ? visible.upperBound : min(visible.upperBound, sample(after: right))
+            let first = max(visible.lowerBound, sampleIndex(from: left))
+            let limit = column == count - 1 ? visible.upperBound : min(visible.upperBound, sampleIndex(from: right))
             if first < limit { return Span(values[first..<limit]) }
 
             // No sample falls in this column. Between two visible samples, draw the part of
             // the line that joins them.
             let lastVisible = Double(visible.upperBound - 1)
-            let isBetweenSamples = left >= Double(visible.lowerBound) && left < lastVisible && right <= lastVisible
-            guard isBetweenSamples, let before = values[Int(left)], let after = values[Int(left) + 1] else { return nil }
-            let ends = [left, right].map { before.interpolated(to: after, fraction: $0 - left.rounded(.down)) }
-            return Span(minimum: min(ends[0], ends[1]), maximum: max(ends[0], ends[1]))
+            guard left >= Double(visible.lowerBound), left < lastVisible, right <= lastVisible else { return nil }
+            let index = Int(left)
+            guard let sample = values[index], let nextSample = values[index + 1] else { return nil }
+            let leftValue = sample.interpolated(to: nextSample, fraction: left - Double(index))
+            let rightValue = sample.interpolated(to: nextSample, fraction: right - Double(index))
+            return Span(minimum: min(leftValue, rightValue), maximum: max(leftValue, rightValue))
         }
 
         // Joined lines stay between their samples, so the columns hold the lowest and highest
