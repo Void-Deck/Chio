@@ -165,9 +165,7 @@ struct CreateAgentTests {
                 $0.hasControl(.textField, label: "Agent name", value: .text("Release"))
             }
             session.sendInput(Array("\r\r".utf8))
-            let created = try await recorder.wait(description: "duplicate Return returns to dashboard") {
-                $0.isDashboard && $0.contains("5 of 5 items") && $0.hasSelectedRow("Release")
-            }
+            let created = try await waitForCreatedAgent("Release", session, recorder)
             #expect(!created.contains("6 of 6 items"))
         }
     }
@@ -222,9 +220,7 @@ struct CreateAgentTests {
         try await withCreationScene { session, _, recorder in
             let before = try await waitForDashboard(recorder)
             session.sendInput(Array(input.utf8))
-            let created = try await recorder.wait(after: before.sequence, description: "batched creation submits once") {
-                $0.isDashboard && $0.contains("5 of 5 items") && $0.hasSelectedRow("Release")
-            }
+            let created = try await waitForCreatedAgent("Release", session, recorder, after: before.sequence)
             #expect(!created.contains("6 of 6 items"))
             #expect(created.contains("q quit"))
         }
@@ -291,6 +287,25 @@ private func openForm(_ session: HostedSceneSession, _ recorder: HostedFrameReco
     return try await recorder.wait(description: "form has default native Name focus") {
         $0.contains("/ create agent") && $0.focuses(.textField, label: "Agent name")
     }
+}
+
+/// The dashboard with one more agent, selected.
+@MainActor
+private func waitForCreatedAgent(
+    _ name: String, _ session: HostedSceneSession, _ recorder: HostedFrameRecorder, after sequence: UInt64? = nil
+) async throws -> SemanticHostFrame {
+    let isCreated: @MainActor @Sendable (SemanticHostFrame) -> Bool = { frame in
+        frame.isDashboard && frame.contains("5 of 5 items") && frame.hasSelectedRow(name)
+    }
+    let arrival = try await recorder.wait(after: sequence, description: "\(name) is created") {
+        isCreated($0) || $0.contains("/ agent report")
+    }
+    if isCreated(arrival) { return arrival }
+
+    // The dashboard ignores keys only until the new row is on screen. On a slow machine
+    // the second Return comes later than that, and opens the new agent's report.
+    session.send(.key(.escape))
+    return try await recorder.wait(after: arrival.sequence, description: "report closed, \(name) selected", matching: isCreated)
 }
 
 @MainActor
