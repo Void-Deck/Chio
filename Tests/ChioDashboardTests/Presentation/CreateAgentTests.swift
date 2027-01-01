@@ -165,10 +165,25 @@ struct CreateAgentTests {
                 $0.hasControl(.textField, label: "Agent name", value: .text("Release"))
             }
             session.sendInput(Array("\r\r".utf8))
-            let created = try await recorder.wait(description: "duplicate Return returns to dashboard") {
-                $0.isDashboard && $0.contains("5 of 5 items") && $0.hasSelectedRow("Release")
+            let dashboard = try await waitForSubmissions(creating: "Release", session, recorder)
+            #expect(dashboard.contains("5 of 5 items") && dashboard.hasSelectedRow("Release"))
+        }
+    }
+
+    @Test("A Return after the dashboard is back opens the new agent's report and creates nothing")
+    func laterReturnOpensReport() async throws {
+        try await withCreationScene { session, _, recorder in
+            _ = try await openForm(session, recorder)
+            session.sendInput(Array("Release\r".utf8))
+            let created = try await recorder.wait(description: "Release is on the dashboard") {
+                $0.isDashboard && $0.hasSelectedRow("Release")
             }
-            #expect(!created.contains("6 of 6 items"))
+            session.send(.key(.return))
+            let report = try await recorder.wait(after: created.sequence, description: "report opens") { $0.isReport }
+            #expect(report.contains("Release"))
+            session.send(.key(.escape))
+            let dashboard = try await recorder.wait(after: report.sequence, description: "report closed") { $0.isDashboard }
+            #expect(dashboard.contains("5 of 5 items") && dashboard.hasSelectedRow("Release"))
         }
     }
 
@@ -222,11 +237,9 @@ struct CreateAgentTests {
         try await withCreationScene { session, _, recorder in
             let before = try await waitForDashboard(recorder)
             session.sendInput(Array(input.utf8))
-            let created = try await recorder.wait(after: before.sequence, description: "batched creation submits once") {
-                $0.isDashboard && $0.contains("5 of 5 items") && $0.hasSelectedRow("Release")
-            }
-            #expect(!created.contains("6 of 6 items"))
-            #expect(created.contains("q quit"))
+            let dashboard = try await waitForSubmissions(creating: "Release", session, recorder, after: before.sequence)
+            #expect(dashboard.contains("5 of 5 items") && dashboard.hasSelectedRow("Release"))
+            #expect(dashboard.contains("q quit"))
         }
     }
 
@@ -293,6 +306,30 @@ private func openForm(_ session: HostedSceneSession, _ recorder: HostedFrameReco
     }
 }
 
+/// Waits until a repeated submission has been handled, and returns the dashboard after it.
+@MainActor
+private func waitForSubmissions(
+    creating name: String, _ session: HostedSceneSession, _ recorder: HostedFrameRecorder, after sequence: UInt64? = nil
+) async throws -> SemanticHostFrame {
+    let arrival = try await recorder.wait(after: sequence, description: "\(name) is on the dashboard or in a report") {
+        $0.isReport || $0.isDashboard && $0.hasSelectedRow(name)
+    }
+
+    // The second submission may still be waiting. Keys are handled in order, so it is done
+    // once a later key has paused or resumed the dashboard.
+    session.send(.key(.character("p")))
+    let settled = try await recorder.wait(after: sequence, description: "both submissions are handled") {
+        $0.isReport || $0.isDashboard && $0.contains("○ paused") != arrival.contains("○ paused")
+    }
+    if settled.isDashboard { return settled }
+
+    // The dashboard ignores keys only until the new row is on screen. On a slow machine the
+    // second Return comes later than that, and opens the new agent's report.
+    #expect(settled.contains(name))
+    session.send(.key(.escape))
+    return try await recorder.wait(after: settled.sequence, description: "report closed") { $0.isDashboard }
+}
+
 @MainActor
 private func chooseTestRole(_ session: HostedSceneSession, _ recorder: HostedFrameRecorder) async throws -> SemanticHostFrame {
     session.send(.key(.tab))
@@ -317,6 +354,7 @@ private func filterBuild(_ session: HostedSceneSession, _ recorder: HostedFrameR
 
 private extension SemanticHostFrame {
     var isDashboard: Bool { contains("/ agent workspace") && !contains("/ create agent") }
+    var isReport: Bool { contains("/ agent report") }
 
     var selectedRole: String? {
         guard let node = semantics.accessibilityNodes.first(where: { $0.role == .picker && $0.label == "Role" }),
