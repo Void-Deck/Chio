@@ -29,9 +29,11 @@ struct WaveformColumns {
             return Int(position.rounded(.up))
         }
 
-        // The window includes a sample exactly on its end, so stop just past it.
+        // The window includes a sample exactly on its end, so look from just past the end for
+        // the first sample that is outside.
         let firstVisible = sampleIndex(from: position(0))
-        let visible = firstVisible..<max(firstVisible, sampleIndex(from: (end * samples.rate).nextUp))
+        let firstOutside = sampleIndex(from: (end * samples.rate).nextUp)
+        let visible = firstVisible..<max(firstVisible, firstOutside)
 
         columns = (0..<max(0, count)).map { column in
             // A column has the samples from its left edge up to its right edge, so each sample
