@@ -1,11 +1,13 @@
 import Foundation
 
-/// Arithmetic index admission and streaming extrema; storage is proportional to columns.
+/// The samples in a window, squeezed into dot columns, with a summary of the whole window.
 struct WaveformColumns {
+    /// The lowest and highest values that one column draws.
     struct Span {
         let minimum: Double
         let maximum: Double
     }
+    /// A column with nothing to draw is `nil`.
     let columns: [Span?]
     let minimum: Double?
     let maximum: Double?
@@ -13,79 +15,65 @@ struct WaveformColumns {
     let gapCount: Int
 
     init(samples: WaveformSamples, window: HistoryInterval, count: Int) {
-        let windowStartSeconds = (window.range.lowerBound - samples.start).seconds
-        let windowDurationSeconds = (window.range.upperBound - window.range.lowerBound).seconds
-        let windowStartPosition = windowStartSeconds * samples.rate
-        let windowEndPosition = (window.range.upperBound - samples.start).seconds * samples.rate
-        func sampleIndex(at position: Double, rounding: FloatingPointRoundingRule) -> Int {
-            // Saturate even infinite products before conversion. The admitted
-            // sample count bounds every converted position to at most 2,097,152.
+        let values = samples.values
+        let start = (window.range.lowerBound - samples.start).seconds
+        let end = (window.range.upperBound - samples.start).seconds
+        let duration = (window.range.upperBound - window.range.lowerBound).seconds
+
+        // A place across the window, counted in samples: 2.5 is halfway between samples 2 and 3.
+        func position(_ fraction: Double) -> Double { (start + fraction * duration) * samples.rate }
+        // The first sample at or after a position. A window can lie far outside the recording.
+        func sample(after position: Double) -> Int {
             if position <= 0 { return 0 }
-            if position >= Double(samples.values.count) { return samples.values.count }
-            return Int(position.rounded(rounding))
+            if position >= Double(values.count) { return values.count }
+            return Int(position.rounded(.up))
         }
-        let firstSampleIndex = sampleIndex(at: windowStartPosition, rounding: .up)
-        let isEndNonnegative = windowEndPosition >= 0
-        let isEndBeforeSampleLimit = windowEndPosition < Double(samples.values.count)
-        let includesEndSample = isEndNonnegative && isEndBeforeSampleLimit
-        let endSampleIndex = sampleIndex(at: windowEndPosition, rounding: .down)
-        let sampleLimit = min(samples.values.count, endSampleIndex + (includesEndSample ? 1 : 0))
-        var windowMinimum: Double?
-        var windowMaximum: Double?
-        var known = 0
-        var gaps = 0
-        var wasGap = false
-        for sampleIndex in firstSampleIndex..<max(firstSampleIndex, sampleLimit) {
-            if let value = samples.values[sampleIndex] {
-                windowMinimum = min(windowMinimum ?? value, value)
-                windowMaximum = max(windowMaximum ?? value, value)
-                known += 1
-                wasGap = false
-            } else {
-                if !wasGap { gaps += 1 }
-                wasGap = true
-            }
+
+        // The window includes a sample exactly on its end, so stop just past it.
+        let firstVisible = sample(after: position(0))
+        let visible = firstVisible..<max(firstVisible, sample(after: (end * samples.rate).nextUp))
+
+        columns = (0..<max(0, count)).map { column in
+            // A column has the samples from its left edge up to its right edge, so each sample
+            // is in one column. The last column also has the one on the window's end.
+            let left = position(Double(column) / Double(count))
+            let right = position(Double(column + 1) / Double(count))
+            let first = max(visible.lowerBound, sample(after: left))
+            let limit = column == count - 1 ? visible.upperBound : min(visible.upperBound, sample(after: right))
+            if first < limit { return Span(values[first..<limit]) }
+
+            // No sample falls in this column. Between two visible samples, draw the part of
+            // the line that joins them.
+            let lastVisible = Double(visible.upperBound - 1)
+            let isBetweenSamples = left >= Double(visible.lowerBound) && left < lastVisible && right <= lastVisible
+            guard isBetweenSamples, let before = values[Int(left)], let after = values[Int(left) + 1] else { return nil }
+            let ends = [left, right].map { before.interpolated(to: after, fraction: $0 - left.rounded(.down)) }
+            return Span(minimum: min(ends[0], ends[1]), maximum: max(ends[0], ends[1]))
         }
-        minimum = windowMinimum
-        maximum = windowMaximum
-        knownCount = known
-        gapCount = gaps
-        guard count > 0 else { columns = []; return }
-        guard firstSampleIndex < sampleLimit else { columns = Array(repeating: nil, count: count); return }
-        var output: [Span?] = []
-        output.reserveCapacity(count)
-        for column in 0..<count {
-            let columnStartPosition = (windowStartSeconds + Double(column) / Double(count) * windowDurationSeconds) * samples.rate
-            let columnEndPosition = (windowStartSeconds + Double(column + 1) / Double(count) * windowDurationSeconds) * samples.rate
-            let firstColumnSampleIndex = max(firstSampleIndex, sampleIndex(at: columnStartPosition, rounding: .up))
-            let columnSampleLimit = min(sampleLimit, column == count - 1 ? sampleLimit : sampleIndex(at: columnEndPosition, rounding: .up))
-            var columnMinimum: Double?
-            var columnMaximum: Double?
-            for sampleIndex in firstColumnSampleIndex..<max(firstColumnSampleIndex, columnSampleLimit) {
-                if let value = samples.values[sampleIndex] {
-                    columnMinimum = min(columnMinimum ?? value, value)
-                    columnMaximum = max(columnMaximum ?? value, value)
-                }
-            }
-            let hasNoSample = firstColumnSampleIndex == columnSampleLimit
-            let startsInsideWindowSamples = columnStartPosition >= Double(firstSampleIndex)
-            let endsInsideWindowSamples = columnEndPosition <= Double(sampleLimit - 1)
-            let hasLeftNeighbour = columnStartPosition >= 0
-            let hasRightNeighbour = columnStartPosition < Double(samples.values.count - 1)
-            let canInterpolate = hasNoSample && startsInsideWindowSamples && endsInsideWindowSamples
-                && hasLeftNeighbour && hasRightNeighbour
-            if let columnMinimum, let columnMaximum {
-                output.append(Span(minimum: columnMinimum, maximum: columnMaximum))
-            } else if canInterpolate {
-                let leftSampleIndex = sampleIndex(at: columnStartPosition, rounding: .down)
-                if let leftValue = samples.values[leftSampleIndex], let rightValue = samples.values[leftSampleIndex + 1] {
-                    let startValue = leftValue.interpolated(to: rightValue, fraction: columnStartPosition - Double(leftSampleIndex))
-                    let endValue = leftValue.interpolated(to: rightValue, fraction: columnEndPosition - Double(leftSampleIndex))
-                    output.append(Span(minimum: min(startValue, endValue), maximum: max(startValue, endValue)))
-                } else { output.append(nil) }
-            } else { output.append(nil) }
+
+        // Joined lines stay between their samples, so the columns hold the lowest and highest
+        // sample. With no columns, look at the samples themselves.
+        let spans = columns.isEmpty ? [Span(values[visible])] : columns
+        minimum = spans.compactMap { $0?.minimum }.min()
+        maximum = spans.compactMap { $0?.maximum }.max()
+        knownCount = values[visible].count { $0 != nil }
+        // A gap can be many samples long. Count the sample that starts each one.
+        gapCount = visible.count { values[$0] == nil && ($0 == visible.lowerBound || values[$0 - 1] != nil) }
+    }
+}
+
+extension WaveformColumns.Span {
+    /// The span of the known samples, or `nil` when they are all gaps.
+    init?(_ samples: ArraySlice<Double?>) {
+        let extremes = samples.reduce(into: (lowest: Double.infinity, highest: -Double.infinity)) { extremes, sample in
+            guard let sample else { return }
+            extremes.lowest = min(extremes.lowest, sample)
+            extremes.highest = max(extremes.highest, sample)
         }
-        columns = output
+        // Samples are finite, so infinity means that there were none.
+        guard extremes.lowest.isFinite else { return nil }
+        minimum = extremes.lowest
+        maximum = extremes.highest
     }
 }
 
